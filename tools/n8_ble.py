@@ -19,6 +19,7 @@ Braucht `bleak` (pip install bleak).
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import sys
 import threading
@@ -100,10 +101,66 @@ def choose_channel(services) -> tuple[str, str, str, str]:
     raise RuntimeError("Kein serieller Datenkanal gefunden (kein Dienst mit Schreib- und Melde-Merkmal).")
 
 
+def _store() -> "os.PathLike":
+    from pathlib import Path
+
+    base = Path(os.environ.get("N8_FLASHER_CACHE") or Path.home() / ".n8-k5plus-flasher")
+    return base / "bluetooth.json"
+
+
+def saved_channel(address: str) -> tuple[str, str] | None:
+    """Datenkanal, den „Verbindung prüfen“ für diesen Adapter als funktionierend gemerkt hat."""
+    try:
+        data = json.loads(_store().read_text(encoding="utf-8"))
+        wr, nt = data[address.upper()]
+        return wr, nt
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def save_channel(address: str, wr: str, nt: str) -> None:
+    path = _store()
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        data = {}
+    data[address.upper()] = [wr, nt]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=1), encoding="utf-8")
+
+
+def candidates(services) -> list[tuple[str, str, str]]:
+    """Alle möglichen (Dienst, Schreiben, Melden)-Paare – erst die bekannte Wahl, dann die übrigen.
+
+    Manche Adapter (z. B. TIDRADIO, Dienst FF00) haben zwei Paare: eines für Daten, eines für Befehle an
+    den Adapter selbst. Welches die Daten durchreicht, zeigt erst ein Versuch."""
+    out = []
+    try:
+        svc, wr, nt, _ = choose_channel(services)
+        out.append((svc, wr, nt))
+    except RuntimeError:
+        pass
+    pairs = []
+    for s in services:
+        if s.uuid.lower()[:8] in SKIP_SERVICES:
+            continue
+        wrs = [c.uuid.lower() for c in s.characteristics if {"write", "write-without-response"} & set(c.properties)]
+        nts = [c.uuid.lower() for c in s.characteristics if {"notify", "indicate"} & set(c.properties)]
+        for w in wrs:
+            for n in nts:
+                # passende Paare zuerst (ff02/ff01, ff22/ff21: gleiche Stelle vor der letzten Ziffer)
+                pairs.append((w[:7] != n[:7], s.uuid.lower(), w, n))
+    for _, svc, w, n in sorted(pairs):
+        if (svc, w, n) not in out:
+            out.append((svc, w, n))
+    return out
+
+
 class BleSerial:
     """Verhält sich für flash.py und cps_proto.py wie serial.Serial."""
 
-    def __init__(self, port_name: str, baudrate: int = 115200, timeout: float | None = 0.03, **_ignored):
+    def __init__(self, port_name: str, baudrate: int = 115200, timeout: float | None = 0.03,
+                 channel: tuple[str, str] | None = None, **_ignored):
         bleak = _bleak()
         self.address = port_name[len(PREFIX):]
         self.baudrate = baudrate  # legt der Adapter fest; nur zur Auskunft
@@ -115,8 +172,22 @@ class BleSerial:
         self._lp = _Loop()
         self._client = bleak.BleakClient(self.address)
         try:
-            self._lp.run(self._client.connect(), 30)
-            svc, self._wr, self._nt, why = choose_channel(self._client.services)
+            for attempt in range(3):  # BlueZ meldet kurz nach einer Trennung oft „In Progress“
+                try:
+                    self._lp.run(self._client.connect(), 30)
+                    break
+                except Exception:  # noqa: BLE001
+                    if attempt == 2:
+                        raise
+                    time.sleep(2.0)
+            chosen = channel or saved_channel(self.address)
+            if chosen:
+                self._wr, self._nt = chosen
+                svc = next((s.uuid.lower() for s in self._client.services
+                            for c in s.characteristics if c.uuid.lower() == self._wr), "?")
+                why = "geprüft" if not channel else "Versuch"
+            else:
+                svc, self._wr, self._nt, why = choose_channel(self._client.services)
             props = set()
             for s in self._client.services:
                 for c in s.characteristics:

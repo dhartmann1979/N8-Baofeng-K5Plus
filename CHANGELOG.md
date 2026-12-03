@@ -1,5 +1,20 @@
 # Änderungen
 
+## 0.6.2 – 2026-12-03
+
+Bluetooth (TIDRADIO TD-BL-1): richtigen Datenkanal finden.
+
+- **Befund aus dem ersten Test am Gerät:** Der TD-BL-1 hat im Dienst `FF00` zwei Merkmal-Paare. Über das bisher
+  gewählte Paar `FF02/FF01` kam auf jedes gesendete Paket nur ein Byte `E8` zurück – egal ob Werks-Firmware,
+  N8-Anmeldung oder Bootloader. Das sieht nach dem Befehlskanal des Adapters aus, nicht nach den Funkgerät-Daten.
+  Geschrieben wurde dabei nichts; das Gerät blieb unverändert.
+- **„Verbindung prüfen“ probiert jetzt jeden möglichen Datenkanal** (zuerst `FF02/FF01`, dann `FF22/FF21` und die
+  übrigen Paare) und **merkt sich** den, über den das Funkgerät antwortet. Kanalliste, Apps und Flashen nutzen ihn
+  danach automatisch.
+- Verbindungsaufbau wiederholt sich, wenn BlueZ kurz nach einer Trennung „In Progress“ meldet.
+- Klarere Meldung beim Flashen per Bluetooth: erst *Verbindung prüfen*, zum Flashen bleibt das **Kabel** die sichere
+  Wahl.
+
 ## 0.6.1 – 2026-12-03
 
 Bluetooth (TIDRADIO TD-BL-1) im **N8-Flasher** robuster und besser zu prüfen.

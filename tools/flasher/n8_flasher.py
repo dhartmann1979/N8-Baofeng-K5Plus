@@ -613,7 +613,11 @@ def run_gui(screenshot: str | None = None) -> None:
                 fw_var_set = {"werk": "werk", "n8": "n8"}[who]
                 events.put(("call", lambda: fw_var.set(fw_var_set)))
                 set_status(("Werks-Firmware" if who == "werk" else "N8-K5Plus") +
-                           " antwortet – die Verbindung reicht Daten mit 115200 Baud durch.", "ok")
+                           " antwortet – die Verbindung reicht Daten mit 115200 Baud durch" +
+                           (", Datenkanal gemerkt." if n8_ble.is_ble(port) else "."), "ok")
+            elif n8_ble.is_ble(port):
+                set_status("Kein Datenkanal des Adapters liefert eine gültige Antwort – bitte mit Kabel arbeiten "
+                           "und das Protokoll schicken.", "achtung")
             else:
                 set_status("Keine gültige Antwort – Einzelheiten im Protokoll.", "achtung")
 

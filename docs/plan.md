@@ -19,6 +19,7 @@ Handbuch, Anleitung, Bildschirmfotos und Releases wie bei allen N8schicht-System
 | 4e | Flasher: Zertifikate unter Linux, Knopf *Erneut prüfen* | ✅ 0.5.1 |
 | 4f | Kanalliste sichern/zurückspielen (Werks-Firmware und N8, CHIRP-Datei, CSV) | ✅ 0.6.0 – am Gerät zu bestätigen |
 | 4f2 | Bluetooth: 20-Byte-Pakete, „Verbindung prüfen“, klare Meldung beim Flashen | ✅ 0.6.1 – am Gerät zu bestätigen |
+| 4f3 | TD-BL-1: Datenkanal automatisch finden und merken | ✅ 0.6.2 – am Gerät zu bestätigen |
 | 4g | Kanaleditor im Flasher: Vorlagen für Frequenzen/Bänder, Relaislisten laden, N8-Design | geplant |
 | 4b | NRF an echter Hardware prüfen (Testplan Handbuch 4.6), Rückweg zur Werks-Firmware bestätigen | ⏳ offen |
 | 5 | Bereitschaftsanzeige im N8-Funkgerät-Look (Designs wie im N8-Client, soweit 2,9 KB Flash-Rest reichen) | ⏳ |

@@ -393,10 +393,45 @@ def probe(port: str, log=print) -> str | None:
     """Fragt im Normalbetrieb, welche Firmware antwortet – nur Anmeldung, es wird nichts gelesen oder geschrieben.
 
     Gibt "werk", "n8" oder None zurück und schreibt Einzelheiten ins Protokoll (bei Bluetooth auch die
-    empfangenen Bytes: Bytes ohne gültige Antwort deuten auf eine falsche Baudrate des Adapters)."""
+    empfangenen Bytes). Bei Bluetooth werden alle Datenkanäle des Adapters probiert und der funktionierende
+    gemerkt."""
+    import n8_ble
+
+    if n8_ble.is_ble(port):
+        return _probe_ble(port, log)
+    return _probe_once(_open(port, WERK_BAUD, 0.05), log)
+
+
+def _probe_ble(port: str, log) -> str | None:
+    """Probiert jeden möglichen Datenkanal des Adapters; der funktionierende wird gemerkt."""
+    import n8_ble
+
+    addr = port[len(n8_ble.PREFIX):]
+    first = n8_ble.BleSerial(port, timeout=0.05)
+    try:
+        pairs = n8_ble.candidates(first._client.services)
+    finally:
+        first.close()
+    log(f"  {len(pairs)} mögliche Datenkanäle")
+    for svc, wr, nt in pairs:
+        log(f"Datenkanal schreiben {wr[4:8]} / melden {nt[4:8]}:")
+        time.sleep(1.0)
+        try:
+            ser = n8_ble.BleSerial(port, timeout=0.05, channel=(wr, nt))
+        except Exception as e:  # noqa: BLE001
+            log(f"  nicht nutzbar: {e}")
+            continue
+        who = _probe_once(ser, log)
+        if who:
+            n8_ble.save_channel(addr, wr, nt)
+            log(f"  → Dieser Datenkanal funktioniert und wird für {addr} gemerkt.")
+            return who
+    return None
+
+
+def _probe_once(ser, log) -> str | None:
     import cps_proto
 
-    ser = _open(port, WERK_BAUD, 0.05)
     try:
         if hasattr(ser, "describe"):
             log(ser.describe())

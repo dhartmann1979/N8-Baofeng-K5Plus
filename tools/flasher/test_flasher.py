@@ -90,6 +90,10 @@ def flash_via_fake(bf_path: Path) -> None:
 FAKE = {"factory": lambda fd: FakeBootloader(fd)}
 
 
+def Client_u(x: str) -> str:
+    return f"0000{x}-0000-1000-8000-00805f9b34fb"
+
+
 class Silent(threading.Thread):
     """Gegenstelle, die nie antwortet (Gerät nicht im Flash-Modus oder Adapter reicht nicht durch)."""
 
@@ -122,8 +126,12 @@ def install_fake_bleak() -> None:
     class Client:
         mtu_size = 23
 
+        # Wie der TIDRADIO TD-BL-1: Dienst FF00 mit zwei Paaren. FF02→FF01 sind Befehle an den Adapter
+        # (er antwortet auf jedes Paket mit einem Status-Byte E8), FF22→FF21 reicht die Daten durch.
+        u = "0000{}-0000-1000-8000-00805f9b34fb"
+
         def __init__(self, address):
-            self.address, self.is_connected, self.cb = address, False, None
+            self.address, self.is_connected, self.cbs = address, False, {}
 
         async def connect(self):
             master, self.slave = os.openpty()
@@ -139,21 +147,32 @@ def install_fake_bleak() -> None:
                     data = os.read(self.slave, 20)  # BLE-Pakete höchstens 20 Byte
                 except OSError:
                     return
-                if self.cb:
-                    self.cb(None, bytearray(data))
+                cb = self.cbs.get(self.u.format("ff21"))
+                if cb:
+                    cb(None, bytearray(data))
 
         @property
         def services(self):
             u = "0000{}-0000-1000-8000-00805f9b34fb"
             return [Service(u.format("1800"), [Char(u.format("2a00"), ["read"])]),
-                    Service(u.format("ffe0"), [Char(u.format("ffe1"), ["read", "write-without-response", "notify"])])]
+                    Service(u.format("ff00"), [Char(u.format("ff02"), ["write-without-response", "write"]),
+                                               Char(u.format("ff01"), ["notify"]),
+                                               Char(u.format("ff21"), ["notify"]),
+                                               Char(u.format("ff22"), ["write-without-response", "write"])]),
+                    Service("00010203-0405-0607-0809-0a0b0c0d1911",
+                            [Char("00010203-0405-0607-0809-0a0b0c0d2b12", ["read", "write-without-response"])])]
 
         async def start_notify(self, uuid, cb):
-            self.cb = cb
+            self.cbs[uuid] = cb
 
         async def write_gatt_char(self, uuid, data, response=False):
             assert len(data) <= 20, "zu großes BLE-Paket"
-            os.write(self.slave, bytes(data))
+            if uuid == self.u.format("ff02"):
+                cb = self.cbs.get(self.u.format("ff01"))
+                if cb:
+                    cb(None, bytearray(b"\xe8"))
+            elif uuid == self.u.format("ff22"):
+                os.write(self.slave, bytes(data))
 
         async def disconnect(self):
             self.is_connected = False
@@ -169,10 +188,31 @@ def install_fake_bleak() -> None:
 
 
 def flash_via_fake_ble(bf_path: Path) -> None:
+    import tempfile
+
     import n8_ble
 
+    os.environ["N8_FLASHER_CACHE"] = tempfile.mkdtemp()
     found = n8_ble.scan(0.1)
     assert found[0][1] == "TIDRADIO KIT"
+    port = "ble:" + found[0][0]
+
+    # 1) Wie bei Daniel: bekannte Belegung FF02/FF01 ist der Befehlskanal → nur E8 zurück, klare Meldung
+    bootloader.FRAME_TIMEOUT_S, old = 0.3, bootloader.FRAME_TIMEOUT_S
+    try:
+        bootloader.flash(str(bf_path), port, log=lambda m: None, progress=lambda d, t: None)
+        raise AssertionError("hätte scheitern müssen")
+    except RuntimeError as e:
+        assert "unverändert" in str(e) and "e8" in str(e), e
+    finally:
+        bootloader.FRAME_TIMEOUT_S = old
+    # 2) „Verbindung prüfen“ probiert alle Paare, findet FF22/FF21 und merkt es sich
+    FAKE["factory"] = lambda fd: FakeWerk(fd, bytearray(K.MEM_TOTAL))
+    lines = []
+    assert K.probe(port, log=lines.append) == "werk", "\n".join(lines)
+    assert n8_ble.saved_channel(found[0][0]) == (Client_u("ff22"), Client_u("ff21"))
+    FAKE["factory"] = lambda fd: FakeBootloader(fd)
+    print("ok  Bluetooth wie TD-BL-1: Befehlskanal erkannt, Datenkanal FF22/FF21 gefunden und gemerkt")
     holder = {}
     orig = n8_ble.BleSerial.__init__
 

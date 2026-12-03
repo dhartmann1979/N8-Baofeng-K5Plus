@@ -258,13 +258,14 @@ def flash(bf_path: str, port_name: str, baud: int = 115200, log=print, progress=
             raise RuntimeError(
                 "Bootloader antwortet nicht über Bluetooth – es wurde nichts geschrieben, das Gerät ist "
                 f"unverändert. ({port.stats()}) "
-                + ("Es kamen Bytes zurück, aber kein gültiger Rahmen – vermutlich passt die Baudrate des "
-                   "Adapters nicht zu den 115200 Baud des Bootloaders. "
+                + ("Es kamen Bytes zurück, aber kein gültiger Rahmen – vermutlich ist das der Befehlskanal des "
+                   "Adapters statt des Datenkanals, oder die Baudrate passt nicht. Erst „Verbindung prüfen“ drücken "
+                   "(Gerät normal an): Der Flasher probiert alle Kanäle und merkt sich den richtigen. "
                    if got else
                    "Es kam gar nichts zurück: Gerät wirklich im Flash-Modus (Display dunkel)? Sonst reicht der "
                    "Adapter den Bootloader nicht durch. ")
-                + "Bitte mit Kabel flashen; „Verbindung prüfen“ im Flasher zeigt, ob der Adapter im Normalbetrieb "
-                f"durchreicht. [{e}]"
+                + "Zum Flashen ist das Kabel der sichere Weg. "
+                f"[{e}]"
             ) from e
 
         log(
