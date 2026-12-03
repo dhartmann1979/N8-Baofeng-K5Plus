@@ -1,3 +1,4 @@
 pyserial>=3.5
 pillow>=10
 bleak>=0.22
+certifi>=2024.2.2

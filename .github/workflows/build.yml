@@ -82,7 +82,7 @@ jobs:
           pyinstaller --noconfirm --onefile --windowed --name N8-K5Plus-Flasher
           --icon tools/flasher/n8-flasher.ico --paths tools --paths tools/flasher
           --hidden-import _version --hidden-import cps_proto --hidden-import push_boot_logo
-          --hidden-import n8_ble ${{ matrix.ble }}
+          --hidden-import n8_ble --hidden-import certifi --collect-data certifi ${{ matrix.ble }}
           --add-data "tools/flasher/icons:icons" --add-data "tools/flasher/banner.png:."
           --add-data "tools/flasher/n8-flasher-256.png:."
           --workpath build-flasher tools/flasher/n8_flasher.py

@@ -22,6 +22,7 @@ import json
 import os
 import queue
 import re
+import ssl
 import struct
 import sys
 import threading
@@ -85,9 +86,54 @@ class PruefFehler(Exception):
     """Die Datei passt nicht – es wird nichts geschrieben."""
 
 
+# Zertifikate: Das gepackte Programm bringt sein eigenes OpenSSL mit, das die Zertifikate unter dem
+# Pfad des Build-Rechners sucht – auf anderen Linux-Verteilungen gibt es den nicht
+# („CERTIFICATE_VERIFY_FAILED“). Darum: mitgeliefertes certifi plus die üblichen System-Pfade.
+CA_FILES = (
+    "/etc/ssl/certs/ca-certificates.crt",                 # Debian, Ubuntu, Mint, Arch, Gentoo
+    "/etc/pki/tls/certs/ca-bundle.crt",                   # Fedora, RHEL
+    "/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem",  # Fedora, RHEL (neu)
+    "/etc/ssl/ca-bundle.pem",                             # openSUSE
+    "/etc/ssl/cert.pem",                                  # Alpine, macOS, Arch
+)
+CA_DIRS = ("/etc/ssl/certs", "/etc/pki/tls/certs")
+_SSL_CTX = None
+
+
+def ssl_context() -> ssl.SSLContext:
+    """Prüft Zertifikate immer (nie abgeschaltet) – mit allen Quellen, die es auf dem Rechner gibt."""
+    global _SSL_CTX
+    if _SSL_CTX is None:
+        ctx = ssl.create_default_context()
+        sources = []
+        try:
+            import certifi
+
+            ctx.load_verify_locations(cafile=certifi.where())
+            sources.append("certifi")
+        except Exception:  # noqa: BLE001
+            pass
+        for f in CA_FILES:
+            if os.path.isfile(f):
+                try:
+                    ctx.load_verify_locations(cafile=f)
+                    sources.append(f)
+                except (OSError, ssl.SSLError):
+                    pass
+        for d in CA_DIRS:
+            if os.path.isdir(d):
+                try:
+                    ctx.load_verify_locations(capath=d)
+                except (OSError, ssl.SSLError):
+                    pass
+        ctx.n8_sources = sources  # type: ignore[attr-defined]
+        _SSL_CTX = ctx
+    return _SSL_CTX
+
+
 def http_get(url: str, progress=None, accept: str = "application/octet-stream") -> bytes:
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": accept})
-    with urllib.request.urlopen(req, timeout=30) as r:
+    with urllib.request.urlopen(req, timeout=30, context=ssl_context()) as r:
         total = int(r.headers.get("Content-Length") or 0)
         buf = bytearray()
         while True:
@@ -353,7 +399,12 @@ def run_gui(screenshot: str | None = None) -> None:
     r_n8 = ttk.Radiobutton(b2, text=" Neueste N8-Firmware", image=ico("flashen"), compound="left",
                            value="n8", variable=src_var, command=lambda: update())
     r_n8.pack(anchor="w")
-    ttk.Label(b2, textvariable=rel_var, style="Dim.TLabel").pack(anchor="w", padx=(34, 0))
+    rel_row = ttk.Frame(b2, style="Card.TFrame")
+    rel_row.pack(anchor="w", fill="x", padx=(34, 0))
+    ttk.Label(rel_row, textvariable=rel_var, style="Dim.TLabel").pack(side="left")
+    btn_recheck = ttk.Button(rel_row, text=" Erneut prüfen", image=ico("neu"), compound="left",
+                             command=lambda: load_release())
+    btn_recheck.pack(side="left", padx=(8, 0))
     r_werk = {}
     for ver in STOCK:
         r_werk[ver] = ttk.Radiobutton(b2, text=f" Werks-Firmware NRF {ver} (Rückweg)", image=ico("werk"),
@@ -538,6 +589,13 @@ def run_gui(screenshot: str | None = None) -> None:
         update()
 
     def load_release() -> None:
+        if state.get("checking"):
+            return
+        state["checking"] = True
+        btn_recheck.state(["disabled"])
+        rel_var.set("Release wird gesucht …")
+        set_status("GitHub wird geprüft …", "release")
+
         def work():
             try:
                 rel = latest_release()
@@ -547,8 +605,16 @@ def run_gui(screenshot: str | None = None) -> None:
                     log(f"Hinweis: Es gibt einen neueren N8-Flasher ({rel['tag']}) unter Releases.")
                 set_status(f"Neuestes Release {rel['tag']} gefunden.", "ok")
             except Exception as e:  # noqa: BLE001
+                state["release"] = None
                 rel_var.set("GitHub nicht erreichbar – eigene Datei geht trotzdem")
+                log(f"GitHub-Prüfung fehlgeschlagen: {e}")
+                if "CERTIFICATE_VERIFY_FAILED" in str(e):
+                    log("Zertifikate geladen aus: " + (", ".join(ssl_context().n8_sources) or "nur Standard") +
+                        " – Paket ca-certificates installiert? Sonst SSL_CERT_FILE setzen.")
                 set_status(f"Release nicht geladen: {e}", "achtung")
+            finally:
+                state["checking"] = False
+                events.put(("call", lambda: btn_recheck.state(["!disabled"])))
             events.put(("call", update))
 
         threading.Thread(target=work, daemon=True).start()

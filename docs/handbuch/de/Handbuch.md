@@ -2,14 +2,14 @@
 title: "N8-K5Plus"
 subtitle: "Handbuch – offene Firmware im N8-Design für das Baofeng K5Plus"
 lang: de
-version: "0.5.0"
+version: "0.5.1"
 ---
 
 <p align="center"><img src="../../../assets/brand/n8-k5plus-banner.png" width="520" alt="N8 K5Plus"></p>
 
 # N8-K5Plus – Handbuch
 
-Version 0.5.0 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
+Version 0.5.1 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
 
 Dieses Handbuch beschreibt alles vom Prüfen des Geräts bis zum ersten Durchgang. Wer nur schnell
 loslegen will, findet die Kurzfassung in der [Anleitung](../../anleitung/de/README.md). Als PDF liegt
@@ -155,7 +155,7 @@ BK4819-Variante.
 | **Falsche Variante** | Die falsche Datei (YP07 ↔ NRF) oder eine BK-/L-Platine: Die Firmware startet ggf., aber Senden/Empfang funktionieren nicht. Die NRF-Fassung sendet nicht, wenn sie den YP07-Chip (`0x4829`) erkennt. |
 | **Abbruch während des Flashens** | Kabel oder Strom weg mitten im Schreiben → Gerät startet nicht. Der Bootloader selbst wird nicht überschrieben; ein neuer Versuch im Flash-Modus ist meist möglich, aber nicht garantiert. |
 | **CHIRP** | CHIRP ist mit N8-K5Plus noch **nicht geprüft**. Kanäle werden am Gerät (App *CHANMGR*) bearbeitet. |
-| **Ungeprüfte N8-Fassung** | Die Grundlage ist an YP07-Geräten erprobt; die N8-Fassung 0.5.0 noch **nicht an echter Hardware**. Rückmeldungen bitte als [Issue](https://github.com/dhartmann1979/N8-Baofeng-K5Plus/issues). |
+| **Ungeprüfte N8-Fassung** | Die Grundlage ist an YP07-Geräten erprobt; die N8-Fassung 0.5.1 noch **nicht an echter Hardware**. Rückmeldungen bitte als [Issue](https://github.com/dhartmann1979/N8-Baofeng-K5Plus/issues). |
 | **Gewährleistung** | Mit fremder Firmware erlischt in der Regel die Gewährleistung des Händlers. |
 
 ---
@@ -274,7 +274,8 @@ Kommandozeile. Er liegt bei jedem [Release](https://github.com/dhartmann1979/N8-
    sie anzeigt (*Wie prüfe ich das?* erklärt es).
 2. **Was aufspielen?**
    - *Neueste N8-Firmware*: Der Flasher fragt GitHub nach dem neuesten Release und nimmt die Datei für die
-     gewählte Platine (`N8-K5Plus-…BF` für YP07, `N8-K5Plus-NRF-…BF` für NRF).
+     gewählte Platine (`N8-K5Plus-…BF` für YP07, `N8-K5Plus-NRF-…BF` für NRF). Klappt das nicht (z. B. kein
+     Netz beim Start), fragt **Erneut prüfen** GitHub noch einmal.
    - *Werks-Firmware NRF V0.14 / V0.13*: der Rückweg aus Kapitel 4.7, nur bei NRF wählbar.
    - *Eigene .BF-Datei*: z. B. ein selbst gebautes Abbild.
 3. **Sicherheit:** drei Häkchen setzen. Erst dann wird *Flashen* frei.
@@ -555,6 +556,7 @@ und die BAND/SCAN-Taste bei kurzem (`SH`) bzw. langem (`LG`) Drücken tun:
 | `install_all.py` findet das Gerät nicht | Gerät **normal** einschalten (nicht im Flash-Modus) und warten, bis die Bereitschaft erscheint. Ggf. aus- und einschalten. |
 | Display bleibt nach dem Flashen schwarz | Flashen im Flash-Modus wiederholen. Hilft das nicht: Issue mit der Ausgabe von `flash.py` anlegen. |
 | Kein Empfang/kein Senden, Anzeige läuft | Vermutlich die falsche Datei. `CHIPID` prüfen: `0x4829` → `N8-K5Plus.BF`; anderer Wert auf einer `5RHNRF`-Platine → `N8-K5Plus-NRF.BF`. Hilft beides nicht: Werks-Firmware zurück (4.7, nur NRF) und Issue anlegen. |
+| Flasher: „Release nicht geladen“ / „GitHub nicht erreichbar“ | Netz prüfen, dann **Erneut prüfen**. Bei `CERTIFICATE_VERIFY_FAILED`: Flasher ab 0.5.1 nehmen (bringt eigene Zertifikate mit); unter Linux sonst Paket `ca-certificates` installieren. Eine eigene `.BF`-Datei lässt sich immer flashen. |
 | **TX PROHIBITED** | Frequenz außerhalb von `FLOCK` oder `TXINH = ON`. |
 | Menü zeigt `EMPTY` | Apps fehlen → `install_all.py` ausführen. |
 | `LDERR` im Menü | App passt nicht zur Firmware-Version → Apps aus demselben Release aufspielen. |

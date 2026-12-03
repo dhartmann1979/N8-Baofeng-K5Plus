@@ -11,6 +11,7 @@ N8-K5Plus steht unter der GNU GPL v3 (siehe `LICENSE`). Es enthält bzw. nutzt:
 | [png](https://github.com/image-rs/image-png) | PNG-Ausgabe des Simulators (wird beim Bauen geladen) | MIT / Apache-2.0 |
 | [pyserial](https://github.com/pyserial/pyserial) | Schnittstelle in `tools/` und im N8-Flasher (im Flasher-Programm enthalten) | BSD-3-Clause |
 | [bleak](https://github.com/hbldh/bleak) | Bluetooth LE für den TD-BL-1 (`tools/n8_ble.py`, im Flasher-Programm enthalten) | MIT |
+| [certifi](https://github.com/certifi/python-certifi) | Stammzertifikate (Mozilla) für die GitHub-Abfrage, im Flasher-Programm enthalten | MPL-2.0 |
 | [Pillow](https://python-pillow.org) | Startbild umrechnen (im Flasher-Programm enthalten) | MIT-CMU (HPND) |
 | [Python](https://www.python.org) mit Tcl/Tk | Laufzeit des Flasher-Programms | PSF-Lizenz, Tcl/Tk: BSD-artig |
 | [PyInstaller](https://pyinstaller.org) | packt den Flasher zu einem Programm | GPL v2 mit Ausnahme für gepackte Programme |

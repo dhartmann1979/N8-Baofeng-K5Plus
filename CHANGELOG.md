@@ -1,5 +1,16 @@
 # Änderungen
 
+## 0.5.1 – 2026-12-03
+
+Fehlerbehebung im **N8-Flasher**.
+
+- **„Release nicht geladen: CERTIFICATE_VERIFY_FAILED“ unter Linux behoben:** Das gepackte Programm suchte die
+  Zertifikate nur unter dem Pfad des Build-Rechners. Jetzt liefert es eigene Stammzertifikate (`certifi`) mit und
+  nutzt zusätzlich die üblichen Zertifikatsordner der Linux-Verteilungen (Debian/Ubuntu, Fedora, openSUSE, Arch,
+  Alpine). Die Prüfung der Zertifikate bleibt immer an.
+- **Neu: Knopf „Erneut prüfen“** neben der Release-Anzeige fragt GitHub noch einmal nach dem neuesten Release –
+  z. B. wenn beim Start noch kein Netz da war. Fehler stehen jetzt auch im Protokoll.
+
 ## 0.5.0 – 2026-12-03
 
 Neu: **TIDRADIO TD-BL-1** – programmieren ohne Kabel per Bluetooth LE (experimentell).
