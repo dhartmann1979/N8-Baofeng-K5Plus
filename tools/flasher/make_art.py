@@ -6,9 +6,10 @@
 Schreibt:
   assets/brand/flasher-logo.svg, assets/brand/flasher.svg       Banner 1200×360 und App-Icon 512×512
   assets/brand/n8-flasher-banner.png, assets/brand/n8-flasher-512.png
-  tools/flasher/n8-flasher.ico, tools/flasher/n8-flasher-256.png Programm-Icon (Windows/Linux)
-  tools/flasher/banner.png                                       Banner fürs Fenster (720 breit)
-  tools/flasher/icons/*.svg und *.png                            Iconset (28 und 44 Pixel)
+  tools/flasher/icons/*.svg                                      Iconset als SVG (Quelle)
+  tools/n8_flasher_app/assets/banner.png, n8-flasher-256.png     Banner und Fenster-Icon der App
+  tools/n8_flasher_app/assets/icons/*.png                        Iconset der App (96 Pixel)
+  tools/n8_flasher_app/windows/runner/resources/app_icon.ico     Programm-Icon für Windows
 """
 import io
 import sys
@@ -20,6 +21,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import make_logos as L  # noqa: E402
 
 BRAND = ROOT / "assets/brand"
+APP = HERE.parent / "n8_flasher_app/assets"  # N8-Flasher in Flutter
 
 # Blitz statt Funkwellen: Mittelpunkt (0,0), Höhe ca. 150
 BOLT = """<path d="M14 -76 L-40 8 L-6 8 L-18 76 L40 -12 L6 -12 Z" fill="url(#moon)" stroke="#fff3b0" stroke-width="4" stroke-linejoin="round"/>"""
@@ -85,20 +87,20 @@ def main() -> None:
     (BRAND / "flasher-logo.svg").write_text(L.wide(), encoding="utf-8")
     (BRAND / "flasher.svg").write_text(L.square(), encoding="utf-8")
     cairosvg.svg2png(url=str(BRAND / "flasher-logo.svg"), write_to=str(BRAND / "n8-flasher-banner.png"), output_width=1200)
-    cairosvg.svg2png(url=str(BRAND / "flasher-logo.svg"), write_to=str(HERE / "banner.png"), output_width=540)
-    cairosvg.svg2png(url=str(BRAND / "flasher-logo.svg"), write_to=str(HERE / "banner-klein.png"), output_width=380)
     cairosvg.svg2png(url=str(BRAND / "flasher.svg"), write_to=str(BRAND / "n8-flasher-512.png"), output_width=512)
     big = Image.open(io.BytesIO(cairosvg.svg2png(url=str(BRAND / "flasher.svg"), output_width=256)))
-    big.save(HERE / "n8-flasher-256.png")
-    big.save(HERE / "n8-flasher.ico", sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
+    APP.joinpath("icons").mkdir(parents=True, exist_ok=True)
+    cairosvg.svg2png(url=str(BRAND / "flasher-logo.svg"), write_to=str(APP / "banner.png"), output_width=1200)
+    big.save(APP / "n8-flasher-256.png")
+    big.save(APP.parent / "windows/runner/resources/app_icon.ico", sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
 
     out = HERE / "icons"
     out.mkdir(exist_ok=True)
     for name, glyph in ICONS.items():
         text = icon_svg(name, glyph)
         (out / f"{name}.svg").write_text(text, encoding="utf-8")
-        for px in (28, 44):
-            cairosvg.svg2png(bytestring=text.encode(), write_to=str(out / f"{name}-{px}.png"), output_width=px)
+        # N8-Flasher (Flutter): ein scharfes Bild je Icon, Flutter skaliert
+        cairosvg.svg2png(bytestring=text.encode(), write_to=str(APP / "icons" / f"{name}.png"), output_width=96)
     # Übersicht fürs Handbuch
     names = list(ICONS)
     sheet = Image.new("RGBA", (len(names) * 72 + 16, 88), (11, 16, 32, 255))

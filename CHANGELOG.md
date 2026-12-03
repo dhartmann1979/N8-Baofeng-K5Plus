@@ -9,6 +9,28 @@
   Kopfzeilen nachtblau, die Auswahl-Pille dunkler, damit sie nicht weiß überstrahlt.
 - Die Einstellungs-App bitte neu aufspielen (*Apps + Startbild aufspielen*); die anderen Apps passen weiter.
 
+## 0.10.0 – 2026-12-03
+
+- **N8-Flasher und Kanal-Editor neu in Dart/Flutter:** ein Programm für Windows und Linux mit dem
+  N8-Iconset und dem Flasher-Banner, Flasher und Kanal-Editor als zwei Reiter in einem Fenster. Alle
+  Abläufe und Prüfungen sind übernommen: Platinenkennung, SHA-256 der Werks-Dateien, Wiederholungen,
+  verlorene Bestätigungen, drei Übertragungsanläufe, Bluetooth-Flashtest vor dem Flashen per TD-BL-1.
+- **Schneller flashen:** Die feste Pause nach jedem Paket entfällt; erst wenn das Gerät ein Paket
+  wiederholen lässt, schaltet der Flasher auf die sichere Pause um. Antworten werden sofort gelesen statt
+  in 30-ms-Schritten. Über USB dauern 58 KB im Modell 5,7 s statt 6,9 s.
+- **Schneller über Bluetooth:** Die Verbindung bleibt zwischen zwei Abläufen offen (Flashtest → Flashen,
+  Lesen → Schreiben). Der Flasher probiert größere BLE-Pakete (bis 240 Byte statt 20) und merkt sich je
+  Adapter, was geht; alle Teile eines Rahmens gehen in einem Zug hinaus.
+- **Kanalliste schneller lesen:** Bei N8-K5Plus fragt der Flasher mehrere Blöcke gleichzeitig ab (USB 4,
+  Bluetooth 2) und schreibt beim Zurückspielen nur geänderte Blöcke – Schreiben bleibt streng der Reihe nach.
+- **Kanal-Editor:** gleiche Funktionen wie bisher (Frequenz- und Bandlisten, Raster, analoge Relais aus
+  OpenStreetMap, repeatermap.de und CSV, Prüfen, Mehrfach-Bearbeitung, Rückgängig); Dateien bleiben
+  CHIRP-kompatibel und Byte für Byte gleich.
+- Downloads jetzt `N8-K5Plus-Flasher-<version>-Windows.zip` (auspacken, `N8-Flasher.exe`) und
+  `…-Linux.tar.gz` (`N8-Flasher/n8-flasher`). Die Python-Fenster sind entfallen; die Werkzeuge für die
+  Kommandozeile (`tools/flash.py`, `tools/n8_cps.py` …) bleiben.
+- Flashen ist endgültig. Senden ab Werk nur mit `FLOCK = CE HAM`. Firmware unverändert zu 0.9.5.
+
 ## 0.9.5 – 2026-12-03
 
 - **Kachelmenü im N8-Design:** Das N8-Menü und die Gruppen der Einstellungen erscheinen als 4×2-Raster

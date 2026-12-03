@@ -7,15 +7,17 @@ OUT=$(mkdir -p "${1:-$ROOT/docs/screenshots}" && cd "${1:-$ROOT/docs/screenshots
 HOST=$(rustc -vV | sed -n 's/^host: //p')
 cd "$ROOT/sim" && cargo run -q --release --target "$HOST" -- "$OUT" "${2:-3}"
 
-# N8-Flasher (optional): braucht Tk, pyserial, Pillow und xvfb-run
-cd "$ROOT"
-if python3 -c "import tkinter, serial, PIL" 2>/dev/null && command -v xvfb-run >/dev/null 2>&1; then
-  N8_FLASHER_DEMO=${N8_VERSION:-v0.10.1} N8_FLASHER_CACHE=$(mktemp -d) \
-    xvfb-run -a -s "-screen 0 1280x1100x24" python3 tools/flasher/n8_flasher.py --screenshot "$OUT/flasher.png" && echo "$OUT/flasher.png"
-  # Kanal-Editor (N8-CPS) mit Beispieldaten: Seite Relais (2) und Bandlisten (1)
-  for seite in 2:relais 1:baender; do
-    N8_CPS_SEITE=${seite%%:*} N8_FLASHER_DEMO=${N8_VERSION:-v0.9.0} N8_FLASHER_CACHE=$(mktemp -d) \
-      xvfb-run -a -s "-screen 0 1500x1000x24" python3 tools/flasher/n8_flasher.py \
-      --screenshot-editor "$OUT/editor-${seite#*:}.png" && echo "$OUT/editor-${seite#*:}.png"
-  done
+# N8-Flasher mit Kanal-Editor (optional): braucht Flutter und xvfb-run
+cd "$ROOT/tools/n8_flasher_app"
+if command -v flutter >/dev/null 2>&1 && command -v xvfb-run >/dev/null 2>&1; then
+  flutter build linux --release --dart-define=N8_VERSION=${N8_VERSION:-dev} >/dev/null
+  APP=build/linux/x64/release/bundle/n8-flasher
+  shot() { # Datei Bildschirm [Seite]
+    N8_SCREENSHOT="$OUT/$1" N8_SCREEN=$2 N8_CPS_SEITE=${3:-0} N8_FLASHER_DEMO=${N8_VERSION:-v0.10.1} \
+      N8_FLASHER_CACHE=$(mktemp -d) xvfb-run -a -s "-screen 0 1600x1100x24" "$APP" >/dev/null 2>&1 && echo "$OUT/$1"
+  }
+  shot flasher.png flasher
+  shot editor.png editor 0
+  shot editor-baender.png editor 1
+  shot editor-relais.png editor 2
 fi

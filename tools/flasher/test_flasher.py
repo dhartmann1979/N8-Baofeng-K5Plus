@@ -14,7 +14,6 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent)]
 import flash as bootloader  # noqa: E402
-import n8_flasher as F  # noqa: E402
 
 
 class _PtySerial(bootloader.serial.Serial):
@@ -655,11 +654,6 @@ def main() -> int:
         print("keine .BF-Dateien – erst tools/build.sh")
         return 1
     for f in files:
-        bf = f.read_bytes()
-        kind = "datei"
-        variant = "NRF" if b"NRF" in f.name.encode() else "YP07"
-        print("    " + F.check_image(bf, kind, variant) if struct.unpack(">B", bf[:1])[0] == 1
-              else "    (Werks-Abbild, Prüfung im Flasher per SHA-256)")
         flash_via_fake(f)
     flash_rejects(files[0])
     flash_lost_acks(files[0])

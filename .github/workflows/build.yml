@@ -57,39 +57,60 @@ jobs:
 
   flasher:
     name: N8-Flasher (${{ matrix.name }})
+    needs: firmware
     strategy:
       matrix:
         include:
-          - { os: windows-latest, name: Windows, file: N8-K5Plus-Flasher.exe, ble: "--collect-all bleak --collect-all winrt" }
-          - { os: ubuntu-22.04, name: Linux, file: N8-K5Plus-Flasher, ble: "--collect-all bleak --collect-all dbus_fast" }
+          - { os: windows-latest, name: Windows }
+          - { os: ubuntu-22.04, name: Linux }
     runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: tools/n8_flasher_app
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: subosito/flutter-action@v2
         with:
-          python-version: "3.12"
-      - name: Pakete
-        run: python -m pip install pyinstaller -r tools/flasher/requirements.txt
+          channel: stable
+          flutter-version: 3.50.1
+          cache: true
+      - name: Pakete (Linux)
+        if: runner.os == 'Linux'
+        working-directory: .
+        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev xvfb
+      - uses: actions/download-artifact@v4
+        with:
+          name: firmware
+          path: build/out
       - name: Version
-        shell: bash
         run: |
           VER="${{ inputs.release }}"
           case "$GITHUB_REF" in refs/tags/v*) VER="$GITHUB_REF_NAME" ;; esac
-          echo "VERSION = \"${VER:-dev}\"" > tools/flasher/_version.py
+          echo "N8_VERSION=${VER:-dev}" >> "$GITHUB_ENV"
+      - name: Tests (Protokolle, Codeplug, nachgebauter Bootloader, echte .BF)
+        run: |
+          flutter pub get
+          N8_BF_DIR="$GITHUB_WORKSPACE/build/out" flutter test
       - name: Programm bauen
-        shell: bash
-        run: >
-          pyinstaller --noconfirm --onefile --windowed --name N8-K5Plus-Flasher
-          --icon tools/flasher/n8-flasher.ico --paths tools --paths tools/flasher
-          --hidden-import _version --hidden-import cps_proto --hidden-import push_boot_logo
-          --hidden-import n8_ble --hidden-import n8_kanaele --hidden-import n8_cps --hidden-import cps_editor --hidden-import certifi --collect-data certifi ${{ matrix.ble }}
-          --add-data "tools/flasher/icons:icons" --add-data "tools/flasher/banner.png:." --add-data "tools/flasher/banner-klein.png:."
-          --add-data "tools/flasher/n8-flasher-256.png:."
-          --workpath build-flasher tools/flasher/n8_flasher.py
+        run: |
+          P=$(echo "${{ matrix.name }}" | tr A-Z a-z)
+          flutter build $P --release --dart-define=N8_VERSION=$N8_VERSION
+          mkdir -p "$GITHUB_WORKSPACE/dist/N8-Flasher"
+          if [ "$P" = windows ]; then
+            cp -r build/windows/x64/runner/Release/* "$GITHUB_WORKSPACE/dist/N8-Flasher/"
+          else
+            cp -r build/linux/x64/release/bundle/* "$GITHUB_WORKSPACE/dist/N8-Flasher/"
+          fi
+          cp README.md "$GITHUB_WORKSPACE/dist/N8-Flasher/LIESMICH.md"
+      - name: Prüfen ohne Fenster
+        if: runner.os == 'Linux'
+        working-directory: .
+        run: xvfb-run -a dist/N8-Flasher/n8-flasher --pruefen build/out/N8-K5Plus.BF | grep "N8-Firmware YP07"
       - uses: actions/upload-artifact@v4
         with:
           name: flasher-${{ matrix.name }}
-          path: dist/${{ matrix.file }}
+          path: dist/
 
   simulator:
     name: Simulator und Bildschirmfotos
@@ -149,17 +170,14 @@ jobs:
           cp dl/firmware/apps/*.app "$P/apps/"
           cp tools/flash.py tools/install_all.py tools/push_app.py tools/push_boot_logo.py \
              tools/push_sat.py tools/cps_proto.py tools/n8_wrap.py tools/n8_ble.py tools/n8_kanaele.py "$P/tools/"
-          mkdir -p "$P/tools/flasher/icons"
-          cp tools/flasher/n8_flasher.py tools/flasher/requirements.txt tools/flasher/banner.png tools/flasher/banner-klein.png \
-             tools/flasher/n8-flasher-256.png "$P/tools/flasher/"
-          cp tools/flasher/icons/*.png "$P/tools/flasher/icons/"
+          cp tools/requirements.txt tools/n8_cps.py "$P/tools/"
           cp dl/handbuch/*.pdf LICENSE THIRD_PARTY_NOTICES.md IMPRESSUM.md "$P/"
           (cd pkg && zip -qr ../out/N8-K5Plus-$TAG.zip N8-K5Plus-$TAG)
           cp dl/firmware/N8-K5Plus.BF out/N8-K5Plus-$TAG.BF
           cp dl/firmware/N8-K5Plus-NRF.BF out/N8-K5Plus-NRF-$TAG.BF
-          cp dl/flasher-Windows/N8-K5Plus-Flasher.exe out/N8-K5Plus-Flasher-$TAG-Windows.exe
-          cp dl/flasher-Linux/N8-K5Plus-Flasher out/N8-K5Plus-Flasher-$TAG-Linux
-          chmod +x out/N8-K5Plus-Flasher-$TAG-Linux
+          (cd dl/flasher-Windows && zip -qr ../../out/N8-K5Plus-Flasher-$TAG-Windows.zip N8-Flasher)
+          chmod +x dl/flasher-Linux/N8-Flasher/n8-flasher
+          tar -C dl/flasher-Linux -czf out/N8-K5Plus-Flasher-$TAG-Linux.tar.gz N8-Flasher
           cp dl/handbuch/*.pdf out/
           (cd dl/screenshots && zip -q ../../out/N8-K5Plus-Bilder.zip *.png)
           cp assets/brand/n8-k5plus-banner.png out/
@@ -174,8 +192,8 @@ jobs:
 
           | Datei | Inhalt |
           |---|---|
-          | `N8-K5Plus-Flasher-<version>-Windows.exe` | **N8-Flasher:** holt immer das neueste Release passend zur Platine und flasht es, spielt Apps und Startbild auf und bringt NRF-Geräte zur Werks-Firmware zurück |
-          | `N8-K5Plus-Flasher-<version>-Linux` | N8-Flasher für Linux (`chmod +x`, Benutzer in der Gruppe `dialout`) |
+          | `N8-K5Plus-Flasher-<version>-Windows.zip` | **N8-Flasher mit Kanal-Editor:** auspacken, `N8-Flasher.exe` starten. Holt das neueste Release passend zur Platine und flasht es (USB oder Bluetooth TD-BL-1), spielt Apps und Startbild auf, sichert und bearbeitet Kanallisten |
+          | `N8-K5Plus-Flasher-<version>-Linux.tar.gz` | derselbe für Linux: auspacken, `N8-Flasher/n8-flasher` starten (Benutzer in der Gruppe `dialout`, für Bluetooth BlueZ) |
           | `N8-K5Plus-<version>.zip` | **alles zum Aufspielen:** Firmware `.BF`, Apps, Startbild, Werkzeuge (`tools/flash.py`, `tools/install_all.py`), Handbuch und Anleitung |
           | `N8-K5Plus-<version>.BF` | nur die Firmware für Platine **YP07** (`5RHNRFB-YP07`) |
           | `N8-K5Plus-NRF-<version>.BF` | nur die Firmware für Platine **5RH10W-V05** (`5RHNRF`) – **experimentell** |

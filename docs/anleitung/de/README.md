@@ -33,7 +33,7 @@ Mit [CHIRP](https://chirpmyradio.com) (Modell *Baofeng K5 Plus*) die Kanäle les
 
 ## 4. Firmware aufspielen
 
-**Ohne Kommandozeile:** `N8-K5Plus-Flasher-<version>-Windows.exe` aus den Releases starten, Anschluss und
+**Ohne Kommandozeile:** `N8-K5Plus-Flasher-<version>-Windows.zip` (bzw. `…-Linux.tar.gz`) aus den Releases auspacken, `N8-Flasher` starten, Anschluss und
 Platine wählen, drei Häkchen setzen, *Flashen* – der Flasher holt die neueste passende Firmware selbst und
 kann NRF-Geräte auch zur Werks-Firmware zurückbringen ([Handbuch 4.8](../../handbuch/de/Handbuch.md#48-der-n8-flasher)).
 Statt Kabel geht experimentell auch der Bluetooth-Adapter **TIDRADIO TD-BL-1** (Bluetooth-Symbol im Flasher,
