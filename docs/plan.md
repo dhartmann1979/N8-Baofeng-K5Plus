@@ -1,0 +1,32 @@
+# N8-K5Plus – Plan
+
+## Ziel
+
+Eine offene, gepflegte Firmware im N8-Design für das Baofeng K5Plus (UV-5RM, Platine YP07), mit
+Handbuch, Anleitung, Bildschirmfotos und Releases wie bei allen N8schicht-Systemen.
+
+## Schritte
+
+| # | Schritt | Stand |
+|---|---|---|
+| 1 | Grundlage: offene Firmware bf-5rh-firmware-open übernehmen, Build für Firmware und Apps | ✅ 0.1.0 |
+| 2 | N8-Design: Startschirm, Farben, Listen/Menü, eigenes Iconset, Logosatz, Startbild | ✅ 0.1.0 |
+| 3 | Werkzeuge: `.BF`-Packer, Build-Skript, Simulator für Bildschirmfotos, PDFs, GitHub-Release | ✅ 0.1.0 |
+| 4 | Test an echter Hardware (YP07): Flashen, Senden/Empfang, Apps, Leistung | ⏳ offen – braucht ein Gerät |
+| 5 | Bereitschaftsanzeige im N8-Funkgerät-Look (Designs wie im N8-Client, soweit 2,9 KB Flash-Rest reichen) | ⏳ |
+| 6 | Deutsche Menütexte (Einstellungen, Hinweise) | ⏳ |
+| 7 | Kanalliste für die N8schicht (Relais, FRN-Gateways, Simplex) als Vorlage zum Aufspielen | ⏳ |
+| 8 | CHIRP mit der N8-Firmware prüfen bzw. eigenes Programmier-Werkzeug im Browser (Web Serial) | ⏳ |
+| 9 | Ankündigung im N8-Portal bei jedem Release | ⏳ |
+
+## Grenzen
+
+- **Flash:** 60 KB für die Firmware, belegt sind ca. 58 KB. Größere Funktionen gehören in Apps (SPI-Flash).
+- **Varianten:** Nur YP07 (FD6818B). NRF (FD6818) wird upstream portiert; BK4819 und AT1846S sind nicht geplant.
+- **Kein Zurück:** Keine Werks-Firmware für YP07 bekannt.
+
+## Upstream
+
+Änderungen aus [bf-5rh-firmware-open](https://github.com/sophiel-meow/bf-5rh-firmware-open) werden
+regelmäßig übernommen. Eigene Änderungen bleiben klein und an wenigen Stellen (`src/ui/*`, `tools/*`),
+damit das gut geht.

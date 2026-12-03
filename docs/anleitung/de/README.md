@@ -1,0 +1,75 @@
+<p align="center"><img src="../../../assets/brand/n8-k5plus-banner.png" width="480" alt="N8 K5Plus"></p>
+
+# N8-K5Plus – Anleitung
+
+Die Kurzfassung: in 6 Schritten von der Werks-Firmware zur N8-Firmware.
+Alle Einzelheiten stehen im [Handbuch](../../handbuch/de/Handbuch.md).
+
+> **⚠️ Flashen ist endgültig.** Für die passende Platine YP07 ist keine Werks-Firmware zum Zurückspielen
+> bekannt. Senden nur mit Amateurfunk-Zulassung und nur auf 144–146 MHz und 430–440 MHz.
+
+## 1. Passt mein Gerät?
+
+1. Funkgerät ausschalten.
+2. Taste **8** gedrückt halten und einschalten.
+3. Steht auf dem Display **`5RHNRFB-YP07`**? → weiter. **Alles andere: nicht flashen.**
+4. Ausschalten, ohne eine andere Taste zu drücken.
+
+## 2. Was man braucht
+
+- Programmierkabel mit K-Stecker (USB-Seriell, z. B. CH340)
+- PC mit Python 3: `pip install pyserial pillow`
+- `N8-K5Plus-<version>.zip` aus den [Releases](https://github.com/dhartmann1979/N8-Baofeng-K5Plus/releases), entpackt
+- den COM-Anschluss des Kabels (Windows: Geräte-Manager, z. B. `COM3`; Linux: `/dev/ttyUSB0`)
+
+## 3. Kanäle sichern
+
+Mit [CHIRP](https://chirpmyradio.com) (Modell *Baofeng K5 Plus*) die Kanäle lesen und als `.img` speichern.
+
+## 4. Firmware aufspielen
+
+1. Gerät aus, Kabel rein.
+2. **Beide kleinen Seitentasten** halten und einschalten – das Display bleibt dunkel.
+3. Im entpackten Ordner:
+   ```
+   python tools/flash.py N8-K5Plus.BF COM3
+   ```
+4. Die Sicherheitsfrage mit `ja` beantworten und warten bis `succeed!`. Kabel und Gerät dabei nicht berühren.
+
+<p align="center"><img src="../../screenshots/start.png" width="300" alt="N8-Startbildschirm"></p>
+
+## 5. Apps und Startbild
+
+Gerät normal einschalten, Bereitschaft abwarten, dann:
+
+```
+python tools/install_all.py COM3 --logo n8-bootlogo.png
+```
+
+<p align="center"><img src="../../screenshots/menue.png" width="300" alt="N8-Menü mit Apps"></p>
+
+## 6. Prüfen
+
+- **MENU** → *SETTINGS* → *SYSTEM* → `FLOCK` = **`CE HAM`**
+- `CHIPID` = `0x4829`
+- kurzer Test mit **LOW** auf einem bekannten Relais oder in eine Dummy-Load
+
+## Die wichtigsten Tasten
+
+| Taste | kurz | lang |
+|---|---|---|
+| MENU | N8-Menü | – |
+| V/M | VFO ↔ Kanal | – |
+| A/B | Seite wechseln | – |
+| ▲ / ▼ | Schritt / Kanal | schnell |
+| \* | DTMF-Wahl | Tastensperre |
+| # | – | Suchlauf |
+| EXIT | Eingabe löschen / zurück | – |
+
+<p align="center">
+  <img src="../../screenshots/empfang.png" width="240" alt="Empfang">
+  <img src="../../screenshots/senden.png" width="240" alt="Senden">
+</p>
+
+Probleme? → [Handbuch, Kapitel 10](../../handbuch/de/Handbuch.md#10-wenn-etwas-nicht-stimmt) oder ein
+[Issue](https://github.com/dhartmann1979/N8-Baofeng-K5Plus/issues) anlegen.

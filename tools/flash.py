@@ -288,7 +288,27 @@ def main() -> int:
     )
     parser.add_argument("port", help="serial port, e.g. /dev/ttyUSB0 or COM3")
     parser.add_argument("--baud", type=int, default=115200)
+    parser.add_argument(
+        "--ja",
+        action="store_true",
+        help="N8: Sicherheitsabfrage überspringen (YP07 geprüft, Risiken gelesen)",
+    )
     args = parser.parse_args()
+
+    # N8: Flashen ist endgültig und passt nur auf Platine YP07 – vorher bestätigen lassen.
+    if not args.ja:
+        print(
+            "N8-K5Plus: Flashen ist endgültig (keine Werks-Firmware für YP07 bekannt).\n"
+            "Nur für Platine YP07: Taste 8 beim Einschalten zeigt '5RHNRFB-YP07'.\n"
+            "Senden nur mit Amateurfunk-Zulassung (FLOCK = CE HAM)."
+        )
+        try:
+            answer = input("Gerät geprüft und Risiken verstanden? Zum Fortfahren 'ja' eingeben: ")
+        except EOFError:
+            answer = ""
+        if answer.strip().lower() != "ja":
+            print("Abgebrochen, nichts geschrieben.")
+            return 1
 
     try:
         flash(args.bf, args.port, args.baud)

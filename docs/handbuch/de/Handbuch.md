@@ -1,0 +1,470 @@
+---
+title: "N8-K5Plus"
+subtitle: "Handbuch – offene Firmware im N8-Design für das Baofeng K5Plus"
+lang: de
+version: "0.1.0"
+---
+
+<p align="center"><img src="../../../assets/brand/n8-k5plus-banner.png" width="520" alt="N8 K5Plus"></p>
+
+# N8-K5Plus – Handbuch
+
+Version 0.1.0 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07**
+
+Dieses Handbuch beschreibt alles vom Prüfen des Geräts bis zum ersten Durchgang. Wer nur schnell
+loslegen will, findet die Kurzfassung in der [Anleitung](../../anleitung/de/README.md). Als PDF liegt
+das Handbuch im Ordner [`docs/pdf`](../../pdf/N8-K5Plus-Handbuch.pdf) und bei jedem
+[Release](https://github.com/dhartmann1979/N8-Baofeng-K5Plus/releases).
+
+**Inhalt**
+
+1. [Was ist N8-K5Plus?](#1-was-ist-n8-k5plus)
+2. [Das Gerät](#2-das-gerät)
+3. [Rechtliches und Risiken](#3-rechtliches-und-risiken)
+4. [Firmware aufspielen](#4-firmware-aufspielen)
+5. [Die Oberfläche](#5-die-oberfläche)
+6. [Tasten](#6-tasten)
+7. [Funken](#7-funken)
+8. [Das N8-Menü und die Apps](#8-das-n8-menü-und-die-apps)
+9. [Einstellungen](#9-einstellungen)
+10. [Wenn etwas nicht stimmt](#10-wenn-etwas-nicht-stimmt)
+11. [Technik](#11-technik)
+12. [Begriffe](#12-begriffe)
+
+---
+
+## 1. Was ist N8-K5Plus?
+
+**N8-K5Plus** ist eine offene Firmware für das Handfunkgerät **Baofeng K5Plus**. Sie ersetzt die
+Werks-Firmware und bringt das **N8-Design** der N8schicht-Systeme auf das kleine Farbdisplay:
+nachtblaue Titelzeilen, N8schicht-Blau für Auswahl und Rahmen, Gelb für Hinweise, ein eigenes
+Startbild und ein Menü mit eigenem Iconset.
+
+Grundlage ist die freie Firmware
+[bf-5rh-firmware-open](https://github.com/sophiel-meow/bf-5rh-firmware-open), die von Grund auf neu in
+Rust geschrieben ist. Sie läuft auf dem eingebauten Prozessor und lädt zusätzliche **Apps** aus dem
+Speicher des Funkgeräts – zum Beispiel UKW-Radio, Spektrumanzeige oder Satelliten-Vorhersage.
+
+<p align="center">
+  <img src="../../screenshots/start.png" width="240" alt="Startbildschirm">
+  <img src="../../screenshots/bereit-vfo.png" width="240" alt="Bereitschaft im VFO-Betrieb">
+</p>
+
+**Was man braucht**
+
+- ein **Baofeng K5Plus** (oder UV-5RM) mit Platine **YP07** – siehe Kapitel 2,
+- ein **Programmierkabel** mit Kenwood-Stecker (K-Stecker, 2-polig) und USB-Seriell-Wandler
+  (CH340, CP2102, PL2303 oder FTDI),
+- einen PC mit **Python 3** und den Paketen `pyserial` und `pillow`,
+- die Dateien aus dem [Release](https://github.com/dhartmann1979/N8-Baofeng-K5Plus/releases)
+  (`N8-K5Plus-<version>.zip`).
+
+**Was es kann**
+
+| | |
+|---|---|
+| Funkbetrieb | FM und NFM auf 2 m und 70 cm, AM-Empfang im Flugfunk, zwei Seiten A/B, VFO und 999 Kanäle mit Namen |
+| Töne | CTCSS und DCS getrennt für Senden und Empfang, Ton-Suche als App |
+| Relais | Ablage (+/−), Umkehr (Reverse), 1750-Hz-Ruf (RTONE) |
+| Sicherheit | Senden ab Werk nur in den Amateurfunkbändern (CE HAM), Sendesperre, Tastensperre, Sendezeitbegrenzung |
+| Anzeige | S-Meter mit dBm, Mikrofonpegel und Sendezeit, Akkuspannung, Kanalnamen |
+| Apps | UKW-Radio, Kanalverwaltung, Satelliten, Ton-Suche, Frequenzsuche, Einstellungen, Spektrum |
+
+---
+
+## 2. Das Gerät
+
+Das K5Plus wird unter vielen Namen verkauft: **K5Plus**, **UV-5RM**, **UV-5RM Plus**, **AR-5RM**,
+**UV-16M**. Alle tragen die FCC-ID `2AJGM-5RM`. Von außen sehen sie gleich aus – innen kann aber eine
+andere Platine mit einem anderen Funkchip stecken. **Deshalb muss die Variante vor dem Flashen geprüft
+werden.**
+
+### 2.1 Variante prüfen
+
+1. Funkgerät **ausschalten**.
+2. Taste **8** drücken und halten.
+3. Mit dem Lautstärkeknopf **einschalten**, Taste 8 weiter halten.
+4. Den Text auf dem Display notieren, dann wieder ausschalten, ohne eine andere Taste zu drücken.
+
+| Anzeige | Funkchip | Was tun |
+|---|---|---|
+| **`5RHNRFB-YP07`** (z. B. mit `Ver: V0.13`) | FD6818B | ✅ passt – weiter mit Kapitel 4 |
+| `…NRF` ohne `YP07` | FD6818 | ❌ **nicht flashen** – startet, aber Senden und Empfang gehen nicht |
+| `…BK`, `…FK` | BK4819 | ❌ **nicht flashen** |
+| `…L`, Version v0.06/v0.07 | AT1846S | ❌ **nicht flashen** |
+
+Zusätzlicher Hinweis: Unter dem Akku klebt oft ein runder Prüfaufkleber. Steht dort `BK`, ist es die
+BK4819-Variante.
+
+### 2.2 Technische Daten
+
+| | |
+|---|---|
+| Prozessor | Artery **AT32F421C8T7** (Aufdruck `SYN2A-000`), Cortex-M4, 120 MHz, 64 KB Flash, 16 KB RAM |
+| Aufteilung Flash | 4 KB Bootloader (bleibt unverändert) + **60 KB Firmware** ab `0x08001000` |
+| Funkchip | Fudan **FD6818B** (Kennung `0x4829`) auf YP07, sonst BK4819/FD6818/AT1846S |
+| UKW-Radio | RDA5807 |
+| Speicher | 2 MB SPI-Flash (Kanäle, Einstellungen, Startbild, Apps) |
+| Display | 1,77" Farbdisplay, **160×128**, ST7735 |
+| Sendeleistung | HIGH ca. 8 W, MID ca. 5 W, LOW ca. 1 W (Herstellerangabe) |
+| Akku | 2500 mAh, Laden per USB-C |
+| Programmierstecker | Kenwood-K-Stecker, 115200 Baud |
+
+### 2.3 Frequenzbereiche
+
+| Bereich | Empfang | Senden mit N8-K5Plus (Standard `CE HAM`) |
+|---|---|---|
+| Flugfunk 108–136 MHz | ✅ AM | ❌ |
+| 2 m | ✅ | ✅ **144–146 MHz** |
+| 1,25 m 220–260 MHz | ✅ | ❌ (in Deutschland kein Amateurfunkband) |
+| 70 cm | ✅ | ✅ **430–440 MHz** |
+| UKW-Rundfunk 87,5–108 MHz | ✅ über die App *FM* | – |
+
+---
+
+## 3. Rechtliches und Risiken
+
+> **Bitte vollständig lesen.** Mit dem Aufspielen übernimmt man selbst die Verantwortung für Gerät und Betrieb.
+
+### 3.1 Senden
+
+- **Senden ist nur mit gültiger Amateurfunk-Zulassung** (in Deutschland: Zulassung zur Teilnahme am
+  Amateurfunkdienst mit zugeteiltem Rufzeichen) und **nur auf den dafür freigegebenen Frequenzen**
+  erlaubt.
+- N8-K5Plus lässt ab Werk Senden nur in **144–146 MHz** und **430–440 MHz** zu (Einstellung `FLOCK = CE HAM`).
+  Andere Bandgrenzen (`FCC HAM`, `UNLOCK` …) sind für andere Länder gedacht und in Deutschland **nicht** zu benutzen.
+- **PMR446, Freenet, Betriebsfunk, BOS, Flugfunk:** Senden ist mit diesem Gerät **nicht erlaubt**.
+  PMR446 ist nur mit dafür zugelassenen Geräten mit fester Antenne erlaubt – das K5Plus ist keines.
+- Sendeleistung und Nebenaussendungen werden von der Firmware nicht neu vermessen. Wer sicher gehen will,
+  prüft das Gerät nach dem Flashen am Messplatz oder mit einem Leistungsmesser.
+
+### 3.2 Empfang
+
+- Empfang des Amateurfunks und des UKW-Rundfunks ist unproblematisch.
+- Bei **Funkdiensten, die nicht für die Allgemeinheit bestimmt sind** (z. B. Flugfunk, Betriebsfunk),
+  gilt in Deutschland das **Abhörverbot** (§ 5 TDDDG): Inhalte, die nicht für einen bestimmt sind, dürfen
+  nicht abgehört bzw. nicht weitergegeben werden. Die Firmware kann diese Bereiche empfangen –
+  ob und wie man das nutzt, liegt in der eigenen Verantwortung.
+
+### 3.3 Risiken beim Flashen
+
+| Risiko | Was es bedeutet |
+|---|---|
+| **Kein Weg zurück** | Für Platine YP07 ist keine Werks-Firmware zum Zurückspielen bekannt. Wer flasht, bleibt bei offener Firmware. |
+| **Falsche Variante** | Auf NRF-, BK- oder L-Platinen startet die Firmware ggf., aber Senden/Empfang funktionieren nicht. |
+| **Abbruch während des Flashens** | Kabel oder Strom weg mitten im Schreiben → Gerät startet nicht. Der Bootloader selbst wird nicht überschrieben; ein neuer Versuch im Flash-Modus ist meist möglich, aber nicht garantiert. |
+| **CHIRP** | CHIRP ist mit N8-K5Plus noch **nicht geprüft**. Kanäle werden am Gerät (App *CHANMGR*) bearbeitet. |
+| **Ungeprüfte N8-Fassung** | Die Grundlage ist an YP07-Geräten erprobt; die N8-Fassung 0.1.0 noch **nicht an echter Hardware**. Rückmeldungen bitte als [Issue](https://github.com/dhartmann1979/N8-Baofeng-K5Plus/issues). |
+| **Gewährleistung** | Mit fremder Firmware erlischt in der Regel die Gewährleistung des Händlers. |
+
+---
+
+## 4. Firmware aufspielen
+
+### 4.1 Vorbereiten
+
+1. Variante prüfen (Kapitel 2.1). **Nur bei `YP07` weitermachen.**
+2. **Kanäle sichern:** Mit [CHIRP](https://chirpmyradio.com) (Modell *Baofeng K5 Plus* bzw. *5RM*)
+   die Kanäle vom Gerät lesen und als `.img` speichern. So bleibt die Kanalliste erhalten.
+3. Python-Pakete installieren:
+   ```
+   pip install pyserial pillow
+   ```
+4. Das Release-Paket `N8-K5Plus-<version>.zip` entpacken. Darin liegen `N8-K5Plus.BF`, der Ordner `apps/`,
+   der Ordner `tools/` und das Startbild `n8-bootlogo.png`.
+5. Kabel anschließen und den Anschluss herausfinden: Windows → Geräte-Manager → *Anschlüsse (COM & LPT)*,
+   z. B. `COM3`; Linux → `/dev/ttyUSB0`.
+
+### 4.2 Flash-Modus
+
+1. Funkgerät **ausschalten**, Kabel einstecken.
+2. **Beide kleinen Seitentasten** (unter der PTT-Taste) gedrückt halten.
+3. Einschalten. **Das Display bleibt dunkel** – das ist der Flash-Modus.
+
+### 4.3 Firmware schreiben
+
+```
+python tools/flash.py N8-K5Plus.BF COM3
+```
+
+Vorher fragt `flash.py` nach, ob die Platine geprüft ist – mit `ja` bestätigen.
+Ablauf auf dem Bildschirm: `handshake...`, `region1 …`, Fortschritt in Prozent, `finished...`,
+`succeed!`. **Während des Schreibens weder Kabel noch Gerät berühren.** Es dauert unter einer Minute.
+
+Danach startet das Gerät mit dem N8-Startbildschirm *K5PLUS · N8*.
+
+<p align="center"><img src="../../screenshots/start.png" width="300" alt="Startbildschirm nach dem Flashen"></p>
+
+### 4.4 Apps und Startbild aufspielen
+
+Gerät normal einschalten (nicht im Flash-Modus) und warten, bis die Bereitschaftsanzeige erscheint. Dann:
+
+```
+python tools/install_all.py COM3 --logo n8-bootlogo.png
+```
+
+Das schreibt alle Apps in den Speicher des Funkgeräts und das N8-Startbild. Am Ende wird alles
+zurückgelesen und verglichen.
+
+<p align="center"><img src="../../screenshots/startbild.png" width="300" alt="N8-Startbild"></p>
+
+### 4.5 Nach dem Flashen prüfen
+
+- *N8 MENU* → *SETTINGS* → *SYSTEM* → **`FLOCK` muss `CE HAM` zeigen.**
+- *SYSTEM* → `VER` zeigt `K5PLUS` / `N8-K5PLUS`, `CHIPID` sollte `0x4829` sein.
+- Kurz auf einer freien Frequenz mit **LOW** in eine Dummy-Load oder auf ein bekanntes Relais senden und
+  den Empfang prüfen.
+
+---
+
+## 5. Die Oberfläche
+
+### 5.1 Startbildschirm
+
+<p align="center">
+  <img src="../../screenshots/start.png" width="240" alt="Startbildschirm mit Standardtext">
+  <img src="../../screenshots/start-eigener-text.png" width="240" alt="Startbildschirm mit eigenem Text">
+</p>
+
+Oben steht das Modell **K5PLUS** und das **N8**-Zeichen. Darunter zwei Textzeilen (Standard:
+*DIE N8SCHICHT* und *73 - N8-K5PLUS*, eigene Texte z. B. Rufzeichen und Name), die Akkuspannung mit
+Ladebalken, unten links die Kennung des Funkchips und rechts die Firmware-Version.
+Mit `BOOTSCR` (Kapitel 9.6) lässt sich stattdessen das N8-Startbild oder gar nichts zeigen.
+
+### 5.2 Bereitschaftsanzeige
+
+<p align="center"><img src="../../screenshots/bereit-kanal.png" width="320" alt="Bereitschaftsanzeige im Kanalbetrieb"></p>
+
+| Bereich | Bedeutung |
+|---|---|
+| Kopfzeile | links Hinweise (`RX`/`TX`-Zeit, `DWR` bei Zweikanal-Überwachung, `VOX`, `PS` Stromsparen, Schloss bei Tastensperre), rechts Akkuspannung und -symbol |
+| Seite A (oben), Seite B (unten) | je eine Frequenz oder ein Kanal. Die aktive Seite hat links einen **blauen Streifen** (beim Senden rot) |
+| Zeile 1 | `VFO` oder Kanalnummer `M001`, beim Empfang `RX` grün, beim Senden `TX` rot |
+| Zeile 2 | Frequenz bzw. Kanalname und Frequenz (je nach `CHDISP`) |
+| Zeile 3 | Betriebsart (`FM`/`AM`), Leistung (`LOW`/`MID`/`HIGH`), Ton (`Tone`, `TSQL`, `DTCS` …), Ablage (`+`/`−`), Bandbreite (`NAR`/`WIDE`), `R` bei Umkehr |
+| Fußzeile | S-Meter mit dBm und S-Stufe beim Empfang, Mikrofonpegel (`MIC`) beim Senden, sonst `LAST --` mit dem letzten Signal |
+
+### 5.3 Empfangen und Senden
+
+<p align="center">
+  <img src="../../screenshots/empfang.png" width="240" alt="Empfang">
+  <img src="../../screenshots/senden.png" width="240" alt="Senden">
+</p>
+
+Beim **Empfang** erscheint `RX` in Grün, das S-Meter zeigt Pegel in dBm und S-Stufen (`+12` heißt
+12 dB über S9). Beim **Senden** wird der Streifen rot, oben links läuft die Sendezeit, unten zeigt
+`MIC` den Mikrofonpegel – rote Balken bis etwa zur Mitte sind ideal.
+
+### 5.4 Zweikanal-Überwachung und Flugfunk
+
+<p align="center">
+  <img src="../../screenshots/zweikanal.png" width="240" alt="Zweikanal-Überwachung">
+  <img src="../../screenshots/flugfunk-am.png" width="240" alt="Flugfunk in AM">
+</p>
+
+Mit **DWR** (Zweikanal-Überwachung) hört das Gerät abwechselnd auf beiden Seiten; die Seite mit
+Signal zeigt `RX`, das S-Meter beginnt mit `A` bzw. `B`. Im Flugfunkbereich schaltet die Betriebsart
+auf **AM** und breitbandig (`WIDE`).
+
+### 5.5 Sendesperre und Tastensperre
+
+<p align="center"><img src="../../screenshots/sendesperre.png" width="320" alt="Sendesperre"></p>
+
+Ist das Senden gesperrt (`TXINH = ON` oder Frequenz außerhalb von `FLOCK`), erscheint beim Druck auf
+PTT **TX PROHIBITED**. Das gelbe Schloss oben links zeigt die Tastensperre.
+
+---
+
+## 6. Tasten
+
+| Taste | kurz | lang |
+|---|---|---|
+| **PTT** | senden, solange gedrückt | – |
+| **0–9** | Frequenz (VFO) bzw. Kanalnummer eingeben – nach der letzten Ziffer wird übernommen | – |
+| **▲ / ▼** | Frequenz um einen Schritt bzw. nächster Kanal | schnell durchlaufen |
+| **MENU** | **N8-Menü** öffnen; bei begonnener Kanaleingabe übernehmen | – |
+| **EXIT** | Eingabe löschen; im Menü zurück | im DTMF-Wählmodus: beenden |
+| **V/M** | zwischen VFO und Kanalbetrieb wechseln | – |
+| **A/B** | aktive Seite wechseln | – |
+| **\*** | DTMF-Wählmodus (Ziffern werden gesammelt) | **Tastensperre** ein/aus |
+| **#** | – | **Suchlauf** starten |
+| **Seitentaste 1 / 2, BAND/SCAN** | frei belegbar (Kapitel 9.4), Standard: Seitentaste 2 = Taschenlampe, SCAN = Suchlauf | frei belegbar |
+
+Bei gesperrten Tasten gehen nur noch die Seitentasten und das lange Drücken von **\***.
+
+---
+
+## 7. Funken
+
+### 7.1 Frequenz einstellen (VFO)
+
+Mit **V/M** in den VFO-Betrieb (Zeile 1 zeigt `VFO`). Frequenz über die Ziffern eingeben,
+z. B. `1 4 5 5 0 0` für 145,500 MHz – nach der letzten Stelle wird übernommen. Mit **▲/▼** in
+Schritten (`STEP`) weiterdrehen.
+
+### 7.2 Kanäle
+
+Mit **V/M** in den Kanalbetrieb (`M001` …). Kanalnummer dreistellig eingeben oder mit **▲/▼** wählen.
+Kanäle anlegen, umbenennen und löschen geht in der App **CHANMGR** (Kapitel 8). `CHDISP` legt fest,
+ob Name, Frequenz oder beides angezeigt wird.
+
+### 7.3 Relais
+
+Für ein 70-cm-Relais (z. B. Ausgabe 439,075 MHz, Eingabe 431,475 MHz, Ton 67,0 Hz):
+
+1. Frequenz 439,075 einstellen.
+2. *SETTINGS* → *RADIO*: `SHIFT` = `-`, `OFFSET` = `7.6000`, `T-CTC` = `67.0`.
+3. Zum Öffnen eines Relais mit 1750 Hz eine Seitentaste auf `TX TONE` legen (Kapitel 9.4); Tonhöhe in `RTONE`.
+
+### 7.4 Suchlauf
+
+**#** lang drücken startet den Suchlauf über Kanäle bzw. VFO. Was bei einem Signal passiert, stellt
+`SCANMD` ein: `TIME` (kurz halten, weiter), `CARR` (halten, solange Signal), `STOP` (anhalten).
+
+### 7.5 Zweikanal-Überwachung
+
+`DWR` lässt das Gerät beide Seiten abhören. Gesendet wird immer auf der aktiven Seite (blauer Streifen).
+
+---
+
+## 8. Das N8-Menü und die Apps
+
+**MENU** öffnet das N8-Menü. Mit **▲/▼** wählen, mit **MENU** starten, mit **EXIT** zurück.
+Jede App hat ein eigenes Icon aus dem N8-Iconset; die Auswahl ist blau hinterlegt.
+
+<p align="center">
+  <img src="../../screenshots/menue.png" width="240" alt="N8-Menü">
+  <img src="../../screenshots/menue-einstellungen.png" width="240" alt="N8-Menü, Einstellungen ausgewählt">
+</p>
+
+| Icon | App | Was sie macht |
+|---|---|---|
+| ★ gelb | **HELLO** | kleine Beispiel-App zum Ausprobieren |
+| 📻 gelb | **FM** | UKW-Radio 87,5–108 MHz mit Senderliste |
+| ☰ hellblau | **CHANMGR** | Kanäle anlegen, bearbeiten, benennen, löschen |
+| 🛰 lila | **SATELLITE** | Überflüge von Amateurfunk-Satelliten vorhersagen und verfolgen (eigener Standort in `LAT`/`LON`) |
+| ∿ grün | **SCANQT** | CTCSS-/DCS-Ton eines empfangenen Signals finden und übernehmen |
+| 🔍 hellblau | **SEARCH** | Frequenz eines Senders in der Nähe finden |
+| ⚙ orange | **SETTINGS** | alle Einstellungen (Kapitel 9) |
+| ▮ blau | **SPECTRUM** | Spektrumanzeige über einen Frequenzbereich |
+
+`EMPTY` mit `----` ist ein freier Platz. Fehlt eine App, wurde `install_all.py` nicht ausgeführt
+(Kapitel 4.4).
+
+---
+
+## 9. Einstellungen
+
+*N8 MENU* → **SETTINGS**. Die Einstellungen sind in Gruppen geteilt. In einer Liste mit **▲/▼**
+wählen, mit **MENU** ändern (`^ Wert v` erscheint), mit **▲/▼** den Wert wählen, **MENU** speichert,
+**EXIT** bricht ab.
+
+<p align="center"><img src="../../screenshots/einstellungen-radio.png" width="320" alt="Einstellungen RADIO"></p>
+
+### 9.1 RADIO
+
+| Punkt | Bedeutung |
+|---|---|
+| `SQL` | Rauschsperre 0–9 |
+| `STEP` | Abstimmschritt (z. B. 12.5K) |
+| `TOT` | maximale Sendezeit |
+| `TDR` | Zweikanal-Überwachung (DWR) |
+| `SAVE` | Stromsparen |
+| `BCL` | nicht senden, wenn der Kanal belegt ist |
+| `TXINH` | **Senden ganz sperren** |
+| `W/N` | Bandbreite breit/schmal |
+| `PWR` | Sendeleistung LOW/MID/HIGH |
+| `R-CTC`, `T-CTC` | Ton (CTCSS/DCS) für Empfang bzw. Senden |
+| `SHIFT`, `OFFSET` | Ablagerichtung und -betrag für Relais |
+| `SCRM` | Sprachverschleierung – im Amateurfunk **nicht erlaubt**, auf `OFF` lassen |
+| `SCANMD` | Verhalten beim Suchlauf (`TIME`, `CARR`, `STOP`) |
+| `RIT` | Empfänger-Feinverstimmung |
+| `CHDISP` | Anzeige im Kanalbetrieb: `FREQ`, `NAME`, `NAME+F` |
+
+### 9.2 AUDIO
+
+| Punkt | Bedeutung |
+|---|---|
+| `BEEP` | Tastentöne |
+| `VOX`, `VOXLV`, `VOXDLY` | Sprachsteuerung, Empfindlichkeit, Abfallverzögerung |
+| `RTONE` | Tonruf-Frequenz (1000/1450/1750/2100 Hz) |
+| `STE` | Unterdrückung des Rauschens am Ende eines Durchgangs |
+| `RPTRL` | Verzögerung für das Relais-Ende (Rauschschwanz) in 100-ms-Schritten, 0–1 s |
+| `ROGER` | Quittungston am Ende: `OFF`, `ROGER`, `MDC1200` |
+
+### 9.3 DISP
+
+| Punkt | Bedeutung |
+|---|---|
+| `ABR` | Leuchtdauer der Hintergrundbeleuchtung |
+| `AUTOLK` | automatische Tastensperre nach 5/10/15 s |
+
+### 9.4 KEYS
+
+`S1-SH`, `S1-LG`, `S2-SH`, `S2-LG`, `BND-SH`, `BND-LG` legen fest, was Seitentaste 1, Seitentaste 2
+und die BAND/SCAN-Taste bei kurzem (`SH`) bzw. langem (`LG`) Drücken tun:
+
+`NONE`, `WIDE/NAR`, `MONITOR` (Rauschsperre öffnen), `MODE` (FM/AM), `TX TONE` (Tonruf senden),
+`SCAN`, `POWER` (Leistung umschalten), `LIGHT` (Taschenlampe), `REVERSE` (Ablage umkehren).
+
+### 9.5 ANI
+
+`ANI-TX` sendet beim Drücken der PTT eine Kennung, `CALL` legt sie fest.
+
+### 9.6 SYSTEM
+
+| Punkt | Bedeutung |
+|---|---|
+| `FLOCK` | **Sendebereich.** Für Deutschland **`CE HAM`** (144–146 und 430–440 MHz). `ALL LOCK` sperrt alles. Andere Werte sind für andere Länder |
+| `LAT`, `LON` | eigener Standort für die Satelliten-App |
+| `BATCAL` | Akkuanzeige abgleichen |
+| `BOOTSCR` | Startbildschirm: `MSG` (Text), `LOGO` (N8-Startbild), `NONE` |
+| `BOOTSND` | Startmelodie |
+| `VER` | Modell und Firmware (`K5PLUS` / `N8-K5PLUS`) |
+| `CHIPID` | Kennung des Funkchips (`0x4829` = FD6818B) |
+| `RESET` | Einstellungen zurücksetzen |
+
+---
+
+## 10. Wenn etwas nicht stimmt
+
+| Problem | Lösung |
+|---|---|
+| `flash.py` meldet Zeitüberschreitung beim `handshake` | Flash-Modus wirklich aktiv? Gerät aus, beide Seitentasten halten, einschalten – Display muss dunkel bleiben. Richtiger COM-Anschluss? Kabel fest eingesteckt (K-Stecker sitzt oft stramm)? |
+| `install_all.py` findet das Gerät nicht | Gerät **normal** einschalten (nicht im Flash-Modus) und warten, bis die Bereitschaft erscheint. Ggf. aus- und einschalten. |
+| Display bleibt nach dem Flashen schwarz | Flashen im Flash-Modus wiederholen. Hilft das nicht: Issue mit der Ausgabe von `flash.py` anlegen. |
+| Kein Empfang/kein Senden, Anzeige läuft | Vermutlich keine YP07-Platine. `CHIPID` prüfen: `0x4829` passt, alles andere nicht. |
+| **TX PROHIBITED** | Frequenz außerhalb von `FLOCK` oder `TXINH = ON`. |
+| Menü zeigt `EMPTY` | Apps fehlen → `install_all.py` ausführen. |
+| `LDERR` im Menü | App passt nicht zur Firmware-Version → Apps aus demselben Release aufspielen. |
+
+---
+
+## 11. Technik
+
+- **Firmware:** Rust (`no_std`), Ziel `thumbv7em-none-eabi`, ca. 58 KB von 60 KB. Bauen mit `tools/build.sh`.
+- **Update-Format `.BF`:** 16 Byte Kopf, dann die Firmware in 1-KB-Paketen; die mittleren Pakete sind
+  mit den Schlüsseln `KDHT`/`RBGI` per XOR verschleiert. `tools/n8_wrap.py` packt und entpackt.
+- **Bootloader:** Der KDH-Bootloader (4 KB) bleibt unangetastet; er nimmt das `.BF` über das Kabel an
+  (`tools/flash.py`, 115200 Baud).
+- **Apps:** liegen im SPI-Flash ab `0x14C000` (9 Plätze à 32 KB) und werden zur Laufzeit in einen 8-KB-Bereich
+  im RAM geladen. Gebaut mit `tools/mkapp.py`, aufgespielt mit `tools/install_all.py`.
+- **N8-Design:** Farben und Iconset in `src/ui/n8icons.rs` (12×12 Pixel, 24 Byte je Icon),
+  Startbildschirm in `src/ui/boot.rs`, Listen in `src/ui/list.rs`.
+- **Simulator:** `sim/` bindet die Zeichen-Module der Firmware unverändert ein und speichert die Bildschirme als PNG
+  (`tools/make_screenshots.sh`). Alle Bilder in diesem Handbuch stammen daraus.
+
+---
+
+## 12. Begriffe
+
+| Begriff | Bedeutung |
+|---|---|
+| **VFO** | freie Frequenzeingabe |
+| **CTCSS / DCS** | Unterton bzw. Digitalcode, öffnet Relais oder filtert Empfang |
+| **Ablage / Shift** | Abstand zwischen Sende- und Empfangsfrequenz am Relais |
+| **DWR / TDR** | Zweikanal-Überwachung |
+| **VOX** | Senden per Sprache statt PTT |
+| **S-Meter** | Anzeige der Empfangsstärke (S1–S9, darüber in dB) |
+| **YP07** | Platinenvariante mit FD6818B-Funkchip – die einzige, auf der N8-K5Plus läuft |
+| **.BF** | verschleiertes Update-Abbild für den Baofeng-Bootloader |

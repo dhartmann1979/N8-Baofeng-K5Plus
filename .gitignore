@@ -10,3 +10,5 @@
 /tools/mkrecord/target
 /tools/__pycache__
 
+/build/
+/sim/target

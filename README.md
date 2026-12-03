@@ -1,31 +1,110 @@
-# bf5rh-fw
+<p align="center">
+  <img src="assets/brand/n8-k5plus-banner.png" width="720" alt="N8 K5Plus – Firmware fürs Baofeng K5Plus">
+</p>
 
-> [!WARNING]
-> Experimental, and under development.
+<h1 align="center">N8-K5Plus</h1>
+<p align="center"><b>Offene Firmware im N8-Design für das Baofeng K5Plus (UV-5RM-Familie).</b><br>
+Ein Projekt von <a href="https://github.com/dhartmann1979/n8schicht">Die N8schicht</a>.</p>
 
-Experimental from-scratch Rust firmware for the Baofeng UV-5RH/5RM.
+<p align="center">
+  <a href="docs/handbuch/de/Handbuch.md">📖 Handbuch</a> ·
+  <a href="docs/anleitung/de/README.md">📘 Anleitung</a> ·
+  <a href="docs/plan.md">🗺️ Plan</a> ·
+  <a href="CHANGELOG.md">📝 Änderungen</a> ·
+  <a href="IMPRESSUM.md">⚖️ Impressum</a>
+</p>
 
-Scaffolding copied and adapted from [bf-k61-firmware-aura](https://github.com/sophiel-meow/bf-k61-firmware-aura) — same
-structure, different MCU family (KD32F328CB/Cortex-M0 there vs.
-AT32F421/Cortex-M4 here), so the PAC crate, `memory.x`, and register
-access are all new.
+<p align="center">
+  <img src="docs/screenshots/start.png" width="240" alt="Startbildschirm">
+  <img src="docs/screenshots/bereit-kanal.png" width="240" alt="Bereitschaft im Kanalbetrieb">
+  <img src="docs/screenshots/menue.png" width="240" alt="N8-Menü mit Icons">
+</p>
 
-## Build
+> **⚠️ Erst lesen, dann flashen.** Die Firmware läuft nur auf der Platinenvariante **`YP07`**
+> (Funkchip FD6818B). Ob dein Gerät passt, zeigt es beim Einschalten mit gedrückter Taste **8**
+> ([Anleitung](docs/anleitung/de/README.md#1-passt-mein-gerät)). Eine Werks-Firmware zum Zurückspielen
+> ist für YP07 nicht bekannt – **Flashen ist endgültig**. Die N8-Fassung ist noch nicht an echter
+> Hardware geprüft; Rückmeldungen bitte als Issue.
 
-```sh
-nix develop --command cargo build --release
-nix develop --command cargo objcopy --release -- -O binary bf5rh-fw.bin
+> **Stand 0.1.0:** N8-Design (Startbild, Farben, Menü mit eigenem Iconset, Logosatz), Build mit
+> fertigem `.BF`-Abbild, alle 8 Apps, PC-Simulator für Bildschirmfotos, Handbuch und Anleitung
+> auch als PDF. Fertige Dateien gibt es unter [Releases](https://github.com/dhartmann1979/N8-Baofeng-K5Plus/releases).
+
+## Was es kann
+
+| | |
+|---|---|
+| 📻 **Funkbetrieb** | 2 m und 70 cm (FM/NFM), Flugfunk-Empfang (AM), zwei Seiten A/B mit Zweikanal-Überwachung, VFO und 999 Kanäle mit Namen, CTCSS/DCS, Ablage für Relais, Sendeleistung LOW/MID/HIGH |
+| 🛡️ **Sendesperre ab Werk** | Senden nur in den Amateurfunkbändern **144–146 MHz** und **430–440 MHz** (Einstellung `FLOCK = CE HAM`). Zusätzlich lässt sich das Senden ganz abschalten (`TXINH`) |
+| 🎨 **N8-Design** | Startbildschirm *K5PLUS · N8* in N8schicht-Blau und -Gelb, eigenes Startbild, Listen und Menüs mit blauer Auswahl, nachtblaue Titelzeile |
+| 🧩 **Apps mit N8-Icons** | UKW-Radio, Kanalverwaltung, Satelliten, Ton-Suche, Frequenzsuche, Einstellungen, Spektrum – jede App mit eigenem Icon |
+| 📊 **Anzeige** | S-Meter mit dBm, Mikrofonpegel und Sendezeit beim Senden, Akkuspannung, Tastensperre |
+| 🖥️ **Simulator** | Die Bildschirme der Firmware laufen auch auf dem PC und liefern die Bilder für Handbuch und Releases |
+
+<p align="center">
+  <img src="docs/screenshots/empfang.png" width="240" alt="Empfang mit S-Meter">
+  <img src="docs/screenshots/senden.png" width="240" alt="Senden mit Mikrofonpegel">
+  <img src="docs/screenshots/einstellungen-radio.png" width="240" alt="Einstellungen">
+</p>
+
+## Das Gerät
+
+Das **Baofeng K5Plus** ist technisch ein **UV-5RM** (gleiche FCC-ID `2AJGM-5RM`, in CHIRP ein Ableger
+des 5RM-Treibers). Innen arbeiten ein **Artery AT32F421** (Cortex-M4, 64 KB Flash), ein Funkchip
+**FD6818B** bzw. **BK4819**, 2 MB SPI-Flash und ein Farbdisplay **160×128**.
+
+| Variante (Taste 8 beim Einschalten) | Funkchip | N8-K5Plus |
+|---|---|---|
+| **`5RHNRFB-YP07`** | FD6818B | ✅ Ziel dieser Firmware |
+| `…NRF` | FD6818 | ❌ startet, aber Senden/Empfang gehen nicht |
+| `…BK` / `…FK` | BK4819 | ❌ nicht unterstützt |
+| `…L` / v0.06/v0.07 | AT1846S | ❌ nicht unterstützt |
+
+## Selbst bauen
+
+```bash
+rustup target add thumbv7em-none-eabi && rustup component add llvm-tools
+pip install pyserial pillow
+tools/build.sh v0.1.0          # Firmware (.bin + .BF) und alle Apps nach build/out/
+tools/make_screenshots.sh      # Bildschirmfotos aus dem Simulator nach docs/screenshots/
+tools/make_handbuch.sh         # Handbuch und Anleitung als PDF (pandoc + WeasyPrint)
 ```
 
-## Flash (stock bootloader entry only)
+Aufspielen (nach der Prüfung in der [Anleitung](docs/anleitung/de/README.md)):
 
-1. Wrap+encrypt the built binary(https://github.com/amoxu/Baofeng-UV-5RM-5RH-RE):
-   ```sh
-   ./uv5rm-wrap-tool/uv5rm-wrap-tool \
-     -m wrap -i bf5rh-fw.bin -o bf5rh-fw.BF -f
-   ```
-   (region 2 is omitted here — an empty/absent region 2 is the
-   untested path `tools/flash.py`'s docstring warns about.)
-2. Hold the radio's side key while powering on so it enters flash mode
-3. `nix develop --command python tools/flash.py bf5rh-fw.BF /dev/ttyUSB0`
+```bash
+python3 tools/flash.py build/out/N8-K5Plus.BF COM3                       # Firmware
+python3 tools/install_all.py COM3 --logo assets/brand/n8-bootlogo.png    # Apps + Startbild
+```
 
+GitHub baut bei jedem Push Firmware, Apps, Bilder und PDFs (Reiter *Actions* → *Build* → *Artifacts*);
+ein Versions-Tag `v*` erstellt ein Release.
+
+## Aufbau
+
+```
+src/                Firmware (Rust, no_std, AT32F421)
+  ui/               Oberfläche: boot.rs (Start), standby.rs (Bereitschaft), list.rs (Listen),
+                    launcher.rs (Menü), n8icons.rs (N8-Iconset)
+  drivers/          FD6818B-Funkchip, ST7735-Display, RDA5807-UKW, SPI-Flash
+  app/, device/     Bedienlogik, Kanäle, Suchlauf, Senden
+  cps/              Programmier-Schnittstelle über das Kabel (Apps, Startbild)
+apps/               Apps, die aus dem SPI-Flash geladen werden
+abi/                Schnittstelle zwischen Firmware und Apps
+sim/                PC-Simulator: zeichnet die echten Bildschirme als PNG
+tools/              build.sh, flash.py, install_all.py, n8_wrap.py, make_*.{sh,py}
+assets/brand/       N8-Logosatz (Banner, Icon, Mini, Symbol) und Startbild
+docs/               Handbuch, Anleitung, Plan, Bildschirmfotos, PDFs
+```
+
+## Herkunft und Lizenz
+
+N8-K5Plus baut auf der offenen Firmware
+[bf-5rh-firmware-open](https://github.com/sophiel-meow/bf-5rh-firmware-open) von sophiel-meow auf
+(Stand `e52b2360`, siehe [docs/UPSTREAM-README.md](docs/UPSTREAM-README.md)) und auf der
+Hardware-Forschung von [Amo Xu BD4VOW](https://github.com/amoxu/Baofeng-UV-5RM-5RH-RE).
+Wie das Original steht N8-K5Plus unter der **GNU GPL v3** (siehe [LICENSE](LICENSE)).
+Fremde Bestandteile: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+Senden ist nur mit gültiger Amateurfunk-Zulassung und nur auf den dafür freigegebenen Frequenzen erlaubt.
+Mehr dazu im [Handbuch, Kapitel 3](docs/handbuch/de/Handbuch.md#3-rechtliches-und-risiken).

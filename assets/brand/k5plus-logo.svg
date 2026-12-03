@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" role="img" aria-label="N8 K5Plus">
+  <!-- N8schicht logo set: k5plus, wide (tools/make_logos.py) -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14204a"/><stop offset="0.55" stop-color="#0c1230"/><stop offset="1" stop-color="#251055"/></linearGradient>
+    <radialGradient id="glow" cx="0.3" cy="0.28" r="0.6"><stop offset="0" stop-color="#ffd60a" stop-opacity="0.16"/><stop offset="1" stop-color="#ffd60a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="moon" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset="0.5" stop-color="#ffd60a"/><stop offset="1" stop-color="#ff9f0a"/></linearGradient>
+    <linearGradient id="wave" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5ac8fa"/><stop offset="1" stop-color="#0a84ff"/></linearGradient>
+    <linearGradient id="txt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#c9dcff"/></linearGradient>
+    <linearGradient id="pill" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0a84ff"/><stop offset="1" stop-color="#bf5af2"/></linearGradient>
+    <linearGradient id="scr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a84ff"/><stop offset="1" stop-color="#bf5af2"/></linearGradient>
+    <clipPath id="badge"><rect x="0" y="0" width="1200" height="360" rx="72"/></clipPath>
+  </defs>
+  <rect width="1200" height="360" rx="72" fill="url(#sky)"/>
+  <g clip-path="url(#badge)"><circle cx="160" cy="120" r="300" fill="url(#glow)"/>
+    <g fill="#ffffff"><circle cx="520" cy="60" r="3" opacity="0.9"/><circle cx="760" cy="40" r="2.2" opacity="0.7"/><circle cx="1020" cy="70" r="2.6" opacity="0.8"/>
+      <circle cx="1150" cy="300" r="2" opacity="0.6"/><circle cx="640" cy="320" r="1.8" opacity="0.5"/><path d="M940 30 l4 11 11 4 -11 4 -4 11 -4 -11 -11 -4 11 -4z" opacity="0.95"/></g>
+    <path d="M0 330 Q600 290 1200 330 L1200 360 L0 360z" fill="#070a1c" opacity="0.55"/></g>
+  <g transform="translate(14 8) scale(0.62)"><path d="M136.8 68.2 A78 78 0 1 0 210.3 183.6 A70 70 0 0 1 136.8 68.2Z" fill="url(#moon)"/></g>
+  <text x="214" y="270" text-anchor="middle" font-family="'SF Pro Display','Inter','Segoe UI','Helvetica Neue',Arial,sans-serif" font-weight="900" font-size="170" letter-spacing="-8" fill="url(#txt)">N<tspan fill="url(#moon)">8</tspan></text>
+  <g transform="translate(404 190) scale(0.95)"><rect x="8" y="-88" width="16" height="50" rx="8" fill="#2b3566" stroke="#9fb7e8" stroke-width="4"/>
+      <rect x="-28" y="-56" width="16" height="14" rx="4" fill="#9fb7e8"/>
+      <rect x="-44" y="-16" width="8" height="34" rx="4" fill="#bf5af2"/>
+      <rect x="-38" y="-44" width="76" height="120" rx="14" fill="#1f2a5a" stroke="#c9dcff" stroke-width="5"/>
+      <rect x="-27" y="-32" width="54" height="36" rx="5" fill="url(#scr)"/>
+      <rect x="-21" y="-25" width="24" height="6" rx="3" fill="#ffffff" opacity="0.9"/>
+      <rect x="-21" y="-14" width="38" height="7" rx="3.5" fill="#ffd60a"/>
+      <g fill="#5a6b96"><circle cx="-14" cy="18" r="5"/><circle cx="0" cy="18" r="5"/><circle cx="14" cy="18" r="5"/><circle cx="-14" cy="32" r="5"/><circle cx="0" cy="32" r="5"/><circle cx="14" cy="32" r="5"/><circle cx="-14" cy="46" r="5"/><circle cx="0" cy="46" r="5"/><circle cx="14" cy="46" r="5"/></g>
+      <rect x="-20" y="58" width="40" height="8" rx="4" fill="#ff9f0a"/></g>
+  <line x1="480" y1="70" x2="480" y2="290" stroke="#c9dcff" stroke-opacity="0.25" stroke-width="3"/>
+  <text x="520" y="176" font-family="'SF Pro Display','Inter','Segoe UI','Helvetica Neue',Arial,sans-serif" font-weight="900" font-size="78" letter-spacing="-1" fill="url(#txt)" textLength="440" lengthAdjust="spacingAndGlyphs">N8 K5Plus</text>
+  <text x="522" y="232" font-family="'SF Pro Display','Inter','Segoe UI','Helvetica Neue',Arial,sans-serif" font-weight="600" font-size="34" fill="#c9dcff" opacity="0.85">Firmware fürs Baofeng K5Plus</text>
+  <g transform="translate(-256 0)"><rect x="895" y="262" width="290" height="48" rx="24" fill="url(#pill)" opacity="0.95"/><text x="1040" y="295" text-anchor="middle" font-family="'SF Pro Display','Inter','Segoe UI','Helvetica Neue',Arial,sans-serif" font-weight="800" font-size="27" letter-spacing="5" fill="#ffffff">K5PLUS</text></g>
+  <g transform="translate(1128 74) scale(0.5)"><g fill="none" stroke="url(#wave)" stroke-width="11" stroke-linecap="round"><path d="M-30 -30 A42 42 0 0 0 -30 30"/><path d="M30 -30 A42 42 0 0 1 30 30"/>
+      <path d="M-52 -52 A74 74 0 0 0 -52 52" opacity="0.65"/><path d="M52 -52 A74 74 0 0 1 52 52" opacity="0.65"/></g>
+    <circle r="12" fill="#5ac8fa"/><path d="M0 10 L-18 70 M0 10 L18 70 M-11 44 L11 44" stroke="#9fb7e8" stroke-width="7" stroke-linecap="round" fill="none"/></g>
+</svg>

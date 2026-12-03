@@ -1484,9 +1484,9 @@ fn value_text_for(
         #[cfg(feature = "g_system")]
         Info => {
             let s = if st.info_page == 0 {
-                "UV-5RH"
+                "K5PLUS"
             } else {
-                "BF5RH-FW"
+                "N8-K5PLUS"
             };
             write_str(out, s)
         }

@@ -37,18 +37,6 @@ name = "bf5rh-abi"
 version = "0.1.0"
 
 [[package]]
-name = "bf5rh-fw"
-version = "0.1.0"
-dependencies = [
- "at32f421-pac",
- "bf5rh-abi",
- "cortex-m",
- "cortex-m-rt",
- "embedded-graphics",
- "panic-halt",
-]
-
-[[package]]
 name = "bitfield"
 version = "0.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -165,6 +153,18 @@ name = "micromath"
 version = "2.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c3c8dda44ff03a2f238717214da50f65d5a53b45cd213a7370424ffdb6fae815"
+
+[[package]]
+name = "n8-k5plus-fw"
+version = "0.1.0"
+dependencies = [
+ "at32f421-pac",
+ "bf5rh-abi",
+ "cortex-m",
+ "cortex-m-rt",
+ "embedded-graphics",
+ "panic-halt",
+]
 
 [[package]]
 name = "nb"

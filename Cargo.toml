@@ -2,12 +2,12 @@
 members = ["abi"]
 
 [package]
-name = "bf5rh-fw"
+name = "n8-k5plus-fw"
 version = "0.1.0"
 edition = "2021"
 
 [[bin]]
-name = "bf5rh-fw"
+name = "n8-k5plus-fw"
 test = false
 bench = false
 

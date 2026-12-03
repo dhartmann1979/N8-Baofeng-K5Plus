@@ -4,11 +4,16 @@ use embedded_graphics::prelude::*;
 use embedded_graphics::primitives::{PrimitiveStyle, Rectangle};
 use embedded_graphics::text::Text;
 
-use super::{clear_strip, TextBuf, SCREEN_H, SCREEN_W};
+use super::{clear_strip, n8icons, TextBuf, SCREEN_H, SCREEN_W};
 
 const BG: Rgb565 = Rgb565::BLACK;
 const FG: Rgb565 = Rgb565::WHITE;
-const TITLE_BG: Rgb565 = Rgb565::new(9, 19, 9);
+// N8-Design: Titel nachtblau mit blauer Linie, Auswahl in N8schicht-Blau.
+const TITLE_BG: Rgb565 = n8icons::N8_NAVY;
+const TITLE_RULE: Rgb565 = n8icons::N8_BLUE;
+const SEL_BG: Rgb565 = n8icons::N8_BLUE;
+const ICON_X: i32 = 4;
+const ICON_TEXT_X: i32 = ICON_X + n8icons::SIZE + 4;
 
 const ROW_HEIGHT: i32 = FONT_6X10.character_size.height as i32 + 4;
 const TITLE_HEIGHT: i32 = ROW_HEIGHT;
@@ -28,6 +33,10 @@ pub(crate) trait ListSource {
         false
     }
     fn cursor(&mut self, _index: usize) -> Option<usize> {
+        None
+    }
+    /// N8: optionales Icon vor dem Namen (z. B. im App-Menü).
+    fn icon(&mut self, _index: usize) -> Option<&'static n8icons::Icon> {
         None
     }
 }
@@ -229,6 +238,13 @@ where
     .into_styled(PrimitiveStyle::with_fill(TITLE_BG))
     .draw(lcd)
     .ok();
+    Rectangle::new(
+        Point::new(0, TITLE_HEIGHT - 1),
+        Size::new(SCREEN_W as u32, 1),
+    )
+    .into_styled(PrimitiveStyle::with_fill(TITLE_RULE))
+    .draw(lcd)
+    .ok();
     draw_centered(lcd, title, FONT_6X10.baseline as i32 + 2);
 }
 
@@ -262,21 +278,28 @@ fn draw_row<D>(
             Point::new(0, row_top),
             Size::new(SCREEN_W as u32, ROW_HEIGHT as u32),
         )
-        .into_styled(PrimitiveStyle::with_fill(FG))
+        .into_styled(PrimitiveStyle::with_fill(SEL_BG))
         .draw(lcd)
         .ok();
     }
-    let fg = if is_selected { BG } else { FG };
+    let fg = FG;
     let baseline = row_top + FONT_6X10.baseline as i32 + 2;
 
     let mut label: TextBuf<20> = TextBuf::new();
     source.label(index, &mut label);
     let label_is_empty = label.as_str().is_empty();
 
+    let mut label_x = 4;
+    if let Some(icon) = source.icon(index) {
+        let tint = if is_selected { Some(FG) } else { None };
+        n8icons::draw(lcd, icon, ICON_X, row_top + 1, tint);
+        label_x = ICON_TEXT_X;
+    }
+
     if !label_is_empty {
         Text::new(
             label.as_str(),
-            Point::new(4, baseline),
+            Point::new(label_x, baseline),
             MonoTextStyle::new(&FONT_6X10, fg),
         )
         .draw(lcd)
@@ -416,7 +439,7 @@ fn draw_cursor_box<D>(
 
     let ch = text.chars().nth(cursor_index).unwrap_or(' ');
     let cursor_x = x0 + cursor_index as i32 * char_w;
-    let inverted = if fg == FG { BG } else { FG };
+    let inverted = BG;
     Rectangle::new(
         Point::new(cursor_x, row_top),
         Size::new(char_w as u32, ROW_HEIGHT as u32),

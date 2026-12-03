@@ -109,7 +109,7 @@ class CpsSession:
                 return
         raise CpsError(
             f"no handshake ACK after {HANDSHAKE_ATTEMPTS} attempts -- wrong "
-            "port/baud, cable, or the radio isn't running bf5rh-fw"
+            "port/baud, cable, or the radio isn't running the N8-K5Plus firmware"
         )
 
     def _recv(self, deadline: float):

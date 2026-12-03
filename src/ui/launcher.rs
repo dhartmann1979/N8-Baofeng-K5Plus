@@ -17,6 +17,12 @@ impl<'a, 'b> ListSource for LauncherSource<'a, 'b> {
         self.0.launcher_label_at(index, w);
     }
 
+    fn icon(&mut self, index: usize) -> Option<&'static crate::ui::n8icons::Icon> {
+        let mut name: crate::ui::TextBuf<20> = crate::ui::TextBuf::new();
+        self.0.launcher_label_at(index, &mut name);
+        crate::ui::n8icons::for_app(name.as_str())
+    }
+
     fn value(&mut self, index: usize, w: &mut dyn core::fmt::Write) -> bool {
         if self.0.launcher_available_at(index) {
             false
@@ -33,7 +39,7 @@ where
 {
     let index = app.launcher_index();
     let mut source = LauncherSource(app);
-    draw_list(lcd, "MENU", &mut source, index, false, cache);
+    draw_list(lcd, "N8 MENU", &mut source, index, false, cache);
 
     let err = crate::app::overlay::take_load_err();
     if err != 0 {

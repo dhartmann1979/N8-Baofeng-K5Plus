@@ -13,11 +13,11 @@ use embedded_graphics::text::Text;
 
 const BG: Rgb565 = Rgb565::BLACK;
 const FG: Rgb565 = Rgb565::WHITE;
-/// Header band + "Sylph" wordmark.
-const ACCENT: Rgb565 = Rgb565::new(0, 55, 28);
+/// Header band + "N8" wordmark – N8schicht-Blau #0A84FF.
+const ACCENT: Rgb565 = Rgb565::new(1, 33, 31);
 const HEADER_BG: Rgb565 = Rgb565::new(2, 6, 12);
-/// Second custom line.
-const AMBER: Rgb565 = Rgb565::new(31, 50, 0);
+/// Second custom line – N8schicht-Gelb #FFD60A.
+const AMBER: Rgb565 = Rgb565::new(31, 53, 1);
 /// Footer text.
 const DIM: Rgb565 = Rgb565::new(13, 26, 13);
 /// Hairlines flanking the footer and the second custom line.
@@ -91,7 +91,7 @@ fn text_lines(settings: &Settings) -> (&str, &str) {
     let l1 = ascii_line(&settings.boot_text_line1);
     let l2 = ascii_line(&settings.boot_text_line2);
     if l1.is_empty() && l2.is_empty() {
-        ("WELCOME", "73 DE BG4KNN")
+        ("DIE N8SCHICHT", "73 - N8-K5PLUS")
     } else {
         (l1, l2)
     }
@@ -101,8 +101,8 @@ fn draw_header<D>(lcd: &mut D)
 where
     D: DrawTarget<Color = Rgb565>,
 {
-    const MODEL: &str = "UV-5RH";
-    const FIRMWARE: &str = "Sylph";
+    const MODEL: &str = "K5PLUS";
+    const FIRMWARE: &str = "N8";
     fill(lcd, 0, 0, SCREEN_W, 26, HEADER_BG);
     fill(lcd, 0, 26, SCREEN_W, 2, ACCENT);
     text_big(lcd, MODEL, 7, 19, FG);

@@ -3,6 +3,7 @@ pub(crate) mod cps;
 mod icons;
 mod launcher;
 mod list;
+pub(crate) mod n8icons;
 mod scan;
 mod standby;
 

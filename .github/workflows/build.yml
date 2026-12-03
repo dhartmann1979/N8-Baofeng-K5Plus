@@ -1,0 +1,143 @@
+name: Build
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Version für ein Release, z. B. v0.1.0 (leer = nur bauen)"
+        required: false
+        default: ""
+
+jobs:
+  firmware:
+    name: Firmware und Apps
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup target add thumbv7em-none-eabi
+          rustup component add llvm-tools
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+            apps/**/target
+          key: cargo-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
+      - name: Version
+        run: |
+          VER="${{ inputs.release }}"
+          case "$GITHUB_REF" in refs/tags/v*) VER="$GITHUB_REF_NAME" ;; esac
+          echo "N8_VERSION=$VER" >> "$GITHUB_ENV"
+          echo "Version: ${VER:-(Git-Stand)}"
+      - name: Bauen
+        run: sh tools/build.sh "$N8_VERSION"
+      - name: Größe prüfen (60 KB Anwendungsbereich)
+        run: |
+          S=$(stat -c %s build/out/N8-K5Plus.bin)
+          echo "Firmware: $S von 61440 Byte"
+          [ "$S" -le 61440 ]
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware
+          path: build/out/
+
+  simulator:
+    name: Simulator und Bildschirmfotos
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bildschirmfotos
+        run: sh tools/make_screenshots.sh shots
+      - name: Startbild
+        run: |
+          pip install pillow cairosvg
+          python3 tools/make_bootlogo.py shots/n8-bootlogo.png
+          cp docs/screenshots/startbild.png shots/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: shots/*.png
+
+  handbuch:
+    name: Handbuch (PDF)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pakete
+        run: sudo apt-get update && sudo apt-get install -y pandoc weasyprint fonts-dejavu-core
+      - name: PDF bauen
+        run: sh tools/make_handbuch.sh build/pdf
+      - uses: actions/upload-artifact@v4
+        with:
+          name: handbuch
+          path: build/pdf/*.pdf
+
+  # Release mit Firmware, Apps, Werkzeugen und PDFs – bei einem Versions-Tag (z. B. v0.1.0)
+  # oder per „Run workflow“ mit eingetragener Version (legt den Tag dann selbst an)
+  release:
+    name: Release
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.release != ''
+    needs: [firmware, simulator, handbuch]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dl
+      - name: Version
+        run: |
+          TAG="${{ inputs.release }}"
+          [ -n "$TAG" ] || TAG="$GITHUB_REF_NAME"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+      - name: Dateien sammeln
+        run: |
+          mkdir -p out pkg/N8-K5Plus-$TAG/tools pkg/N8-K5Plus-$TAG/apps
+          P=pkg/N8-K5Plus-$TAG
+          cp dl/firmware/N8-K5Plus.BF dl/firmware/n8-bootlogo.png "$P/"
+          cp dl/firmware/apps/*.app "$P/apps/"
+          cp tools/flash.py tools/install_all.py tools/push_app.py tools/push_boot_logo.py \
+             tools/push_sat.py tools/cps_proto.py tools/n8_wrap.py "$P/tools/"
+          cp dl/handbuch/*.pdf LICENSE THIRD_PARTY_NOTICES.md IMPRESSUM.md "$P/"
+          (cd pkg && zip -qr ../out/N8-K5Plus-$TAG.zip N8-K5Plus-$TAG)
+          cp dl/firmware/N8-K5Plus.BF out/N8-K5Plus-$TAG.BF
+          cp dl/handbuch/*.pdf out/
+          (cd dl/screenshots && zip -q ../../out/N8-K5Plus-Bilder.zip *.png)
+          cp assets/brand/n8-k5plus-banner.png out/
+          ls -la out
+      - name: Text aus dem CHANGELOG
+        run: |
+          V=${TAG#v}
+          awk -v v="$V" '/^## /{p = index($0, "## " v) == 1; next} p' CHANGELOG.md > notes.md
+          cat >> notes.md <<'TXT'
+
+          ### Dateien
+
+          | Datei | Inhalt |
+          |---|---|
+          | `N8-K5Plus-<version>.zip` | **alles zum Aufspielen:** Firmware `.BF`, Apps, Startbild, Werkzeuge (`tools/flash.py`, `tools/install_all.py`), Handbuch und Anleitung |
+          | `N8-K5Plus-<version>.BF` | nur die Firmware für den Baofeng-Bootloader |
+          | `N8-K5Plus-Handbuch.pdf` | Handbuch |
+          | `N8-K5Plus-Anleitung.pdf` | Kurzanleitung |
+          | `N8-K5Plus-Bilder.zip` | Bildschirmfotos und Startbild |
+
+          > ⚠️ Nur für Platine **YP07** (Taste 8 beim Einschalten zeigt `5RHNRFB-YP07`). Flashen ist endgültig.
+          > Senden nur mit Amateurfunk-Zulassung. Noch nicht an echter Hardware geprüft – Rückmeldungen bitte als Issue.
+          TXT
+          cat notes.md
+      - name: Release erstellen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PRE=""
+          case "$TAG" in *-*) PRE="--prerelease"; echo "Vorabversion zum Testen" > notes.md ;; esac
+          gh release create "$TAG" out/* --target "$GITHUB_SHA" --title "N8-K5Plus $TAG" --notes-file notes.md $PRE

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-80 -95 160 175" role="img" aria-label="N8 K5Plus">
+  <!-- N8schicht logo set: k5plus, symbol only (tools/make_logos.py) -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14204a"/><stop offset="0.55" stop-color="#0c1230"/><stop offset="1" stop-color="#251055"/></linearGradient>
+    <radialGradient id="glow" cx="0.3" cy="0.28" r="0.6"><stop offset="0" stop-color="#ffd60a" stop-opacity="0.16"/><stop offset="1" stop-color="#ffd60a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="moon" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset="0.5" stop-color="#ffd60a"/><stop offset="1" stop-color="#ff9f0a"/></linearGradient>
+    <linearGradient id="wave" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5ac8fa"/><stop offset="1" stop-color="#0a84ff"/></linearGradient>
+    <linearGradient id="txt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#c9dcff"/></linearGradient>
+    <linearGradient id="pill" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0a84ff"/><stop offset="1" stop-color="#bf5af2"/></linearGradient>
+    <linearGradient id="scr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a84ff"/><stop offset="1" stop-color="#bf5af2"/></linearGradient>
+  </defs>
+  <rect x="8" y="-88" width="16" height="50" rx="8" fill="#2b3566" stroke="#9fb7e8" stroke-width="4"/>
+      <rect x="-28" y="-56" width="16" height="14" rx="4" fill="#9fb7e8"/>
+      <rect x="-44" y="-16" width="8" height="34" rx="4" fill="#bf5af2"/>
+      <rect x="-38" y="-44" width="76" height="120" rx="14" fill="#1f2a5a" stroke="#c9dcff" stroke-width="5"/>
+      <rect x="-27" y="-32" width="54" height="36" rx="5" fill="url(#scr)"/>
+      <rect x="-21" y="-25" width="24" height="6" rx="3" fill="#ffffff" opacity="0.9"/>
+      <rect x="-21" y="-14" width="38" height="7" rx="3.5" fill="#ffd60a"/>
+      <g fill="#5a6b96"><circle cx="-14" cy="18" r="5"/><circle cx="0" cy="18" r="5"/><circle cx="14" cy="18" r="5"/><circle cx="-14" cy="32" r="5"/><circle cx="0" cy="32" r="5"/><circle cx="14" cy="32" r="5"/><circle cx="-14" cy="46" r="5"/><circle cx="0" cy="46" r="5"/><circle cx="14" cy="46" r="5"/></g>
+      <rect x="-20" y="58" width="40" height="8" rx="4" fill="#ff9f0a"/>
+</svg>

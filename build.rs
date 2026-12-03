@@ -50,6 +50,12 @@ fn main() {
     println!("cargo:rerun-if-changed=memory.x");
     println!("cargo:rerun-if-changed=build.rs");
 
-    println!("cargo:rustc-env=GIT_VERSION={}", git_version());
+    // N8: Release-Builds tragen die Version (z. B. v0.1.0) ein, sonst der Git-Stand.
+    println!("cargo:rerun-if-env-changed=N8_VERSION");
+    let version = env::var("N8_VERSION")
+        .ok()
+        .filter(|v| !v.is_empty())
+        .unwrap_or_else(git_version);
+    println!("cargo:rustc-env=GIT_VERSION={}", version);
     watch_git_dir();
 }

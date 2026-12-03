@@ -1,0 +1,14 @@
+# N8-K5Plus Simulator: zeichnet die echten Bildschirme der Firmware
+# (src/ui/boot.rs, src/ui/standby.rs, src/ui/icons.rs) auf dem PC und
+# speichert sie als PNG. Aufruf: tools/make_screenshots.sh
+[workspace]
+
+[package]
+name = "n8sim"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+embedded-graphics = "0.8"
+png = "0.17"
