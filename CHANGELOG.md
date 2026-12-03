@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.9.4 – 2026-12-03
+
+- **N8schicht-CI durchgehend:** Nachthimmel als Hintergrund, nachtblaue Kopf- und Fußzeilen, Auswahl,
+  Rahmen und Trennlinien im Verlauf der N8-Pille (Blau → Lila), Wortmarke „N8“ mit gelbem „8“ auf dem
+  Startbildschirm. Die Apps erscheinen ebenfalls im CI (Schwarz wird Nachthimmel, Grau CI-Nebentext).
+- **Stabiler:** Bei einem Programmfehler startet das Gerät sofort neu, statt stehen zu bleiben – vorher
+  konnte ein Hänger im Sendebetrieb den Sender eingeschaltet lassen.
+- Aufgeräumt: ungenutzter Code entfernt. Die Apps aus 0.9.3 passen weiter, kein Neuaufspielen nötig.
+
 ## 0.9.3 – 2026-12-03
 
 - **Neues Aussehen:** Listen (Menü, Einstellungen) mit abgerundetem Auswahlbalken, feinen Trennlinien,

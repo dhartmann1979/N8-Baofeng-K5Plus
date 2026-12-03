@@ -1,4 +1,4 @@
-use super::{icons, TextBuf, SCREEN_H, SCREEN_W};
+use super::{icons, n8icons, TextBuf, SCREEN_H, SCREEN_W};
 use crate::app::{self, ChannelDisplayMode};
 use crate::device::radio::{Modulation, Power, SubAudio};
 use core::fmt::Write as _;
@@ -11,18 +11,18 @@ use embedded_graphics::prelude::*;
 use embedded_graphics::primitives::{PrimitiveStyle, Rectangle};
 use embedded_graphics::text::Text;
 
-const BG: Rgb565 = Rgb565::BLACK;
+const BG: Rgb565 = n8icons::N8_BG;
 const FG: Rgb565 = Rgb565::WHITE;
 /// N8schicht-Blau #0A84FF.
 const ACCENT: Rgb565 = Rgb565::new(1, 33, 31);
-const STATUS_BG: Rgb565 = Rgb565::new(2, 6, 12);
+const STATUS_BG: Rgb565 = n8icons::N8_NAVY;
 const AMBER: Rgb565 = Rgb565::new(31, 50, 0);
 const ALERT: Rgb565 = Rgb565::new(31, 8, 4);
 const GREEN: Rgb565 = Rgb565::new(0, 55, 6);
-const DIM: Rgb565 = Rgb565::new(13, 26, 13);
-const HAIR: Rgb565 = Rgb565::new(6, 12, 6);
-const SLAVE: Rgb565 = Rgb565::new(20, 40, 20);
-const CHIP_BG: Rgb565 = Rgb565::new(5, 11, 7);
+const DIM: Rgb565 = n8icons::N8_MUTED;
+const HAIR: Rgb565 = n8icons::N8_RIM;
+const SLAVE: Rgb565 = n8icons::N8_MUTED;
+const CHIP_BG: Rgb565 = n8icons::N8_RIM;
 
 const MARGIN: i32 = 6;
 const RIGHT_MARGIN: i32 = 6;
@@ -237,7 +237,7 @@ where
 {
     fill(lcd, 0, 0, SCREEN_W, SCREEN_H, BG);
     fill(lcd, 0, 0, SCREEN_W, STATUS_HEIGHT, STATUS_BG);
-    fill(lcd, 0, STATUS_HEIGHT, SCREEN_W, 1, ACCENT);
+    n8icons::gradient(lcd, 0, STATUS_HEIGHT, SCREEN_W, 1);
     fill(lcd, 0, BAND_TOP1 - 1, SCREEN_W, 1, HAIR);
     fill(lcd, MARGIN, METER_RULE_Y, SCREEN_W - 2 * MARGIN, 1, HAIR);
 

@@ -12,8 +12,24 @@ mod ui;
 
 use at32f421_pac as pac;
 use core::fmt::Write;
-use cortex_m_rt::entry;
-use panic_halt as _;
+use cortex_m_rt::{entry, exception, ExceptionFrame};
+
+/// Stabilität: bei einem Fehler nicht stehen bleiben (womöglich mitten im Senden),
+/// sondern sofort neu starten – der Start setzt Funkchip und Endstufe neu auf.
+fn fault_reset() -> ! {
+    cortex_m::interrupt::disable();
+    cortex_m::peripheral::SCB::sys_reset()
+}
+
+#[panic_handler]
+fn panic(_: &core::panic::PanicInfo) -> ! {
+    fault_reset()
+}
+
+#[exception]
+unsafe fn HardFault(_: &ExceptionFrame) -> ! {
+    fault_reset()
+}
 
 use device::radio::{
     AniConfig, ChannelConfig, Modulation, Power, Radio, SubAudio,

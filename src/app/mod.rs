@@ -474,10 +474,6 @@ impl<'a> App<'a> {
         self.ps_cycle_ticks = 0;
     }
 
-    fn reset_power_save(&mut self, syst: &mut SYST) {
-        self.note_power_save_activity(syst);
-    }
-
     pub fn power_save_is_asleep(&self) -> bool {
         self.ps_asleep
     }
@@ -561,10 +557,6 @@ impl<'a> App<'a> {
             buf[half * 32..(half + 1) * 32].copy_from_slice(&s.to_vfo_bytes());
         }
         self.storage.save_vfo_raw(&buf);
-    }
-
-    fn save_settings(&mut self) {
-        self.storage.save_settings(&self.settings);
     }
 
     pub fn save_channel_state(&mut self) {

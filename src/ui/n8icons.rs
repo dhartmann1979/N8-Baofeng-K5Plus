@@ -14,7 +14,32 @@ pub const N8_PURPLE: Rgb565 = Rgb565::new(23, 22, 30); // #BF5AF2
 pub const N8_YELLOW: Rgb565 = Rgb565::new(31, 53, 1); // #FFD60A
 pub const N8_GREEN: Rgb565 = Rgb565::new(6, 52, 11); // #30D158
 pub const N8_ORANGE: Rgb565 = Rgb565::new(31, 39, 1); // #FF9F0A
-pub const N8_NAVY: Rgb565 = Rgb565::new(2, 6, 12);
+/// N8schicht-CI wie im N8-Portal und im Logosatz: Nachthimmel, Nachtblau, Mond-Gelb,
+/// Pille Blau → Lila.
+pub const N8_BG: Rgb565 = Rgb565::new(1, 4, 6); // #0C1230 Nachthimmel (Hintergrund)
+pub const N8_NAVY: Rgb565 = Rgb565::new(2, 8, 9); // #14204A Nachtblau (Kopf- und Fußzeilen)
+pub const N8_RIM: Rgb565 = Rgb565::new(5, 13, 12); // #2B3566 Linien, Chips
+pub const N8_MUTED: Rgb565 = Rgb565::new(17, 40, 26); // #8FA3D0 Nebentext
+
+/// CI-Verlauf der N8-Pille (Blau #0A84FF → Lila #BF5AF2) als Fläche.
+pub fn gradient<D>(lcd: &mut D, x: i32, y: i32, w: i32, h: i32)
+where
+    D: DrawTarget<Color = Rgb565>,
+{
+    use embedded_graphics::primitives::{PrimitiveStyle, Rectangle};
+    const STEPS: i32 = 16;
+    let (a, b) = (N8_BLUE, N8_PURPLE);
+    let mix = |p: u8, q: u8, i: i32| (p as i32 + (q as i32 - p as i32) * i / (STEPS - 1)) as u8;
+    for i in 0..STEPS {
+        let x0 = x + w * i / STEPS;
+        let x1 = x + w * (i + 1) / STEPS;
+        let c = Rgb565::new(mix(a.r(), b.r(), i), mix(a.g(), b.g(), i), mix(a.b(), b.b(), i));
+        Rectangle::new(Point::new(x0, y), Size::new((x1 - x0) as u32, h as u32))
+            .into_styled(PrimitiveStyle::with_fill(c))
+            .draw(lcd)
+            .ok();
+    }
+}
 
 pub struct Icon {
     pub rows: [u16; 12],

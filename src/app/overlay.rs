@@ -450,7 +450,7 @@ pub(crate) fn draw(lcd: &mut St7735<'_>, app: &mut App, syst: &mut SYST) {
     if needs_clear {
         unsafe { NEEDS_FULL_CLEAR = false };
         Rectangle::new(Point::zero(), Size::new(WIDTH as u32, HEIGHT as u32))
-            .into_styled(PrimitiveStyle::with_fill(Rgb565::BLACK))
+            .into_styled(PrimitiveStyle::with_fill(crate::ui::n8icons::N8_BG))
             .draw(lcd)
             .ok();
     }
@@ -474,6 +474,17 @@ extern "C" fn api_delay_ms(ms: u32) {
     crate::hal::delay::ms(syst_ref(), ms);
 }
 
+/// N8schicht-CI für alle Apps: Schwarz wird Nachthimmel, Grau wird CI-Nebentext.
+#[inline(never)]
+fn ci_color(raw: u16) -> Rgb565 {
+    match raw {
+        0x0000 => crate::ui::n8icons::N8_BG,
+        0x8410 => crate::ui::n8icons::N8_MUTED,
+        0x0881 => crate::ui::n8icons::N8_NAVY,
+        _ => Rgb565::from(RawU16::new(raw)),
+    }
+}
+
 #[inline(never)]
 extern "C" fn api_fill_rect(x: i16, y: i16, w: u16, h: u16, rgb565: u16) {
     let lcd_ptr = ctx().lcd;
@@ -481,7 +492,7 @@ extern "C" fn api_fill_rect(x: i16, y: i16, w: u16, h: u16, rgb565: u16) {
         return;
     }
     let lcd = unsafe { &mut *lcd_ptr };
-    let color = Rgb565::from(RawU16::new(rgb565));
+    let color = ci_color(rgb565);
     Rectangle::new(
         Point::new(x as i32, y as i32),
         Size::new(w as u32, h as u32),
@@ -518,7 +529,7 @@ extern "C" fn api_draw_line(x0: i16, y0: i16, x1: i16, y1: i16, rgb565: u16) {
         return;
     }
     let lcd = unsafe { &mut *lcd_ptr };
-    let color = Rgb565::from(RawU16::new(rgb565));
+    let color = ci_color(rgb565);
     Line::new(
         Point::new(x0 as i32, y0 as i32),
         Point::new(x1 as i32, y1 as i32),
@@ -541,7 +552,7 @@ extern "C" fn api_draw_circle(
         return;
     }
     let lcd = unsafe { &mut *lcd_ptr };
-    let color = Rgb565::from(RawU16::new(rgb565));
+    let color = ci_color(rgb565);
     let style = if filled {
         PrimitiveStyle::with_fill(color)
     } else {
@@ -594,8 +605,8 @@ extern "C" fn api_draw_text(
     let lcd = unsafe { &mut *lcd_ptr };
     let bytes = unsafe { core::slice::from_raw_parts(text, len as usize) };
     let s = core::str::from_utf8(bytes).unwrap_or("");
-    let fg = Rgb565::from(RawU16::new(fg));
-    let bg = Rgb565::from(RawU16::new(bg));
+    let fg = ci_color(fg);
+    let bg = ci_color(bg);
     match font {
         2 => draw_text_with_font(lcd, s, x, y, &FONT_9X18, fg, bg),
         1 => draw_text_with_font(lcd, s, x, y, &FONT_6X10, fg, bg),

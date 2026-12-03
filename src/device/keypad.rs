@@ -224,12 +224,4 @@ impl<'a> Keypad<'a> {
     pub fn pop_event(&mut self) -> Option<KeyEvent> {
         self.queue.pop()
     }
-
-    pub fn any_pressed(&mut self, syst: &mut SYST) -> bool {
-        self.scan(syst).is_some()
-    }
-
-    pub fn is_pressed(&mut self, syst: &mut SYST, key: KeyId) -> bool {
-        self.scan(syst) == Some(key)
-    }
 }

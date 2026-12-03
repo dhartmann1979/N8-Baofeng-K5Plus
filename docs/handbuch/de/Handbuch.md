@@ -2,14 +2,14 @@
 title: "N8-K5Plus"
 subtitle: "Handbuch – offene Firmware im N8-Design für das Baofeng K5Plus"
 lang: de
-version: "0.9.3"
+version: "0.9.4"
 ---
 
 <p align="center"><img src="../../../assets/brand/n8-k5plus-banner.png" width="520" alt="N8 K5Plus"></p>
 
 # N8-K5Plus – Handbuch
 
-Version 0.9.3 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
+Version 0.9.4 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
 
 Dieses Handbuch beschreibt alles vom Prüfen des Geräts bis zum ersten Durchgang. Wer nur schnell
 loslegen will, findet die Kurzfassung in der [Anleitung](../../anleitung/de/README.md). Als PDF liegt
@@ -37,8 +37,11 @@ das Handbuch im Ordner [`docs/pdf`](../../pdf/N8-K5Plus-Handbuch.pdf) und bei je
 
 **N8-K5Plus** ist eine offene Firmware für das Handfunkgerät **Baofeng K5Plus**. Sie ersetzt die
 Werks-Firmware und bringt das **N8-Design** der N8schicht-Systeme auf das kleine Farbdisplay:
-nachtblaue Titelzeilen, N8schicht-Blau für Auswahl und Rahmen, Gelb für Hinweise, ein eigenes
-Startbild und ein Menü mit eigenem Iconset.
+seit 0.9.4 durchgehend im **N8schicht-CI** wie im N8-Portal und im Logosatz – Nachthimmel als
+Hintergrund (`#0C1230`), nachtblaue Kopf- und Fußzeilen (`#14204A`), die **N8-Pille im Verlauf Blau → Lila**
+für Auswahl, Rahmen und Trennlinien, die Wortmarke **N8** mit gelbem „8“, Himmelblau für Werte, dazu ein
+eigenes Startbild und ein Menü mit eigenem Iconset. Auch alle Apps (FM, SEARCH, SCANQT, SPECTRUM …)
+erscheinen in diesen Farben.
 
 Grundlage ist die freie Firmware
 [bf-5rh-firmware-open](https://github.com/sophiel-meow/bf-5rh-firmware-open), die von Grund auf neu in
@@ -643,7 +646,7 @@ SEARCH.
 Einstellung hat eine **feste Nummer** (01–47), und die **Hilfezeile** unten erklärt auf Deutsch, was der
 gewählte Punkt tut. In einer Liste mit **▲/▼** wählen, mit **MENU** ändern (`^ Wert v` erscheint),
 mit **▲/▼** den Wert wählen, **MENU** speichert, **EXIT** bricht ab bzw. geht zurück.
-Die Auswahl ist ein abgerundeter blauer Balken, Werte stehen in Himmelblau, feine Linien trennen die Zeilen,
+Die Auswahl ist eine abgerundete Pille im Verlauf Blau → Lila, Werte stehen in Himmelblau, feine Linien trennen die Zeilen,
 und rechts zeigt ein schmaler Rollbalken, wo man in längeren Listen gerade ist (seit 0.9.3).
 
 <p align="center">

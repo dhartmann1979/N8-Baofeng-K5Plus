@@ -6,12 +6,10 @@ use embedded_graphics::text::Text;
 
 use super::{clear_strip, n8icons, TextBuf, SCREEN_H, SCREEN_W};
 
-const BG: Rgb565 = Rgb565::BLACK;
+const BG: Rgb565 = n8icons::N8_BG;
 const FG: Rgb565 = Rgb565::WHITE;
-// N8-Design: Titel nachtblau mit blauer Linie, Auswahl in N8schicht-Blau.
+// N8schicht-CI: Titel nachtblau mit Verlaufslinie, Auswahl als Pille im Verlauf Blau → Lila.
 const TITLE_BG: Rgb565 = n8icons::N8_NAVY;
-const TITLE_RULE: Rgb565 = n8icons::N8_BLUE;
-const SEL_BG: Rgb565 = n8icons::N8_BLUE;
 const ICON_X: i32 = 4;
 const ICON_TEXT_X: i32 = ICON_X + n8icons::SIZE + 4;
 
@@ -23,7 +21,7 @@ const RIGHT_MARGIN: i32 = 4;
 
 const ARROW_GAP: i32 = 6;
 const SCROLL_W: i32 = 2;
-const ROW_RULE: Rgb565 = Rgb565::new(3, 7, 4);
+const ROW_RULE: Rgb565 = Rgb565::new(3, 8, 8);
 
 fn rect<D>(lcd: &mut D, x: i32, y: i32, w: i32, h: i32, c: Rgb565)
 where
@@ -45,7 +43,7 @@ where
     }
     let h = rows as i32 * ROW_HEIGHT;
     let x = SCREEN_W - SCROLL_W;
-    rect(lcd, x, LIST_TOP, SCROLL_W, h, n8icons::N8_NAVY);
+    rect(lcd, x, LIST_TOP, SCROLL_W, h, n8icons::N8_RIM);
     let thumb = (h * rows as i32 / total as i32).max(6);
     let y = LIST_TOP + (h - thumb) * top as i32 / (total - rows) as i32;
     rect(lcd, x, y, SCROLL_W, thumb, n8icons::N8_SKY);
@@ -230,7 +228,7 @@ pub(crate) fn draw_list<D>(
         Text::new(
             footer,
             Point::new(4, y + FONT_6X10.baseline as i32 + 3),
-            MonoTextStyle::new(&FONT_6X10, n8icons::N8_SKY),
+            MonoTextStyle::new(&FONT_6X10, n8icons::N8_MUTED),
         )
         .draw(lcd)
         .ok();
@@ -272,13 +270,7 @@ where
     .into_styled(PrimitiveStyle::with_fill(TITLE_BG))
     .draw(lcd)
     .ok();
-    Rectangle::new(
-        Point::new(0, TITLE_HEIGHT - 1),
-        Size::new(SCREEN_W as u32, 1),
-    )
-    .into_styled(PrimitiveStyle::with_fill(TITLE_RULE))
-    .draw(lcd)
-    .ok();
+    n8icons::gradient(lcd, 0, TITLE_HEIGHT - 1, SCREEN_W, 1);
     draw_centered(lcd, title, FONT_6X10.baseline as i32 + 2);
 }
 
@@ -304,7 +296,7 @@ fn draw_row<D>(
     if is_selected {
         // N8: Auswahl als Pille mit abgerundeten Ecken, rechts Platz für die Bildlaufleiste
         let w = SCREEN_W - 1 - SCROLL_W;
-        rect(lcd, 1, row_top + 1, w, ROW_HEIGHT - 1, SEL_BG);
+        n8icons::gradient(lcd, 1, row_top + 1, w, ROW_HEIGHT - 1);
         for (x, y) in [(1, row_top + 1), (w, row_top + 1), (1, row_top + ROW_HEIGHT - 1), (w, row_top + ROW_HEIGHT - 1)] {
             rect(lcd, x, y, 1, 1, BG);
         }

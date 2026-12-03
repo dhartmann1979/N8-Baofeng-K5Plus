@@ -26,7 +26,7 @@ where
     D: DrawTarget<Color = Rgb565>,
 {
     Rectangle::new(Point::new(0, y), Size::new(SCREEN_W as u32, h as u32))
-        .into_styled(PrimitiveStyle::with_fill(Rgb565::BLACK))
+        .into_styled(PrimitiveStyle::with_fill(n8icons::N8_BG))
         .draw(lcd)
         .ok();
 }

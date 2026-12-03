@@ -110,9 +110,6 @@ pub(super) fn subaudio_to_code(sub: SubAudio) -> u16 {
     }
 }
 
-pub(super) const SUBAUDIO_MAX_INDEX: i32 =
-    (settings::CTCSS_TABLE.len() + 2 * settings::DCS_TABLE.len() - 1) as i32;
-
 pub(super) fn subaudio_from_index(v: i32) -> SubAudio {
     if v < 0 {
         return SubAudio::None;
@@ -167,26 +164,4 @@ pub(super) fn map(
     out_max: i32,
 ) -> i32 {
     (x - in_min) * (out_max - out_min) / (in_max - in_min) + out_min
-}
-
-pub(super) fn clamp_step(cur: i32, up: bool, lo: i32, hi: i32) -> i32 {
-    if up {
-        (cur + 1).min(hi)
-    } else {
-        (cur - 1).max(lo)
-    }
-}
-
-pub(super) fn wrap_step(cur: i32, up: bool, lo: i32, hi: i32) -> i32 {
-    if up {
-        if cur >= hi {
-            lo
-        } else {
-            cur + 1
-        }
-    } else if cur <= lo {
-        hi
-    } else {
-        cur - 1
-    }
 }

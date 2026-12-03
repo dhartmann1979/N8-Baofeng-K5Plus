@@ -1,4 +1,4 @@
-use super::{TextBuf, SCREEN_H, SCREEN_W};
+use super::{n8icons, TextBuf, SCREEN_H, SCREEN_W};
 use crate::flash_map::{self, Settings};
 use core::fmt::Write as _;
 use embedded_graphics::draw_target::DrawTarget;
@@ -11,17 +11,17 @@ use embedded_graphics::prelude::*;
 use embedded_graphics::primitives::{PrimitiveStyle, Rectangle};
 use embedded_graphics::text::Text;
 
-const BG: Rgb565 = Rgb565::BLACK;
+const BG: Rgb565 = n8icons::N8_BG;
 const FG: Rgb565 = Rgb565::WHITE;
 /// Header band + "N8" wordmark – N8schicht-Blau #0A84FF.
 const ACCENT: Rgb565 = Rgb565::new(1, 33, 31);
-const HEADER_BG: Rgb565 = Rgb565::new(2, 6, 12);
+const HEADER_BG: Rgb565 = n8icons::N8_NAVY;
 /// Second custom line – N8schicht-Gelb #FFD60A.
 const AMBER: Rgb565 = Rgb565::new(31, 53, 1);
 /// Footer text.
-const DIM: Rgb565 = Rgb565::new(13, 26, 13);
+const DIM: Rgb565 = n8icons::N8_MUTED;
 /// Hairlines flanking the footer and the second custom line.
-const HAIR: Rgb565 = Rgb565::new(6, 12, 6);
+const HAIR: Rgb565 = n8icons::N8_RIM;
 const GAUGE_OK: Rgb565 = Rgb565::new(0, 55, 6);
 const GAUGE_WARN: Rgb565 = Rgb565::new(31, 50, 0);
 const GAUGE_LOW: Rgb565 = Rgb565::new(31, 8, 4);
@@ -95,8 +95,8 @@ fn text_lines(settings: &Settings) -> (&str, &str) {
 
 /// N8-Funkdisplay: Kopfzeile, „Display“ mit Modell, Akku und Version, Fußzeile.
 /// Der Aufbau folgt dem Funkdisplay des N8 Clients (Feldname klein links, Wert groß rechts).
-const PANEL_BG: Rgb565 = Rgb565::new(1, 4, 8);
-const LABEL: Rgb565 = Rgb565::new(11, 26, 17);
+const PANEL_BG: Rgb565 = Rgb565::new(2, 6, 8);
+const LABEL: Rgb565 = n8icons::N8_MUTED;
 const PANEL_X: i32 = 4;
 const PANEL_Y: i32 = 20;
 const PANEL_W: i32 = SCREEN_W - 8;
@@ -114,8 +114,10 @@ where
     D: DrawTarget<Color = Rgb565>,
 {
     fill(lcd, 0, 0, SCREEN_W, 16, HEADER_BG);
-    fill(lcd, 0, 16, SCREEN_W, 1, ACCENT);
-    text_small(lcd, "N8", 6, 11, AMBER);
+    n8icons::gradient(lcd, 0, 16, SCREEN_W, 1);
+    // CI-Wortmarke: „N“ weiß, „8“ Mond-Gelb
+    text_small(lcd, "N", 6, 11, FG);
+    text_small(lcd, "8", 6 + SMALL_W, 11, AMBER);
     text_small(lcd, line1, 6 + 3 * SMALL_W, 11, FG);
     // „Betriebsbereit“-Lampe rechts oben
     fill(lcd, SCREEN_W - 12, 5, 6, 6, GAUGE_OK);
@@ -125,7 +127,7 @@ fn draw_panel<D>(lcd: &mut D)
 where
     D: DrawTarget<Color = Rgb565>,
 {
-    fill(lcd, PANEL_X, PANEL_Y, PANEL_W, PANEL_H, ACCENT);
+    n8icons::gradient(lcd, PANEL_X, PANEL_Y, PANEL_W, PANEL_H);
     fill(lcd, PANEL_X + 1, PANEL_Y + 1, PANEL_W - 2, PANEL_H - 2, PANEL_BG);
     // abgerundete Ecken
     for (x, y) in [
