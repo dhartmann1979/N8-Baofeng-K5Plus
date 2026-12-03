@@ -8,11 +8,13 @@ weiter. Dieses Modul baut daraus ein Objekt mit derselben Schnittstelle wie `ser
 
   python3 tools/n8_ble.py scan              Adapter in der Nähe suchen
   python3 tools/n8_ble.py info <Adresse>    Dienste/Merkmale anzeigen und den Datenkanal wählen
+  python3 tools/n8_ble.py at <Adresse> AT+BAUD?   AT-Befehl an einen TIDRADIO-Adapter schicken
 
-Welche Merkmale (UUIDs) der TD-BL-1 nutzt, ist nicht veröffentlicht. Bekannte Belegungen
-seriell-über-BLE werden zuerst versucht, sonst wird automatisch ein Dienst mit einem
-schreibbaren und einem meldenden Merkmal gewählt. Die Baudrate auf der Funkgeräte-Seite
-legt der Adapter selbst fest – ob er die 115200 Baud des Bootloaders kann, ist ungeprüft.
+TIDRADIO TD-BL-1 (am Gerät gemessen): Dienst FF00, Daten FF02 (schreiben) → FF01 (melden),
+AT-Befehle an den Adapter selbst über FF22 → FF21. Der Adapter merkt sich seine UART-Baudrate
+(ab Werk oft 9600). Vor jeder Sitzung wird sie mit AT+BAUD? geprüft und bei Bedarf wie in
+Odmaster mit AT+BAUD=7 und AT+RST auf 115200 gestellt. Für andere Adapter werden bekannte
+Belegungen seriell-über-BLE versucht, sonst ein Dienst mit Schreib- und Melde-Merkmal gewählt.
 
 Braucht `bleak` (pip install bleak).
 """
@@ -156,31 +158,41 @@ def candidates(services) -> list[tuple[str, str, str]]:
     return out
 
 
+# TIDRADIO TD-BL-1 (Modul EHOLDER BT425): Daten über FF02→FF01, AT-Befehle an den Adapter über FF22→FF21.
+# Der Adapter stellt seine UART-Baudrate selbst; Odmaster setzt sie mit AT+BAUD=n und AT+RST.
+AT_WRITE = "0000ff22-0000-1000-8000-00805f9b34fb"
+AT_NOTIFY = "0000ff21-0000-1000-8000-00805f9b34fb"
+AT_BAUD_CODES = {9600: 2, 38400: 5, 57600: 6, 115200: 7}
+
+
+def _has_char(services, uuid: str) -> bool:
+    return any(c.uuid.lower() == uuid for s in services for c in s.characteristics)
+
+
 class BleSerial:
     """Verhält sich für flash.py und cps_proto.py wie serial.Serial."""
 
     def __init__(self, port_name: str, baudrate: int = 115200, timeout: float | None = 0.03,
                  channel: tuple[str, str] | None = None, **_ignored):
-        bleak = _bleak()
+        self._bleak = _bleak()
         self.address = port_name[len(PREFIX):]
-        self.baudrate = baudrate  # legt der Adapter fest; nur zur Auskunft
+        self.baudrate = baudrate
         self.timeout = timeout
         self.dtr = True
         self.rts = True
         self._buf = bytearray()
         self._cond = threading.Condition()
+        self._at = []
+        self._dedup = os.environ.get("N8_BLE_DEDUP") == "1"
+        self._last = None
+        self.adapter = ""
         self._lp = _Loop()
-        self._client = bleak.BleakClient(self.address)
+        self._client = None
         try:
-            for attempt in range(3):  # BlueZ meldet kurz nach einer Trennung oft „In Progress“
-                try:
-                    self._lp.run(self._client.connect(), 30)
-                    break
-                except Exception:  # noqa: BLE001
-                    if attempt == 2:
-                        raise
-                    time.sleep(2.0)
-            chosen = channel or saved_channel(self.address)
+            self._connect()
+            if _has_char(self._client.services, AT_WRITE) and _has_char(self._client.services, AT_NOTIFY):
+                self._setup_tidradio()
+            chosen = channel or (None if self.adapter else saved_channel(self.address))
             if chosen:
                 self._wr, self._nt = chosen
                 svc = next((s.uuid.lower() for s in self._client.services
@@ -210,16 +222,96 @@ class BleSerial:
         self.tx_total = 0
         self.rx_first = bytearray()
 
+    # --- Verbindung --------------------------------------------------------------------------------
+    def _connect(self) -> None:
+        last = None
+        for attempt in range(5):  # BlueZ meldet kurz nach einer Trennung oft „In Progress“
+            self._client = self._bleak.BleakClient(self.address)
+            try:
+                self._lp.run(self._client.connect(), 30)
+                return
+            except Exception as e:  # noqa: BLE001
+                last = e
+                time.sleep(2.0)
+        raise RuntimeError(f"Keine Verbindung zum Adapter {self.address} – eingeschaltet? Odmaster getrennt? ({last})")
+
+    # --- TIDRADIO: AT-Kanal ------------------------------------------------------------------------
+    def _on_at(self, _sender, data: bytearray) -> None:
+        with self._cond:
+            self._at.append(bytes(data))
+            self._cond.notify_all()
+
+    def at(self, command: str, wait: float = 2.0) -> str:
+        """Schickt einen AT-Befehl an den Adapter (nicht ans Funkgerät) und liefert die Antwort als Text."""
+        with self._cond:
+            self._at.clear()
+        self._lp.run(self._client.write_gatt_char(AT_WRITE, (command + "\r\n").encode(), response=True), 10)
+        deadline = time.monotonic() + wait
+        with self._cond:
+            while time.monotonic() < deadline:
+                text = b"".join(self._at).decode("latin-1")
+                if "OK" in text or "ERROR" in text or (text.startswith("+") and text.endswith("\n")):
+                    break  # manche Abfragen (AT+BAUD?) enden ohne „OK“
+                self._cond.wait(0.05)
+            time.sleep(0.15)  # doppelte Meldungen abwarten
+            packets = list(self._at)
+        # BlueZ liefert Meldungen dieses Adapters manchmal doppelt → erkennen und künftig verwerfen
+        if len(packets) >= 2 and len(packets) % 2 == 0 and packets[0::2] == packets[1::2]:
+            self._dedup = True
+            packets = packets[0::2]
+        return b"".join(packets).decode("latin-1").strip()
+
+    def _adapter_baud(self) -> int | None:
+        import re
+
+        m = re.search(r"BAUD:\s*(\d+)", self.at("AT+BAUD?"))
+        return int(m.group(1)) if m else None
+
+    def _setup_tidradio(self) -> None:
+        self._lp.run(self._client.start_notify(AT_NOTIFY, self._on_at), 15)
+        name = self.at("AT+NAME?")
+        have = self._adapter_baud()
+        note = ""
+        if have != self.baudrate and self.baudrate in AT_BAUD_CODES:
+            # wie Odmaster: Baudrate umstellen, Adapter neu starten, neu verbinden
+            self.at(f"AT+BAUD={AT_BAUD_CODES[self.baudrate]}")
+            try:
+                self.at("AT+RST", wait=1.0)
+            except Exception:  # noqa: BLE001  (Adapter trennt beim Neustart)
+                pass
+            try:
+                self._lp.run(self._client.disconnect(), 10)
+            except Exception:  # noqa: BLE001
+                pass
+            time.sleep(3.0)
+            self._connect()
+            self._lp.run(self._client.start_notify(AT_NOTIFY, self._on_at), 15)
+            new = self._adapter_baud()
+            if new != self.baudrate:
+                raise RuntimeError(f"Adapter-Baudrate ließ sich nicht auf {self.baudrate} stellen (meldet {new}).")
+            note = f", umgestellt von {have}"
+            have = new
+        label = name.replace("+NAME:", "").replace("OK", "").strip() or "TIDRADIO"
+        self.adapter = f"{label}, Adapter-Baudrate {have}{note}" + (", doppelte Meldungen gefiltert" if self._dedup else "")
+
     def describe(self) -> str:
         mode = "mit Bestätigung" if self._with_response else "ohne Bestätigung"
-        return f"Bluetooth {self.address}: {self.channel}; MTU {self.mtu}, Pakete {self._chunk} Byte, schreiben {mode}"
+        extra = f"; {self.adapter}" if self.adapter else ""
+        return (f"Bluetooth {self.address}: {self.channel}; MTU {self.mtu}, Pakete {self._chunk} Byte, "
+                f"schreiben {mode}{extra}")
 
     def stats(self) -> str:
         first = self.rx_first.hex(" ") if self.rx_first else "–"
         return f"gesendet {self.tx_total} Byte, empfangen {self.rx_total} Byte (erste: {first})"
 
     def _on_data(self, _sender, data: bytearray) -> None:
+        data = bytes(data)
         with self._cond:
+            if self._dedup:
+                if self._last is not None and data == self._last:
+                    self._last = None  # zweite Hälfte eines doppelt gelieferten Pakets
+                    return
+                self._last = data
             self._buf += data
             self.rx_total += len(data)
             if len(self.rx_first) < 32:
@@ -309,6 +401,13 @@ def main() -> int:
         return 0
     if len(sys.argv) >= 3 and sys.argv[1] == "info":
         print(info(sys.argv[2].removeprefix(PREFIX)))
+        return 0
+    if len(sys.argv) >= 4 and sys.argv[1] == "at":
+        port = BleSerial(PREFIX + sys.argv[2].removeprefix(PREFIX), baudrate=0)
+        try:
+            print(port.at(" ".join(sys.argv[3:])))
+        finally:
+            port.close()
         return 0
     print(__doc__)
     return 1

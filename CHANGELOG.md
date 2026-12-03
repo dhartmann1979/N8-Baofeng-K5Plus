@@ -1,5 +1,22 @@
 # Änderungen
 
+## 0.6.3 – 2026-12-03
+
+Bluetooth (TIDRADIO TD-BL-1): **Ursache gefunden und behoben** – Sichern, Zurückspielen und Apps gehen jetzt
+auch kabellos.
+
+- **Befund am Gerät:** Der TD-BL-1 stand auf **9600 Baud**, das Funkgerät spricht 115200. Darum kam auf jedes
+  Paket nur `E8` zurück. `FF02/FF01` ist doch der **Datenkanal**; `FF22/FF21` ist der **Befehlskanal** des
+  Adapters (AT-Befehle). Odmaster stellt die Baudrate mit `AT+BAUD=7` und `AT+RST` ein.
+- **Der Flasher prüft und stellt die Baudrate jetzt selbst:** Vor jeder Bluetooth-Sitzung fragt er `AT+BAUD?`
+  und stellt bei Bedarf auf 115200 um (Adapter-Neustart, neu verbinden, nachprüfen). Das ändert nur den
+  Adapter, nicht das Funkgerät.
+- **Doppelte Bluetooth-Meldungen** (Linux/BlueZ) werden erkannt und herausgefiltert.
+- *Verbindung prüfen* zeigt Adapter-Name und Baudrate im Protokoll; kein Durchprobieren der Kanäle mehr nötig.
+- Neu für die Kommandozeile: `python tools/n8_ble.py at <Adresse> AT+BAUD?`.
+- Hinweis: **Odmaster vorher trennen**, sonst ist der Adapter unsichtbar. Flashen per Bluetooth ist weiter
+  unbestätigt – zum Flashen bleibt das **Kabel** die sichere Wahl. Flashen ist endgültig.
+
 ## 0.6.2 – 2026-12-03
 
 Bluetooth (TIDRADIO TD-BL-1): richtigen Datenkanal finden.

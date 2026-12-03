@@ -110,7 +110,7 @@ class Silent(threading.Thread):
 
 
 def install_fake_bleak() -> None:
-    """Ersetzt `bleak` durch einen Adapter-Nachbau: BLE-Merkmale ffe0/ffe1 vor dem Bootloader-Nachbau."""
+    """Ersetzt `bleak` durch einen Nachbau des TIDRADIO TD-BL-1 vor dem Funkgeräte-Nachbau."""
     import asyncio
     import tty
     import types
@@ -126,9 +126,13 @@ def install_fake_bleak() -> None:
     class Client:
         mtu_size = 23
 
-        # Wie der TIDRADIO TD-BL-1: Dienst FF00 mit zwei Paaren. FF02→FF01 sind Befehle an den Adapter
-        # (er antwortet auf jedes Paket mit einem Status-Byte E8), FF22→FF21 reicht die Daten durch.
+        # Wie der TIDRADIO TD-BL-1 (am Gerät gemessen): Dienst FF00, Daten FF02→FF01, AT-Befehle an den
+        # Adapter FF22→FF21. Die UART-Baudrate merkt sich der Adapter (ab Werk 9600); bei falscher Baudrate
+        # kommt beim Funkgerät nur Unsinn an. BlueZ liefert jede Meldung doppelt (DUP).
         u = "0000{}-0000-1000-8000-00805f9b34fb"
+        BAUD = {"jetzt": 9600, "neu": None}
+        DUP = True
+        CODES = {"2": 9600, "5": 38400, "6": 57600, "7": 115200}
 
         def __init__(self, address):
             self.address, self.is_connected, self.cbs = address, False, {}
@@ -141,15 +145,19 @@ def install_fake_bleak() -> None:
             self.is_connected = True
             threading.Thread(target=self._pump, daemon=True).start()
 
+        def _notify(self, uuid, data):
+            cb = self.cbs.get(self.u.format(uuid))
+            if cb:
+                for _ in range(2 if self.DUP else 1):
+                    cb(None, bytearray(data))
+
         def _pump(self):
             while self.is_connected:
                 try:
                     data = os.read(self.slave, 20)  # BLE-Pakete höchstens 20 Byte
                 except OSError:
                     return
-                cb = self.cbs.get(self.u.format("ff21"))
-                if cb:
-                    cb(None, bytearray(data))
+                self._notify("ff01", data)
 
         @property
         def services(self):
@@ -167,12 +175,29 @@ def install_fake_bleak() -> None:
 
         async def write_gatt_char(self, uuid, data, response=False):
             assert len(data) <= 20, "zu großes BLE-Paket"
+            assert not uuid.startswith("00010203"), "OTA-Dienst darf nie beschrieben werden"
             if uuid == self.u.format("ff02"):
-                cb = self.cbs.get(self.u.format("ff01"))
-                if cb:
-                    cb(None, bytearray(b"\xe8"))
+                if self.BAUD["jetzt"] == 115200:
+                    os.write(self.slave, bytes(data))
+                else:
+                    self._notify("ff01", b"\xe8")  # falsche Baudrate: Funkgerät versteht nichts
             elif uuid == self.u.format("ff22"):
-                os.write(self.slave, bytes(data))
+                cmd = bytes(data).decode().strip()
+                if cmd == "AT+NAME?":
+                    self._notify("ff21", b"+NAME: TIDRADIO BluetoothProg\r\n")
+                    self._notify("ff21", b"OK\r\n")
+                elif cmd == "AT+BAUD?":
+                    self._notify("ff21", f"+BAUD: {self.BAUD['jetzt']}bps\r\n".encode())
+                elif cmd.startswith("AT+BAUD=") and cmd[8:] in self.CODES:
+                    self.BAUD["neu"] = self.CODES[cmd[8:]]
+                    self._notify("ff21", b"OK\r\n")
+                elif cmd == "AT+RST":
+                    self._notify("ff21", b"OK\r\n")
+                    if self.BAUD["neu"]:
+                        self.BAUD["jetzt"] = self.BAUD["neu"]
+                    self.is_connected = False
+                else:
+                    self._notify("ff21", b"ERROR\r\n")
 
         async def disconnect(self):
             self.is_connected = False
@@ -180,6 +205,7 @@ def install_fake_bleak() -> None:
     async def discover(timeout=5):
         return [types.SimpleNamespace(address="AA:BB:CC:DD:EE:FF", name="TIDRADIO KIT")]
 
+    install_fake_bleak.Client = Client
     mod = types.ModuleType("bleak")
     mod.BleakClient = Client
     mod.BleakScanner = types.SimpleNamespace(discover=discover)
@@ -197,22 +223,31 @@ def flash_via_fake_ble(bf_path: Path) -> None:
     assert found[0][1] == "TIDRADIO KIT"
     port = "ble:" + found[0][0]
 
-    # 1) Wie bei Daniel: bekannte Belegung FF02/FF01 ist der Befehlskanal → nur E8 zurück, klare Meldung
-    bootloader.FRAME_TIMEOUT_S, old = 0.3, bootloader.FRAME_TIMEOUT_S
-    try:
-        bootloader.flash(str(bf_path), port, log=lambda m: None, progress=lambda d, t: None)
-        raise AssertionError("hätte scheitern müssen")
-    except RuntimeError as e:
-        assert "unverändert" in str(e) and "e8" in str(e), e
-    finally:
-        bootloader.FRAME_TIMEOUT_S = old
-    # 2) „Verbindung prüfen“ probiert alle Paare, findet FF22/FF21 und merkt es sich
-    FAKE["factory"] = lambda fd: FakeWerk(fd, bytearray(K.MEM_TOTAL))
+    # 1) Wie bei Daniel: Adapter steht auf 9600, BlueZ meldet doppelt. „Verbindung prüfen“ stellt per
+    #    AT-Befehl auf 115200 um, filtert die Doppel und erkennt die Werks-Firmware über FF02/FF01.
+    werk_mem = bytearray(b"\x00" * K.MEM_TOTAL)
+    werk_mem[:K.CHAN_BYTES] = _fake_channels(7)  # viele leere Kanäle = gleiche 20-Byte-Pakete hintereinander
+    FAKE["factory"] = lambda fd: FakeWerk(fd, werk_mem)
     lines = []
     assert K.probe(port, log=lines.append) == "werk", "\n".join(lines)
-    assert n8_ble.saved_channel(found[0][0]) == (Client_u("ff22"), Client_u("ff21"))
+    text = "\n".join(lines)
+    assert "umgestellt von 9600" in text and "doppelte Meldungen gefiltert" in text, text
+    assert "ff02" in text and n8_ble.saved_channel(found[0][0]) is None, text
+    print("ok  Bluetooth wie TD-BL-1: Baudrate 9600 → 115200 per AT gestellt, Doppelmeldungen gefiltert")
+    # 2) Sichern über Bluetooth: Kanalspeicher Byte für Byte gleich (trotz doppelter Meldungen)
+    mem, _ = K.parse_img(K.backup(port, "werk"))
+    assert mem == bytes(werk_mem), "Sicherung über Bluetooth weicht ab"
+    img = K.backup(port, "werk")
+    werk_mem[:K.CHAN_BYTES] = _fake_channels(8)
+    K.restore(port, "werk", img, log=lambda t: None, between=lambda: None)
+    assert bytes(werk_mem[:K.CHAN_BYTES]) == mem[:K.CHAN_BYTES], "Zurückspielen über Bluetooth weicht ab"
+    print(f"ok  Kanalliste über Bluetooth gesichert und zurückgespielt: {K.used(mem)} Kanäle, Speicher identisch")
+    # 3) Ohne doppelte Meldungen geht es genauso
+    install_fake_bleak.Client.DUP = False
+    mem, _ = K.parse_img(K.backup(port, "werk"))
+    assert mem == bytes(werk_mem)
+    install_fake_bleak.Client.DUP = True
     FAKE["factory"] = lambda fd: FakeBootloader(fd)
-    print("ok  Bluetooth wie TD-BL-1: Befehlskanal erkannt, Datenkanal FF22/FF21 gefunden und gemerkt")
     holder = {}
     orig = n8_ble.BleSerial.__init__
 

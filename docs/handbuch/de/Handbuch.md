@@ -2,14 +2,14 @@
 title: "N8-K5Plus"
 subtitle: "Handbuch – offene Firmware im N8-Design für das Baofeng K5Plus"
 lang: de
-version: "0.6.2"
+version: "0.6.3"
 ---
 
 <p align="center"><img src="../../../assets/brand/n8-k5plus-banner.png" width="520" alt="N8 K5Plus"></p>
 
 # N8-K5Plus – Handbuch
 
-Version 0.6.2 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
+Version 0.6.3 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
 
 Dieses Handbuch beschreibt alles vom Prüfen des Geräts bis zum ersten Durchgang. Wer nur schnell
 loslegen will, findet die Kurzfassung in der [Anleitung](../../anleitung/de/README.md). Als PDF liegt
@@ -155,7 +155,7 @@ BK4819-Variante.
 | **Falsche Variante** | Die falsche Datei (YP07 ↔ NRF) oder eine BK-/L-Platine: Die Firmware startet ggf., aber Senden/Empfang funktionieren nicht. Die NRF-Fassung sendet nicht, wenn sie den YP07-Chip (`0x4829`) erkennt. |
 | **Abbruch während des Flashens** | Kabel oder Strom weg mitten im Schreiben → Gerät startet nicht. Der Bootloader selbst wird nicht überschrieben; ein neuer Versuch im Flash-Modus ist meist möglich, aber nicht garantiert. |
 | **CHIRP** | CHIRP spricht mit N8-K5Plus **nicht** direkt. Die Kanalliste sichert und spielt der N8-Flasher zurück (Kapitel 4.10) – als CHIRP-Datei, die CHIRP öffnen und bearbeiten kann. |
-| **Ungeprüfte N8-Fassung** | Die Grundlage ist an YP07-Geräten erprobt; die N8-Fassung 0.6.2 noch **nicht an echter Hardware**. Rückmeldungen bitte als [Issue](https://github.com/dhartmann1979/N8-Baofeng-K5Plus/issues). |
+| **Ungeprüfte N8-Fassung** | Die Grundlage ist an YP07-Geräten erprobt; die N8-Fassung 0.6.3 noch **nicht an echter Hardware**. Rückmeldungen bitte als [Issue](https://github.com/dhartmann1979/N8-Baofeng-K5Plus/issues). |
 | **Gewährleistung** | Mit fremder Firmware erlischt in der Regel die Gewährleistung des Händlers. |
 
 ---
@@ -313,31 +313,37 @@ Der **TIDRADIO TD-BL-1** (auch *BL-1*) steckt statt des Kabels im K-Stecker und 
    (Windows 10/11 eingebaut, Linux mit BlueZ). **Nicht** vorher in Windows koppeln – der Flasher verbindet selbst.
 2. Im Flasher bei *1 · Gerät* auf das **Bluetooth-Symbol** drücken. Gefundene Adapter erscheinen in der
    Anschlussliste als `ble:<Adresse> … (Bluetooth)`; ein TIDRADIO-Adapter wird gleich ausgewählt.
-3. Funkgerät **normal** einschalten (nicht im Flash-Modus) und **Verbindung prüfen** drücken. Der Flasher zeigt
-   die Dienste des Adapters und probiert dann **jeden möglichen Datenkanal**: Über jeden meldet er sich einmal
-   wie CHIRP (Werks-Firmware) und einmal wie N8-K5Plus am Funkgerät an. Es wird **nichts gelesen oder
-   geschrieben**. Der Kanal, über den das Funkgerät antwortet, wird für diesen Adapter **gemerkt** und von da an
-   für Kanalliste, Apps und Flashen benutzt. Der TD-BL-1 hat im Dienst `FF00` zwei Paare (`FF02/FF01` und
-   `FF22/FF21`); eines davon ist ein Befehlskanal des Adapters, der auf jedes Paket nur mit `E8` antwortet.
-   - *„Werks-Firmware antwortet“* bzw. *„N8-K5Plus antwortet“*: Der Adapter reicht Daten mit 115200 Baud durch.
-     Kanalliste sichern und *Apps + Startbild* sollten dann gehen.
-   - *Antwort, aber kein `06`* (z. B. immer `e8`) auf allen Kanälen: Der Adapter reicht nicht durch – vermutlich
-     stellt er seine Baudrate nur über die TIDRADIO-App ein.
-   - *Keine Antwort*: Datenkanal falsch oder der Adapter reicht nichts durch.
+3. **Odmaster (TIDRADIO-Webseite) im Browser trennen** oder die Seite schließen. Solange eine andere Software
+   verbunden ist, ist der Adapter für den Flasher unsichtbar.
+4. Funkgerät **normal** einschalten (nicht im Flash-Modus) und **Verbindung prüfen** drücken. Der Flasher
+   - fragt den Adapter über seinen Befehlskanal (`FF22/FF21`) nach Name und **Baudrate**. Der TD-BL-1 merkt sich
+     seine Baudrate; ab Werk oder nach Odmaster steht sie oft auf **9600**. Dann stellt der Flasher sie wie Odmaster
+     mit `AT+BAUD=7` und `AT+RST` auf **115200**, verbindet neu und prüft das Ergebnis. Das ändert nur den Adapter,
+     nicht das Funkgerät, und lässt sich in Odmaster jederzeit zurückstellen;
+   - meldet sich dann über den Datenkanal (`FF02/FF01`) einmal wie CHIRP (Werks-Firmware) und einmal wie
+     N8-K5Plus am Funkgerät an. Es wird **nichts gelesen oder geschrieben**.
+   - Liefert Bluetooth jede Meldung doppelt (kommt unter Linux/BlueZ vor), erkennt der Flasher das an den
+     Antworten des Adapters und filtert die Doppel.
+   Ergebnis im Protokoll:
+   - *„Werks-Firmware antwortet“* bzw. *„N8-K5Plus antwortet“*: alles bereit, Kanalliste und Apps gehen.
+   - *„Adapter-Baudrate ließ sich nicht … stellen“*: Adapter aus- und einschalten, erneut prüfen.
+   - *Keine Antwort*: Funkgerät normal an? Adapter fest im K-Stecker?
    Zeigt das Gerät danach „PC“ o. Ä., einfach aus- und wieder einschalten.
-4. Danach wie gewohnt *Kanalliste*, *Apps + Startbild aufspielen* (Gerät normal an) oder *Flashen* (Flash-Modus).
-   Antwortet der Bootloader im Flash-Modus nicht, bricht der Flasher **vor dem ersten Schreiben** ab – das Gerät
-   bleibt unverändert – und sagt im Protokoll, ob gar nichts oder nur unlesbare Bytes zurückkamen.
+5. Danach wie gewohnt *Kanalliste*, *Apps + Startbild aufspielen* (Gerät normal an) oder *Flashen* (Flash-Modus).
+   Die Baudrate wird vor jeder Sitzung geprüft. Antwortet der Bootloader im Flash-Modus nicht, bricht der Flasher
+   **vor dem ersten Schreiben** ab – das Gerät bleibt unverändert.
 
-Ohne Fenster geht es auch: `python tools/n8_ble.py scan`, `python tools/n8_ble.py info <Adresse>` und
-`python tools/flash.py N8-K5Plus.BF ble:<Adresse>`.
+Andere BLE-Adapter: Der Flasher probiert die üblichen Belegungen für „seriell über BLE“ und merkt sich den
+Datenkanal, über den das Funkgerät antwortet.
 
-> **⚠️ Ungeprüft.** TIDRADIO veröffentlicht weder die Bluetooth-Merkmale (UUIDs) noch die Baudrate des Adapters.
-> Der Flasher probiert die üblichen Belegungen für „seriell über BLE“ und wählt sonst selbst einen passenden
-> Datenkanal. Ob der Adapter die **115200 Baud** des Bootloaders und der N8-Programmierschnittstelle überträgt,
-> ist noch nicht an einem Gerät bestätigt. Darum: **Zum Flashen das Kabel bevorzugen.** Bricht eine Übertragung
-> per Bluetooth ab, bleibt der Bootloader erhalten – dann im Flash-Modus mit Kabel neu flashen.
-> Bitte das Protokoll von *Verbindung prüfen* als Issue schicken; damit lässt sich die Belegung fest eintragen.
+Ohne Fenster geht es auch: `python tools/n8_ble.py scan`, `python tools/n8_ble.py info <Adresse>`,
+`python tools/n8_ble.py at <Adresse> AT+BAUD?` und `python tools/flash.py N8-K5Plus.BF ble:<Adresse>`.
+
+> **⚠️ Flashen per Bluetooth ist ungeprüft.** Der Datenweg des TD-BL-1 (Befehlskanal, Datenkanal, Baudrate) ist
+> an einem echten Gerät gemessen, *Verbindung prüfen* und die Anmeldung beim Funkgerät funktionieren damit.
+> Ein vollständiges Flashen per Bluetooth ist aber noch nicht bestätigt. **Flashen ist endgültig** – darum zum
+> Flashen das **Kabel** bevorzugen. Bricht eine Übertragung per Bluetooth ab, bleibt der Bootloader erhalten –
+> dann im Flash-Modus mit Kabel neu flashen.
 
 ### 4.10 Kanalliste sichern und zurückspielen
 
@@ -375,7 +381,7 @@ Ohne Fenster: `python tools/n8_kanaele.py sichern COM3 werk Kanaele.img`,
 > **Hinweis.** Das Protokoll der Werks-Firmware ist das von CHIRP für den K5-Plus; der Ablauf ist daraus
 > übernommen. Beides ist im Test mit nachgebauten Geräten Byte für Byte geprüft, aber **noch nicht an einem
 > echten K5Plus**. Darum vor dem ersten Zurückspielen eine Sicherung mit CHIRP aufheben. Bluetooth (TD-BL-1)
-> geht hier wie überall, ist aber ebenso ungeprüft.
+> geht hier wie überall; die Baudrate des Adapters stellt der Flasher dabei selbst (Kapitel 4.9).
 
 ---
 
@@ -608,6 +614,8 @@ und die BAND/SCAN-Taste bei kurzem (`SH`) bzw. langem (`LG`) Drücken tun:
 | Kein Empfang/kein Senden, Anzeige läuft | Vermutlich die falsche Datei. `CHIPID` prüfen: `0x4829` → `N8-K5Plus.BF`; anderer Wert auf einer `5RHNRF`-Platine → `N8-K5Plus-NRF.BF`. Hilft beides nicht: Werks-Firmware zurück (4.7, nur NRF) und Issue anlegen. |
 | Flasher: „Release nicht geladen“ / „GitHub nicht erreichbar“ | Netz prüfen, dann **Erneut prüfen**. Bei `CERTIFICATE_VERIFY_FAILED`: Flasher ab 0.5.1 nehmen (bringt eigene Zertifikate mit); unter Linux sonst Paket `ca-certificates` installieren. Eine eigene `.BF`-Datei lässt sich immer flashen. |
 | Kanalliste: „Keine Antwort von der Werks-Firmware“ | Gerät normal eingeschaltet (nicht im Flash-Modus)? Unter *4 · Kanalliste* die richtige Firmware gewählt? Läuft N8-K5Plus, dort *N8-K5Plus* wählen. |
+| TD-BL-1: Sichern/Zurückspielen bekommt nur `e8` oder Unsinn | Baudrate des Adapters falsch (ab Werk 9600). Ab Flasher 0.6.3 stellt *Verbindung prüfen* sie selbst auf 115200. Vorher Odmaster trennen. |
+| TD-BL-1 wird nicht gefunden | Odmaster im Browser trennen bzw. schließen, Adapter aus- und einschalten, erneut suchen. |
 | Flashen per Bluetooth: „Bootloader antwortet nicht über Bluetooth“ | Es wurde nichts geschrieben, das Gerät ist unverändert. Flash-Modus prüfen (Display dunkel). Mit *Verbindung prüfen* im Normalbetrieb testen, ob der Adapter durchreicht. Zum Flashen das Kabel nehmen. |
 | **TX PROHIBITED** | Frequenz außerhalb von `FLOCK` oder `TXINH = ON`. |
 | Menü zeigt `EMPTY` | Apps fehlen → `install_all.py` ausführen. |
@@ -628,6 +636,9 @@ und die BAND/SCAN-Taste bei kurzem (`SH`) bzw. langem (`LG`) Drücken tun:
   (`tools/flash.py`, 115200 Baud).
 - **Bluetooth:** `tools/n8_ble.py` macht aus einem BLE-Adapter (TD-BL-1) einen Anschluss `ble:<Adresse>` mit
   derselben Schnittstelle wie pyserial; `flash.py` und `cps_proto.py` nutzen ihn unverändert (Bibliothek `bleak`).
+  TD-BL-1 (Modul EHOLDER BT425): Dienst `FF00`, Daten `FF02`→`FF01`, AT-Befehle an den Adapter `FF22`→`FF21`
+  (`AT+NAME?`, `AT+BAUD?`, `AT+BAUD=n` mit 2 = 9600 … 7 = 115200, `AT+RST`), Pakete zu 20 Byte (MTU 23).
+  Den Telink-OTA-Dienst des Adapters fasst der Flasher nie an.
 - **Kanalliste:** `tools/n8_kanaele.py` liest und schreibt die 1000 Kanäle (je 32 Byte ab `0x0000`). Werks-Firmware:
   Klon-Protokoll wie CHIRP (`PROGRAMBFNORMALU`, Blöcke zu 64 Byte, Bereiche `0x0000`/`0x9000`/`0xA000`/`0xD000`).
   N8-K5Plus: Programmier-Schnittstelle (`cps_proto.py`, Befehle `R`/`W`). Datei: CHIRP-Bild (`.img`, 0x8380 Byte

@@ -408,6 +408,10 @@ def _probe_ble(port: str, log) -> str | None:
 
     addr = port[len(n8_ble.PREFIX):]
     first = n8_ble.BleSerial(port, timeout=0.05)
+    if first.adapter:
+        # TIDRADIO TD-BL-1: Datenkanal FF02/FF01 ist bekannt, die Baudrate wurde eben per AT-Befehl geprüft
+        log(f"  Adapter erkannt: {first.adapter}")
+        return _probe_once(first, log)
     try:
         pairs = n8_ble.candidates(first._client.services)
     finally:

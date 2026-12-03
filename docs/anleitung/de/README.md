@@ -37,8 +37,9 @@ Mit [CHIRP](https://chirpmyradio.com) (Modell *Baofeng K5 Plus*) die Kanäle les
 Platine wählen, drei Häkchen setzen, *Flashen* – der Flasher holt die neueste passende Firmware selbst und
 kann NRF-Geräte auch zur Werks-Firmware zurückbringen ([Handbuch 4.8](../../handbuch/de/Handbuch.md#48-der-n8-flasher)).
 Statt Kabel geht experimentell auch der Bluetooth-Adapter **TIDRADIO TD-BL-1** (Bluetooth-Symbol im Flasher,
-[Handbuch 4.9](../../handbuch/de/Handbuch.md#49-ohne-kabel-tidradio-td-bl-1-bluetooth-experimentell)) – zum Flashen
-ist das Kabel sicherer.
+[Handbuch 4.9](../../handbuch/de/Handbuch.md#49-ohne-kabel-tidradio-td-bl-1-bluetooth-experimentell)): vorher
+Odmaster trennen, dann *Verbindung prüfen* – der Flasher stellt die Baudrate des Adapters selbst auf 115200.
+Zum Flashen ist das Kabel sicherer; Flashen ist endgültig.
 **Kanäle sichern:** im Flasher unter *4 · Kanalliste* → **Sichern** – vor dem Flashen mit *Werks-Firmware*, danach
 mit *N8-K5Plus* wieder **Zurückspielen** ([Handbuch 4.10](../../handbuch/de/Handbuch.md#410-kanalliste-sichern-und-zurückspielen)).
 Die Datei ist eine CHIRP-Datei (`.img`).
