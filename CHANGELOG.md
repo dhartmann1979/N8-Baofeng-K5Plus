@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.4.0 – 2026-12-03
+
+- **Einschaltbildschirm im Stil des N8-Funkdisplays:** Kopfzeile mit *N8*, eigenem Text und grüner Bereit-Lampe;
+  darunter ein Display mit den Feldern **MODELL** (`K5PLUS`), **AKKU** (Spannung in Volt mit Akku-Symbol, Farbe
+  nach Ladung) und **VERSION** (Firmware-Version); unten der zweite eigene Text sowie Platine und Funkchip.
+- Bildschirmfotos, Handbuch und Anleitung aktualisiert.
+
 ## 0.3.0 – 2026-12-03
 
 Neu: der **N8-Flasher** – Firmware aufspielen ohne Kommandozeile, im N8-Design.

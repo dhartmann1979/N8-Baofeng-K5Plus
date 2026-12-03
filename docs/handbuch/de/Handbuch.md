@@ -2,14 +2,14 @@
 title: "N8-K5Plus"
 subtitle: "Handbuch – offene Firmware im N8-Design für das Baofeng K5Plus"
 lang: de
-version: "0.3.0"
+version: "0.4.0"
 ---
 
 <p align="center"><img src="../../../assets/brand/n8-k5plus-banner.png" width="520" alt="N8 K5Plus"></p>
 
 # N8-K5Plus – Handbuch
 
-Version 0.3.0 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
+Version 0.4.0 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
 
 Dieses Handbuch beschreibt alles vom Prüfen des Geräts bis zum ersten Durchgang. Wer nur schnell
 loslegen will, findet die Kurzfassung in der [Anleitung](../../anleitung/de/README.md). Als PDF liegt
@@ -155,7 +155,7 @@ BK4819-Variante.
 | **Falsche Variante** | Die falsche Datei (YP07 ↔ NRF) oder eine BK-/L-Platine: Die Firmware startet ggf., aber Senden/Empfang funktionieren nicht. Die NRF-Fassung sendet nicht, wenn sie den YP07-Chip (`0x4829`) erkennt. |
 | **Abbruch während des Flashens** | Kabel oder Strom weg mitten im Schreiben → Gerät startet nicht. Der Bootloader selbst wird nicht überschrieben; ein neuer Versuch im Flash-Modus ist meist möglich, aber nicht garantiert. |
 | **CHIRP** | CHIRP ist mit N8-K5Plus noch **nicht geprüft**. Kanäle werden am Gerät (App *CHANMGR*) bearbeitet. |
-| **Ungeprüfte N8-Fassung** | Die Grundlage ist an YP07-Geräten erprobt; die N8-Fassung 0.3.0 noch **nicht an echter Hardware**. Rückmeldungen bitte als [Issue](https://github.com/dhartmann1979/N8-Baofeng-K5Plus/issues). |
+| **Ungeprüfte N8-Fassung** | Die Grundlage ist an YP07-Geräten erprobt; die N8-Fassung 0.4.0 noch **nicht an echter Hardware**. Rückmeldungen bitte als [Issue](https://github.com/dhartmann1979/N8-Baofeng-K5Plus/issues). |
 | **Gewährleistung** | Mit fremder Firmware erlischt in der Regel die Gewährleistung des Händlers. |
 
 ---
@@ -312,9 +312,19 @@ die Schnittstelle (Gruppe `dialout`). Ohne fertiges Programm läuft er auch aus 
   <img src="../../screenshots/start-eigener-text.png" width="240" alt="Startbildschirm mit eigenem Text">
 </p>
 
-Oben steht das Modell **K5PLUS** und das **N8**-Zeichen. Darunter zwei Textzeilen (Standard:
-*DIE N8SCHICHT* und *73 - N8-K5PLUS*, eigene Texte z. B. Rufzeichen und Name), die Akkuspannung mit
-Ladebalken, unten links die Kennung des Funkchips und rechts die Firmware-Version.
+Der Startbildschirm ist wie das **N8-Funkdisplay** aufgebaut (wie im N8 Client): oben eine Kopfzeile mit
+**N8** und der ersten eigenen Textzeile, rechts die grüne Bereit-Lampe. Darunter das Display mit drei Feldern –
+Feldname klein links, Wert groß rechts:
+
+| Feld | Inhalt |
+|---|---|
+| **MODELL** | `K5PLUS` |
+| **AKKU** | Akkuspannung in Volt mit Akku-Symbol; grün, gelb bzw. rot je nach Ladung |
+| **VERSION** | Firmware-Version, z. B. `v0.4.0` |
+
+Unten links steht die zweite eigene Textzeile in Gelb, rechts die Platine (`YP07` oder `NRF`) und die Kennung
+des Funkchips. Standardtexte sind *DIE N8SCHICHT* und *73 - N8-K5PLUS*; eigene Texte (z. B. Rufzeichen und
+Name) werden unten auf die freie Breite gekürzt.
 Mit `BOOTSCR` (Kapitel 9.6) lässt sich stattdessen das N8-Startbild oder gar nichts zeigen.
 
 ### 5.2 Bereitschaftsanzeige

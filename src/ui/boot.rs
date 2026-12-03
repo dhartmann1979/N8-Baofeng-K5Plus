@@ -75,10 +75,6 @@ where
     .ok();
 }
 
-fn centered(text: &str, char_w: i32) -> i32 {
-    ((SCREEN_W - text.len() as i32 * char_w) / 2).max(0)
-}
-
 fn ascii_line(raw: &[u8; 16]) -> &str {
     let end = raw
         .iter()
@@ -97,42 +93,63 @@ fn text_lines(settings: &Settings) -> (&str, &str) {
     }
 }
 
-fn draw_header<D>(lcd: &mut D)
+/// N8-Funkdisplay: Kopfzeile, „Display“ mit Modell, Akku und Version, Fußzeile.
+/// Der Aufbau folgt dem Funkdisplay des N8 Clients (Feldname klein links, Wert groß rechts).
+const PANEL_BG: Rgb565 = Rgb565::new(1, 4, 8);
+const LABEL: Rgb565 = Rgb565::new(11, 26, 17);
+const PANEL_X: i32 = 4;
+const PANEL_Y: i32 = 20;
+const PANEL_W: i32 = SCREEN_W - 8;
+const PANEL_H: i32 = 86;
+const ROW_H: i32 = 28;
+const VALUE_R: i32 = PANEL_X + PANEL_W - 6;
+
+#[cfg(feature = "nrf")]
+const BOARD: &str = "NRF";
+#[cfg(not(feature = "nrf"))]
+const BOARD: &str = "YP07";
+
+fn draw_header<D>(lcd: &mut D, line1: &str)
 where
     D: DrawTarget<Color = Rgb565>,
 {
-    const MODEL: &str = "K5PLUS";
-    const FIRMWARE: &str = "N8";
-    fill(lcd, 0, 0, SCREEN_W, 26, HEADER_BG);
-    fill(lcd, 0, 26, SCREEN_W, 2, ACCENT);
-    text_big(lcd, MODEL, 7, 19, FG);
-    text_big(
-        lcd,
-        FIRMWARE,
-        SCREEN_W - 7 - FIRMWARE.len() as i32 * BIG_W,
-        19,
-        ACCENT,
-    );
+    fill(lcd, 0, 0, SCREEN_W, 16, HEADER_BG);
+    fill(lcd, 0, 16, SCREEN_W, 1, ACCENT);
+    text_small(lcd, "N8", 6, 11, AMBER);
+    text_small(lcd, line1, 6 + 3 * SMALL_W, 11, FG);
+    // „Betriebsbereit“-Lampe rechts oben
+    fill(lcd, SCREEN_W - 12, 5, 6, 6, GAUGE_OK);
 }
 
-fn draw_lines<D>(lcd: &mut D, settings: &Settings)
+fn draw_panel<D>(lcd: &mut D)
 where
     D: DrawTarget<Color = Rgb565>,
 {
-    let (l1, l2) = text_lines(settings);
-    text_big(lcd, l1, centered(l1, BIG_W), 52, FG);
-
-    let x2 = centered(l2, SMALL_W);
-    text_small(lcd, l2, x2, 72, AMBER);
-    let rule_y = 68;
-    fill(lcd, 8, rule_y, x2 - 14, 1, HAIR);
-    let right = x2 + l2.len() as i32 * SMALL_W + 6;
-    fill(lcd, right, rule_y, SCREEN_W - 8 - right, 1, HAIR);
+    fill(lcd, PANEL_X, PANEL_Y, PANEL_W, PANEL_H, ACCENT);
+    fill(lcd, PANEL_X + 1, PANEL_Y + 1, PANEL_W - 2, PANEL_H - 2, PANEL_BG);
+    // abgerundete Ecken
+    for (x, y) in [
+        (PANEL_X, PANEL_Y),
+        (PANEL_X + PANEL_W - 1, PANEL_Y),
+        (PANEL_X, PANEL_Y + PANEL_H - 1),
+        (PANEL_X + PANEL_W - 1, PANEL_Y + PANEL_H - 1),
+    ] {
+        fill(lcd, x, y, 1, 1, BG);
+    }
+    for i in 1..3 {
+        fill(lcd, PANEL_X + 6, PANEL_Y + i * ROW_H + 1, PANEL_W - 12, 1, HAIR);
+    }
 }
 
-const GAUGE_Y: i32 = 97;
-const GAUGE_W: i32 = 63;
-const GAUGE_SEGMENTS: i32 = 4;
+/// Eine Zeile im Display: Feldname klein links, Wert groß rechtsbündig.
+fn draw_row<D>(lcd: &mut D, row: i32, label: &str, value: &str, color: Rgb565)
+where
+    D: DrawTarget<Color = Rgb565>,
+{
+    let base = PANEL_Y + row * ROW_H + 20;
+    text_small(lcd, label, PANEL_X + 6, base - 2, LABEL);
+    text_big(lcd, value, VALUE_R - value.len() as i32 * BIG_W, base, color);
+}
 
 fn draw_battery<D>(lcd: &mut D, voltage_cv: u16, bars: u8)
 where
@@ -140,59 +157,40 @@ where
 {
     let mut line: TextBuf<8> = TextBuf::new();
     write!(line, "{}.{:02}V", voltage_cv / 100, voltage_cv % 100).ok();
-    let line = line.as_str();
-    text_big(lcd, line, centered(line, BIG_W), GAUGE_Y, FG);
-
-    let bars = bars.min(GAUGE_SEGMENTS as u8) as i32;
+    let bars = bars.min(4) as i32;
     let color = match bars {
         0 | 1 => GAUGE_LOW,
         2 => GAUGE_WARN,
         _ => GAUGE_OK,
     };
-    let x0 = (SCREEN_W - GAUGE_W) / 2;
-    let seg_w = (GAUGE_W + 1) / GAUGE_SEGMENTS - 1;
-    for i in 0..GAUGE_SEGMENTS {
-        fill(
-            lcd,
-            x0 + i * (seg_w + 1),
-            GAUGE_Y + 7,
-            seg_w,
-            2,
-            if i < bars { color } else { HAIR },
-        );
+    draw_row(lcd, 1, "AKKU", line.as_str(), color);
+
+    // kleines Akku-Symbol zwischen Feldname und Wert
+    let x = PANEL_X + 6 + 5 * SMALL_W;
+    let y = PANEL_Y + ROW_H + 10;
+    fill(lcd, x, y, 22, 10, LABEL);
+    fill(lcd, x + 1, y + 1, 20, 8, PANEL_BG);
+    fill(lcd, x + 22, y + 3, 2, 4, LABEL);
+    for i in 0..bars {
+        fill(lcd, x + 2 + i * 5, y + 2, 4, 6, color);
     }
 }
 
-const FOOTER_RULE_Y: i32 = 110;
-const FOOTER_BASELINE: i32 = 120;
-
-fn draw_footer<D>(lcd: &mut D, chip_id: u16)
+fn draw_footer<D>(lcd: &mut D, line2: &str, chip_id: u16)
 where
     D: DrawTarget<Color = Rgb565>,
 {
-    fill(lcd, 6, FOOTER_RULE_Y, SCREEN_W - 12, 1, HAIR);
-
     let mut chip: TextBuf<12> = TextBuf::new();
-    // match chip_id {
-    //     0x4819 => write!(chip, "FD6818"),
-    //     0x4829 => write!(chip, "FD6818B"),
-    //     other => write!(chip, "RFIC {other:04X}"),
-    // }
-    //     .ok();
-    write!(chip, "0x{chip_id:04X}").ok();
-    text_small(lcd, chip.as_str(), 7, FOOTER_BASELINE, DIM);
-
-    let ver = crate::app::FIRMWARE_VERSION;
-    let max = 12usize;
-    let ver = &ver[ver.len().saturating_sub(max)..];
-    text_small(
-        lcd,
-        ver,
-        SCREEN_W - 7 - ver.len() as i32 * SMALL_W,
-        FOOTER_BASELINE,
-        DIM,
-    );
+    write!(chip, "{BOARD} {chip_id:04X}").ok();
+    let chip = chip.as_str();
+    // eigener Text darf die Platinen-Angabe nicht überdecken
+    let max = ((SCREEN_W - 18) / SMALL_W) as usize - chip.len();
+    let line2 = line2.get(..max.min(line2.len())).unwrap_or(line2);
+    text_small(lcd, line2, 6, FOOTER_BASELINE, AMBER);
+    text_small(lcd, chip, SCREEN_W - 6 - chip.len() as i32 * SMALL_W, FOOTER_BASELINE, DIM);
 }
+
+const FOOTER_BASELINE: i32 = 121;
 
 #[inline(never)]
 pub fn draw_message<D>(
@@ -204,11 +202,16 @@ pub fn draw_message<D>(
 ) where
     D: DrawTarget<Color = Rgb565>,
 {
+    let (l1, l2) = text_lines(settings);
     clear(lcd);
-    draw_header(lcd);
-    draw_lines(lcd, settings);
+    draw_header(lcd, l1);
+    draw_panel(lcd);
+    draw_row(lcd, 0, "MODELL", "K5PLUS", FG);
     draw_battery(lcd, voltage_cv, bars);
-    draw_footer(lcd, chip_id);
+    let ver = crate::app::FIRMWARE_VERSION;
+    let ver = &ver[ver.len().saturating_sub(9)..];
+    draw_row(lcd, 2, "VERSION", ver, ACCENT);
+    draw_footer(lcd, l2, chip_id);
 }
 
 pub const LOGO_CHUNK_ROWS: u16 = 4;

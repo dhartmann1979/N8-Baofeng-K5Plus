@@ -8,6 +8,9 @@
 - N8-Design: Farben und Iconset in `src/ui/n8icons.rs`, Logosatz in `assets/brand` (`tools/make_logos.py`).
 - N8-Flasher in `tools/flasher/` (Bilder: `make_art.py`, Test: `test_flasher.py`); die Release-Dateinamen
   `N8-K5Plus-vX.BF`, `N8-K5Plus-NRF-vX.BF`, `N8-K5Plus-vX.zip` nicht ändern – der Flasher sucht danach.
+- **Jedes Release komplett:** Anleitung, Handbuch (auch PDF) und Bildschirmfotos im Repo nachziehen und im
+  N8-Portal eine Release-News (`release_announce`, System `n8schicht`, Produkt „N8 K5Plus“, Banner = Galerie 111)
+  mit Changelog, Bildern und Downloads (Flasher, Zip, PDFs als Link) veröffentlichen.
 - Firmware darf 61 440 Byte nicht überschreiten (`tools/build.sh` meldet die Größe, CI prüft sie).
 - Platinen: YP07 (`N8-K5Plus.BF`) und experimentell NRF/5RH10W-V05 (`--features nrf`, `N8-K5Plus-NRF.BF`); keine weiteren.
   Senden ab Werk nur `FLOCK = CE HAM`. Flashen ist endgültig – in der Doku immer darauf hinweisen.
