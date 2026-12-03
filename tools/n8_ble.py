@@ -331,10 +331,22 @@ class BleSerial:
             del self._buf[:n]
             return out
 
-    def write(self, data: bytes) -> int:
+    def set_fast(self, fast: bool) -> None:
+        """fast=True: ohne Bestätigung schreiben – mehrere Pakete je Verbindungsintervall, kürzere Pausen."""
+        props = set()
+        for s in self._client.services:
+            for c in s.characteristics:
+                if c.uuid.lower() == self._wr:
+                    props = set(c.properties)
+        self._with_response = ("write" in props) and not (fast and "write-without-response" in props)
+
+    async def _write_all(self, data: bytes) -> None:
+        # alle Stücke in einem Zug aus dem Bluetooth-Ablauf heraus, ohne Umweg über den Aufrufer-Faden
         for i in range(0, len(data), self._chunk):
-            self._lp.run(self._client.write_gatt_char(self._wr, data[i:i + self._chunk],
-                                                      response=self._with_response), 10)
+            await self._client.write_gatt_char(self._wr, data[i:i + self._chunk], response=self._with_response)
+
+    def write(self, data: bytes) -> int:
+        self._lp.run(self._write_all(bytes(data)), 30)
         self.tx_total += len(data)
         return len(data)
 

@@ -39,7 +39,7 @@ kann NRF-Geräte auch zur Werks-Firmware zurückbringen ([Handbuch 4.8](../../ha
 Statt Kabel geht experimentell auch der Bluetooth-Adapter **TIDRADIO TD-BL-1** (Bluetooth-Symbol im Flasher,
 [Handbuch 4.9](../../handbuch/de/Handbuch.md#49-ohne-kabel-tidradio-td-bl-1-bluetooth-experimentell)): vorher
 Odmaster trennen, dann *Verbindung prüfen* – der Flasher stellt die Baudrate des Adapters selbst auf 115200.
-Zum **Flashen nur das USB-Kabel** – per Bluetooth geht es grundsätzlich nicht (der Bootloader zerschneidet die Datenpakete bei Funkpausen). Flashen ist endgültig.
+Zum **Flashen** am besten das USB-Kabel. Per Bluetooth erst den **Flashtest** machen (Flash-Modus, schreibt nichts) – nur wenn er besteht, gibt der Flasher Flashen frei. Flashen ist endgültig.
 **Kanäle sichern:** im Flasher unter *4 · Kanalliste* → **Sichern** – vor dem Flashen mit *Werks-Firmware*, danach
 mit *N8-K5Plus* wieder **Zurückspielen** ([Handbuch 4.10](../../handbuch/de/Handbuch.md#410-kanalliste-sichern-und-zurückspielen)).
 Die Datei ist eine CHIRP-Datei (`.img`).

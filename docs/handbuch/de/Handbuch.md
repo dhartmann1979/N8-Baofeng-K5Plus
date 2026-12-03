@@ -2,14 +2,14 @@
 title: "N8-K5Plus"
 subtitle: "Handbuch – offene Firmware im N8-Design für das Baofeng K5Plus"
 lang: de
-version: "0.6.6"
+version: "0.7.0"
 ---
 
 <p align="center"><img src="../../../assets/brand/n8-k5plus-banner.png" width="520" alt="N8 K5Plus"></p>
 
 # N8-K5Plus – Handbuch
 
-Version 0.6.6 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
+Version 0.7.0 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
 
 Dieses Handbuch beschreibt alles vom Prüfen des Geräts bis zum ersten Durchgang. Wer nur schnell
 loslegen will, findet die Kurzfassung in der [Anleitung](../../anleitung/de/README.md). Als PDF liegt
@@ -155,7 +155,7 @@ BK4819-Variante.
 | **Falsche Variante** | Die falsche Datei (YP07 ↔ NRF) oder eine BK-/L-Platine: Die Firmware startet ggf., aber Senden/Empfang funktionieren nicht. Die NRF-Fassung sendet nicht, wenn sie den YP07-Chip (`0x4829`) erkennt. |
 | **Abbruch während des Flashens** | Kabel oder Strom weg mitten im Schreiben → Gerät startet nicht. Der Bootloader selbst wird nicht überschrieben; ein neuer Versuch im Flash-Modus ist meist möglich, aber nicht garantiert. |
 | **CHIRP** | CHIRP spricht mit N8-K5Plus **nicht** direkt. Die Kanalliste sichert und spielt der N8-Flasher zurück (Kapitel 4.10) – als CHIRP-Datei, die CHIRP öffnen und bearbeiten kann. |
-| **Ungeprüfte N8-Fassung** | Die Grundlage ist an YP07-Geräten erprobt; die N8-Fassung 0.6.6 noch **nicht an echter Hardware**. Rückmeldungen bitte als [Issue](https://github.com/dhartmann1979/N8-Baofeng-K5Plus/issues). |
+| **Ungeprüfte N8-Fassung** | Die Grundlage ist an YP07-Geräten erprobt; die N8-Fassung 0.7.0 noch **nicht an echter Hardware**. Rückmeldungen bitte als [Issue](https://github.com/dhartmann1979/N8-Baofeng-K5Plus/issues). |
 | **Gewährleistung** | Mit fremder Firmware erlischt in der Regel die Gewährleistung des Händlers. |
 
 ---
@@ -339,11 +339,35 @@ Datenkanal, über den das Funkgerät antwortet.
 Ohne Fenster geht es auch: `python tools/n8_ble.py scan`, `python tools/n8_ble.py info <Adresse>`,
 `python tools/n8_ble.py at <Adresse> AT+BAUD?` und `python tools/flash.py N8-K5Plus.BF ble:<Adresse>`.
 
-> **⚠️ Flashen geht nur mit dem USB-Kabel.** Der KDH-Bootloader beendet ein Datenpaket, sobald etwa **10 ms kein
-> Byte** ankommt. Ein Datenpaket ist 1032 Byte lang; über Bluetooth kommt es in 20-Byte-Stücken mit Funkpausen von
-> 15–50 ms an, wird zerschnitten und mit `0x03/0xE1` abgelehnt (am TD-BL-1 gemessen). Dabei wird nichts
-> geschrieben und der Bootloader nie angefasst; das Gerät startet danach normal. Darum ist *Flashen* bei einem
-> Bluetooth-Anschluss gesperrt. **Flashen ist endgültig.**
+#### Flashen per Bluetooth: erst der Flashtest
+
+Der KDH-Bootloader beendet ein Datenpaket, sobald etwa **10 ms kein Byte** ankommt. Ein Datenpaket ist 1032 Byte
+lang und kommt über Bluetooth in Stücken zu 20 Byte an. Liegen dazwischen Funkpausen über 10 ms, wird es
+zerschnitten und mit `0x03/0xE1` abgelehnt (am TD-BL-1 so gemessen). Ob es klappt, hängt von PC, Bluetooth-Chip und
+Verbindungsintervall ab. Darum gibt es den **Flashtest**:
+
+1. Bluetooth-Anschluss wählen, Funkgerät **im Flash-Modus** einschalten (beide Seitentasten, Display dunkel).
+2. **Flashtest** drücken. Der Flasher meldet sich am Bootloader an und schickt 8 Pakete in voller Größe mit einem
+   Befehl, den der Bootloader nicht kennt: heil angekommen → `0xE5`, zerschnitten → `0xE1`.
+   **Es wird nichts geschrieben.**
+3. Alle 8 heil → *Flashen* per Bluetooth ist freigegeben. Sonst bleibt es gesperrt: Gerät aus- und einschalten,
+   zum Flashen das **USB-Kabel** nehmen.
+
+Beim Flashen wiederholt der Flasher den Test vor dem ersten Schreiben und bricht sonst ab.
+
+**Linux: kürzeres Verbindungsintervall.** BlueZ nutzt oft 30–50 ms. Kürzer geht in `/etc/bluetooth/main.conf`:
+
+```
+[LE]
+MinConnectionInterval=6
+MaxConnectionInterval=9
+```
+
+(Einheiten zu 1,25 ms, also 7,5–11,25 ms), dann `sudo systemctl restart bluetooth` und den Flashtest wiederholen.
+
+> **⚠️ Experimentell.** Auch nach bestandenem Test kann eine Verbindung mitten im Flashen abreißen. Der
+> Bootloader wird nie angefasst; das Gerät lässt sich dann im Flash-Modus mit dem **USB-Kabel** neu flashen, startet
+> bis dahin aber nicht normal. Kabel also bereithalten. **Flashen ist endgültig.**
 
 ### 4.10 Kanalliste sichern und zurückspielen
 
@@ -617,7 +641,7 @@ und die BAND/SCAN-Taste bei kurzem (`SH`) bzw. langem (`LG`) Drücken tun:
 | TD-BL-1: Sichern/Zurückspielen bekommt nur `e8` oder Unsinn | Baudrate des Adapters falsch (ab Werk 9600). Ab Flasher 0.6.3 stellt *Verbindung prüfen* sie selbst auf 115200. Vorher Odmaster trennen. |
 | TD-BL-1 wird nicht gefunden | Odmaster im Browser trennen bzw. schließen, Adapter aus- und einschalten, erneut suchen. |
 | Flashen: „denied: cmd=0x03 … Antwort 0x03/0xE…“ | Der Bootloader hat ein Paket abgelehnt; es wurde nichts übernommen. Ab 0.6.5 wiederholt der Flasher das Paket selbst. Kommt die Meldung trotzdem, Protokoll als Issue schicken (die Antwort `0x03/0x..` nennt den Grund). Gerät normal einschalten – es läuft mit der bisherigen Firmware. |
-| Flashen per Bluetooth: „geht nicht“ / `0x03/0xE1` | Der Bootloader zerschneidet Datenpakete bei Funkpausen. Gerät normal einschalten (unverändert), zum Flashen das USB-Kabel nehmen. |
+| Flashen per Bluetooth: „Funktest nicht bestanden“ / `0x03/0xE1` | Funkpausen über 10 ms zerschneiden die Datenpakete; es wurde nichts geschrieben. Gerät aus- und einschalten. Unter Linux kürzeres Verbindungsintervall (4.9) und Flashtest wiederholen, sonst das USB-Kabel nehmen. |
 | Flashen per Bluetooth: „Bootloader antwortet nicht über Bluetooth“ | Es wurde nichts geschrieben, das Gerät ist unverändert. Flash-Modus prüfen (Display dunkel). Mit *Verbindung prüfen* im Normalbetrieb testen, ob der Adapter durchreicht. Zum Flashen das Kabel nehmen. |
 | **TX PROHIBITED** | Frequenz außerhalb von `FLOCK` oder `TXINH = ON`. |
 | Menü zeigt `EMPTY` | Apps fehlen → `install_all.py` ausführen. |

@@ -1,5 +1,22 @@
 # Änderungen
 
+## 0.7.0 – 2026-12-03
+
+Neu: **Bluetooth-Flashtest** – prüft gefahrlos, ob Flashen über den TD-BL-1 gehen kann, und gibt es nur dann frei.
+
+- **Warum ein Test:** Der KDH-Bootloader beendet ein Datenpaket, sobald etwa 10 ms kein Byte ankommt (siehe 0.6.6).
+  Ob eine Bluetooth-Verbindung die 1032 Byte ohne solche Pause durchbringt, hängt von PC, Bluetooth-Chip und
+  Verbindungsintervall ab.
+- **Knopf „Flashtest“** (bei Bluetooth-Anschluss, Gerät im Flash-Modus): meldet sich am Bootloader an und schickt
+  8 Pakete in voller Größe mit einem Befehl, den der Bootloader nicht kennt. Heil angekommen → Antwort `0xE5`,
+  zerschnitten → `0xE1`. **Geschrieben wird dabei nie etwas.**
+- Erst wenn alle 8 Testpakete heil ankommen, gibt der Flasher *Flashen* per Bluetooth frei. `flash.py` macht
+  denselben Test vor dem ersten Schreiben selbst und bricht sonst ab – das Gerät bleibt unverändert.
+- **Schneller schreiben:** beim Flashen per Bluetooth ohne Bestätigung und alle Stücke eines Pakets in einem Zug –
+  mehrere 20-Byte-Pakete je Verbindungsintervall, kürzere Pausen.
+- Linux-Tipp im Handbuch: kürzeres Bluetooth-Verbindungsintervall in `/etc/bluetooth/main.conf`.
+- Trotzdem experimentell: **USB-Kabel als Rückweg bereithalten.** Flashen ist endgültig.
+
 ## 0.6.6 – 2026-12-03
 
 **Flashen per Bluetooth: Ursache geklärt – es geht grundsätzlich nicht, nur per Kabel.**

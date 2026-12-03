@@ -395,6 +395,9 @@ def run_gui(screenshot: str | None = None) -> None:
     btn_bletest = ttk.Button(brow, text=" Verbindung prüfen", image=ico("anschluss"), compound="left",
                              command=lambda: test_link())
     btn_bletest.pack(side="left", padx=(6, 0))
+    btn_btflash = ttk.Button(brow, text=" Flashtest", image=ico("bluetooth"), compound="left",
+                             command=lambda: test_bt_flash())
+    btn_btflash.pack(side="left", padx=(6, 0))
 
     # 2 · Was aufspielen ----------------------------------------------------------------------
     c2, b2 = card(cols, "release", "2 · Was aufspielen?", "Neueste Version aus GitHub")
@@ -539,10 +542,14 @@ def run_gui(screenshot: str | None = None) -> None:
             hint = "NRF-Fassung ist experimentell. Erster Test nur mit LOW in eine Dummy-Load (Handbuch 4.6)."
         else:
             hint = "Rückweg zur Werks-Firmware ist noch nicht an einem Gerät erprobt (Handbuch 4.7)."
-        ble_block = n8_ble.is_ble(port_var.get()) and os.environ.get("N8_BLE_FLASH") != "1"
+        is_bt = n8_ble.is_ble(port_var.get())
+        ble_block = is_bt and state.get("bt_ok") != port_var.get() and os.environ.get("N8_BLE_FLASH") != "1"
         if ble_block:
-            hint = ("Flashen nur mit USB-Kabel – der Bootloader zerschneidet Datenpakete bei Funkpausen. "
-                    "Bluetooth geht für Kanalliste, Apps und Verbindung prüfen.")
+            hint = ("Bluetooth: erst „Flashtest“ (Gerät im Flash-Modus, schreibt nichts). Der Bootloader verträgt "
+                    "keine Funkpausen über 10 ms – nur wenn alle Testpakete heil ankommen, wird Flashen freigegeben.")
+        elif is_bt:
+            hint = ("Bluetooth-Flashtest bestanden. Trotzdem experimentell: USB-Kabel als Rückweg bereithalten. " + hint)
+        btn_btflash.state(["!disabled"] if is_bt and not state["busy"] else ["disabled"])
         btn_bletest.state(["!disabled"] if port_var.get() and not state["busy"] else ["disabled"])
         hint_var.set(hint)
         ready = bool(port_var.get() and v and all(c.get() for c in checks)) and not state["busy"]
@@ -621,6 +628,33 @@ def run_gui(screenshot: str | None = None) -> None:
                            "und das Protokoll schicken.", "achtung")
             else:
                 set_status("Keine gültige Antwort – Einzelheiten im Protokoll.", "achtung")
+
+        worker(work)
+
+    def test_bt_flash() -> None:
+        port, full = port_name(), port_var.get()
+        if not messagebox.askokcancel(
+                "Bluetooth-Flashtest",
+                "1. Funkgerät ausschalten, Adapter eingesteckt lassen.\n"
+                "2. Beide Seitentasten halten und einschalten – das Display bleibt dunkel (Flash-Modus).\n\n"
+                "Der Flasher schickt dann 8 Testpakete in voller Größe mit einem Befehl, den der Bootloader nicht "
+                "kennt. Er prüft sie und verwirft sie – es wird NICHTS geschrieben. Danach Gerät aus- und "
+                "wieder einschalten.", parent=root):
+            return
+
+        def work():
+            set_status("Bluetooth-Flashtest läuft – es wird nichts geschrieben …", "bluetooth")
+            log(f"Bluetooth-Flashtest über {port}:")
+            good, total = bootloader.bt_flash_test(port, log)
+            if good == total:
+                state["bt_ok"] = full
+                set_status(f"Flashtest bestanden ({good}/{total}). Flashen per Bluetooth ist freigegeben – "
+                           "USB-Kabel trotzdem als Rückweg bereithalten.", "ok")
+            else:
+                state["bt_ok"] = None
+                set_status(f"Flashtest nicht bestanden ({good}/{total} heil). Zum Flashen das USB-Kabel nehmen. "
+                           "Gerät aus- und wieder einschalten.", "achtung")
+            events.put(("call", update))
 
         worker(work)
 

@@ -22,7 +22,9 @@ Handbuch, Anleitung, Bildschirmfotos und Releases wie bei allen N8schicht-System
 | 4f3 | TD-BL-1: Datenkanal automatisch finden und merken | ✅ 0.6.2 |
 | 4f4 | TD-BL-1: Baudrate per AT-Befehl auf 115200, doppelte Meldungen filtern | ✅ 0.6.3 – Sichern am Gerät bestätigt |
 | 4f5 | Flashen: Bootloader-Ablehnung 0x03 (auch mit Kabel) – Fehler im Argument-Feld, Wiederholen | ✅ 0.6.5 – am NRF-Gerät per Kabel zu bestätigen |
-| 4f6 | Bluetooth-Flashen: Bootloader beendet Rahmen nach ~10 ms Pause → per BLE unmöglich, dauerhaft gesperrt | ✅ 0.6.6 geklärt |
+| 4f6 | Bluetooth-Flashen: Bootloader beendet Rahmen nach ~10 ms Pause | ✅ 0.6.6 geklärt |
+| 4f7 | Bluetooth-Flashtest (Testpakete mit unbekanntem Befehl, nichts geschrieben), schnelles Schreiben, Freigabe nur nach Test | ✅ 0.7.0 – am Gerät zu testen |
+| 4f8 | Idee: N8-eigener Updater (Firmware per CPS in den SPI-Flash laden, dann aus dem RAM umkopieren) – Bluetooth ohne Zeitgrenze | 💡 geplant, falls der Flashtest nicht reicht |
 | 4g | Kanaleditor im Flasher: Vorlagen für Frequenzen/Bänder, Relaislisten laden, N8-Design | geplant |
 | 4b | NRF an echter Hardware prüfen (Testplan Handbuch 4.6), Rückweg zur Werks-Firmware bestätigen | ⏳ offen |
 | 5 | Bereitschaftsanzeige im N8-Funkgerät-Look (Designs wie im N8-Client, soweit 2,9 KB Flash-Rest reichen) | ⏳ |

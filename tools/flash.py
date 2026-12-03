@@ -217,6 +217,53 @@ def _send_region(port: serial.Serial, label: str, payload: bytes, log=print, pro
         print()
 
 
+CMD_PROBE = 0x7F  # gibt es im Bootloader nicht → heil angekommen = Antwort 0xE5, zerschnitten = 0xE1
+BT_TEST_FRAMES = 8
+
+
+def bt_link_test(port, log=print, frames: int = BT_TEST_FRAMES) -> tuple[int, int]:
+    """Schickt `frames` Rahmen in voller Datenpaket-Größe (1032 Byte) mit einem unbekannten Befehl.
+
+    Der KDH-Bootloader prüft erst die Prüfsumme (falsch → 0xE1), dann den Befehl (unbekannt → 0xE5, ohne
+    Zustandsänderung). So zeigt sich gefahrlos, ob ganze Pakete ohne Lücke > 10 ms ankommen."""
+    good = 0
+    for n in range(frames):
+        port.reset_input_buffer()
+        payload = bytes((n * 37 + i) & 0xFF for i in range(CHUNK_SIZE))
+        t0 = time.monotonic()
+        port.write(_pack(CMD_PROBE, n & 0xFF, payload))
+        sent = time.monotonic() - t0
+        outcome = _read_frame(port, FRAME_TIMEOUT_S)
+        if outcome[0] == "frame" and outcome[1] == CMD_PROBE and outcome[2] == 0xE5:
+            good += 1
+            verdict = "heil angekommen"
+        elif outcome[0] == "frame":
+            verdict = f"zerschnitten (Antwort 0x{outcome[1]:02X}/0x{outcome[2]:02X})"
+        else:
+            verdict = "keine gültige Antwort"
+        log(f"  Testpaket {n + 1}/{frames}: {verdict}, gesendet in {sent * 1000:.0f} ms")
+        time.sleep(0.3)  # Antworten auf Bruchstücke abwarten und verwerfen
+    port.reset_input_buffer()
+    return good, frames
+
+
+def bt_flash_test(port_name: str, log=print, baud: int = 115200) -> tuple[int, int]:
+    """Bluetooth-Flashtest im Flash-Modus: Anmeldung, dann Testpakete. Schreibt nie etwas."""
+    import n8_ble
+
+    port = n8_ble.BleSerial(port_name, baudrate=baud, timeout=READ_SLICE_TIMEOUT_S)
+    try:
+        log(port.describe())
+        _send_command(port, CMD_HANDSHAKE, 0, b"BOOTLOADER", MAX_RETRIES, False)
+        log("Bootloader meldet sich. Testpakete ohne Bestätigung (schnell):")
+        port.set_fast(True)
+        result = bt_link_test(port, log)
+        log(f"Ergebnis: {result[0]} von {result[1]} heil. {port.stats()}")
+        return result
+    finally:
+        port.close()
+
+
 def flash(bf_path: str, port_name: str, baud: int = 115200, log=print, progress=None) -> None:
     """N8: log/progress erlauben den Einsatz im N8-Flasher (Fenster statt Konsole)."""
     region1, region2 = _parse_bf(bf_path)
@@ -239,19 +286,7 @@ def flash(bf_path: str, port_name: str, baud: int = 115200, log=print, progress=
         )
 
     if port_name.lower().startswith("ble:"):  # N8: Bluetooth-Adapter (tools/n8_ble.py)
-        import os
-
-        import n8_ble
-
-        if os.environ.get("N8_BLE_FLASH") != "1":
-            # KDH-Bootloader (zerlegt, 0x08000DA4): Rahmenende = >10 SysTick-Takte (≈10 ms) ohne Byte. Über BLE
-            # kommen 1032-Byte-Rahmen in 20-Byte-Stücken mit 15–50 ms Pausen → zerschnitten, CRC falsch → 0x03/0xE1.
-            # Am Gerät bestätigt (TD-BL-1, 0.6.5). Kleine Rahmen (Anmeldung, Paketzahl) passen in ein Stück.
-            raise RuntimeError(
-                "Flashen per Bluetooth geht nicht: Der Bootloader beendet ein Datenpaket, sobald ~10 ms kein Byte "
-                "kommt – über Bluetooth kommen die 1032 Byte in 20-Byte-Stücken mit Funkpausen an und werden "
-                "zerschnitten (Antwort 0xE1). Es wurde nichts geschrieben. Bitte zum Flashen das USB-Kabel nehmen. "
-                "Kanalliste, Apps und Verbindung prüfen gehen weiter per Bluetooth.")
+        import n8_ble  # KDH-Bootloader: Rahmenende nach ~10 ms ohne Byte → vor dem Schreiben Funktest
 
         port = n8_ble.BleSerial(port_name, baudrate=baud, timeout=READ_SLICE_TIMEOUT_S)
     else:
@@ -290,6 +325,17 @@ def flash(bf_path: str, port_name: str, baud: int = 115200, log=print, progress=
                 f"[{e}]"
             ) from e
 
+        if ble:
+            # Vor dem ersten Schreiben: ganze 1-KB-Rahmen mit einem ungültigen Befehl schicken. Kommen sie heil an,
+            # antwortet der Bootloader 0xE5 (Befehl unbekannt) – geschrieben wird dabei nie etwas.
+            port.set_fast(True)
+            good, total = bt_link_test(port, log)
+            if good < total:
+                raise RuntimeError(
+                    f"Bluetooth-Funktest nicht bestanden: {good} von {total} Testpaketen kamen heil an. Es wurde "
+                    "nichts geschrieben, das Gerät ist unverändert. Der Bootloader beendet ein Paket nach ~10 ms "
+                    "ohne Byte; über diese Bluetooth-Verbindung entstehen längere Pausen. Zum Flashen das "
+                    "USB-Kabel nehmen (oder Handbuch 4.9: kürzeres Verbindungsintervall).")
         log(
             f"region1 (application, 0x08001000+): declared packages: {region1_packages}"
         )

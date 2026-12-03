@@ -58,6 +58,9 @@ class FakeBootloader(threading.Thread):
             body = bytes([cmd, args, hi, lo]) + data
             assert bootloader._crc16_xmodem(body) == (crc[0] << 8 | crc[1]), "CRC"
             self.commands.append(cmd)
+            if cmd == bootloader.CMD_PROBE:  # Funktest: heil → 0xE5; bei Funkpausen zerschnitten → 0xE1
+                os.write(self.fd, bootloader._pack(cmd, 0xE1 if LINK["pausen"] else 0xE5, b""))
+                continue
             if cmd == bootloader.CMD_UPDATE_DATA_PACKAGES:
                 self.current, self.declared[1] = 1, data[0]
             elif cmd == bootloader.CMD_UPDATE_DATA_PACKAGES2:
@@ -115,6 +118,7 @@ def flash_via_fake(bf_path: Path) -> None:
 
 
 FAKE = {"factory": lambda fd: FakeBootloader(fd)}
+LINK = {"pausen": False, "mit_bestaetigung": 0}  # Bluetooth-Nachbau: Funkpausen > 10 ms?
 
 
 def Client_u(x: str) -> str:
@@ -204,6 +208,8 @@ def install_fake_bleak() -> None:
             assert len(data) <= 20, "zu großes BLE-Paket"
             assert not uuid.startswith("00010203"), "OTA-Dienst darf nie beschrieben werden"
             if uuid == self.u.format("ff02"):
+                if response and len(data) == 20:
+                    LINK["mit_bestaetigung"] += 1
                 if self.BAUD["jetzt"] == 115200:
                     os.write(self.slave, bytes(data))
                 else:
@@ -275,15 +281,28 @@ def flash_via_fake_ble(bf_path: Path) -> None:
     assert mem == bytes(werk_mem)
     install_fake_bleak.Client.DUP = True
     FAKE["factory"] = lambda fd: FakeBootloader(fd)
-    # 4) Flashen per Bluetooth ist gesperrt (am Gerät lehnt der Bootloader die 1-KB-Pakete ab)
-    os.environ.pop("N8_BLE_FLASH", None)
+    # 4) Funktest: bei Funkpausen (am Gerät mit Bestätigung) zerschnitten → nichts schreiben
+    LINK["pausen"] = True
+    holder = {}
+    def last(fd):
+        holder["fake"] = FakeBootloader(fd)
+        return holder["fake"]
+
+    FAKE["factory"] = last
+    lines = []
+    assert bootloader.bt_flash_test(port, lines.append) == (0, bootloader.BT_TEST_FRAMES), lines
     try:
         bootloader.flash(str(bf_path), port, log=lambda m: None, progress=lambda d, t: None)
-        raise AssertionError("hätte gesperrt sein müssen")
+        raise AssertionError("hätte abbrechen müssen")
     except RuntimeError as e:
-        assert "geht nicht" in str(e) and "Kabel" in str(e), e
-    print("ok  Flashen per Bluetooth ohne N8_BLE_FLASH=1 gesperrt, nichts gesendet")
-    os.environ["N8_BLE_FLASH"] = "1"
+        assert "nicht bestanden" in str(e) and "nichts geschrieben" in str(e), e
+    assert bootloader.CMD_UPDATE_DATA_PACKAGES not in holder["fake"].commands, "es wurde etwas angekündigt"
+    LINK["pausen"] = False
+    print("ok  Bluetooth-Flashtest: bei Funkpausen 0/8 heil, Flashen bricht vor dem ersten Schreiben ab")
+    lines = []
+    assert bootloader.bt_flash_test(port, lines.append) == (8, 8), lines
+    FAKE["factory"] = lambda fd: FakeBootloader(fd)
+    LINK["mit_bestaetigung"] = 0
     holder = {}
     orig = n8_ble.BleSerial.__init__
 
@@ -301,6 +320,7 @@ def flash_via_fake_ble(bf_path: Path) -> None:
     raw = bf_path.read_bytes()
     _, l1, _ = struct.unpack(">BII", raw[:9])
     assert bytes(fake.regions[1][:l1]) == raw[16:16 + l1], "Bereich 1 weicht ab (BLE)"
+    assert LINK["mit_bestaetigung"] == 0, "beim Flashen per Bluetooth muss ohne Bestätigung geschrieben werden"
     print(f"ok  {bf_path.name} über Bluetooth-Nachbau: {l1} Byte, Pakete ≤ 20 Byte")
 
     # Keine Antwort über Bluetooth: klare Meldung, nichts geschrieben
