@@ -474,11 +474,10 @@ extern "C" fn api_delay_ms(ms: u32) {
     crate::hal::delay::ms(syst_ref(), ms);
 }
 
-/// N8schicht-CI für alle Apps: Schwarz wird Nachthimmel, Grau wird CI-Nebentext.
+/// N8schicht-CI für alle Apps: Grau wird CI-Nebentext, Titelblau wird Nachtblau.
 #[inline(never)]
 fn ci_color(raw: u16) -> Rgb565 {
     match raw {
-        0x0000 => crate::ui::n8icons::N8_BG,
         0x8410 => crate::ui::n8icons::N8_MUTED,
         0x0881 => crate::ui::n8icons::N8_NAVY,
         _ => Rgb565::from(RawU16::new(raw)),
@@ -895,6 +894,11 @@ impl<'a> ListSource for BufferListSource<'a> {
 
     fn icon(&mut self, index: usize) -> Option<&'static crate::ui::n8icons::Icon> {
         crate::ui::n8icons::for_group(self.window_row(index)?.label[0])
+    }
+
+    fn grid_ok(&mut self) -> bool {
+        // Kacheln nur, wenn die App alle Einträge auf einmal liefert
+        self.window_start == 0 && self.rows.len() >= self.total
     }
 
     fn label(&mut self, index: usize, w: &mut dyn core::fmt::Write) {
