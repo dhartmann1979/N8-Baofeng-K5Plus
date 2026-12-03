@@ -185,8 +185,7 @@ fn long_function(app: &App, key: KeyId) -> u8 {
 }
 
 fn enter_app_menu(app: &mut App) {
-    app.mode = Mode::AppMenu;
-    app.input.clear();
+    launcher::open_menu(app);
 }
 
 fn dispatch_app_menu(app: &mut App, syst: &mut SYST, ev: KeyEvent) {

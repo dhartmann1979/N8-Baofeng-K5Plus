@@ -123,6 +123,8 @@ pub struct App<'a> {
     sides: [side::Side; 2],
     settings: flash_map::Settings,
     launcher_index: usize,
+    /// N8: beim Öffnen des Menüs war kein einziger App-Platz belegt → Hinweis im Menü
+    launcher_no_apps: bool,
 
     master: usize,
     watching: usize,
@@ -167,6 +169,8 @@ pub struct App<'a> {
     battery_sample_idx: usize,
 
     rssi_raw: u8,
+    /// Seite, auf der `rssi_raw` zuletzt gemessen wurde (Glättung nicht über Seitenwechsel ziehen)
+    rssi_side: u8,
     mic_level: u8,
 
     channel_display_mode: ChannelDisplayMode,
@@ -306,6 +310,7 @@ impl<'a> App<'a> {
             sides,
             settings,
             launcher_index: 0,
+            launcher_no_apps: false,
             master: 0,
             watching: 0,
             last_signal_side: None,
@@ -335,6 +340,7 @@ impl<'a> App<'a> {
             battery_samples: [0; 4],
             battery_sample_idx: 0,
             rssi_raw: 0,
+            rssi_side: 0,
             mic_level: 0,
             channel_display_mode: channel_display_mode_from_u8(
                 settings.channel_display_mode,
@@ -756,8 +762,20 @@ impl<'a> App<'a> {
             / self.settings.battery_cal_raw.max(1) as u32) as u16
     }
 
+    /// N8: S-Meter ruhiger – steigt schnell (Mittel aus altem und neuem Wert), fällt langsam (¼ je Messung).
+    /// Nach einem Seitenwechsel (DW) oder aus der Ruhe wird der neue Wert direkt übernommen.
     pub fn set_rssi_raw(&mut self, val: u8) {
-        self.rssi_raw = val;
+        let side = self.watching as u8;
+        let old = self.rssi_raw as u16;
+        let new = val as u16;
+        self.rssi_raw = if side != self.rssi_side || old == 0 {
+            val
+        } else if new >= old {
+            ((old + new + 1) / 2) as u8
+        } else {
+            ((old * 3 + new) / 4) as u8
+        };
+        self.rssi_side = side;
     }
 
     pub fn rssi_dbm(&self) -> i32 {
@@ -811,6 +829,10 @@ impl<'a> App<'a> {
         while let Some(ev) = self.keypad.pop_event() {
             keys::dispatch(self, syst, ev);
         }
+    }
+
+    pub fn launcher_no_apps(&self) -> bool {
+        self.launcher_no_apps
     }
 
     pub fn launcher_index(&self) -> usize {

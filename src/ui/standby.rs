@@ -68,6 +68,8 @@ pub(super) struct Cache {
     rx_status: [Option<RxStatusState>; 2],
     tx_elapsed: Option<u32>,
     meter: Option<MeterState>,
+    /// zählt Zeichendurchgänge; regelmäßig wird das S-Meter komplett neu gezeichnet (keine Reste)
+    meter_age: u8,
 }
 
 impl Cache {
@@ -78,6 +80,7 @@ impl Cache {
             rx_status: [None, None],
             tx_elapsed: None,
             meter: None,
+            meter_age: 0,
         }
     }
 }
@@ -379,7 +382,9 @@ where
             did_full_redraw,
         );
     }
-    draw_meter(lcd, app, &mut cache.meter, did_full_redraw);
+    cache.meter_age = cache.meter_age.wrapping_add(1);
+    let refresh = cache.meter_age % METER_REFRESH_EVERY == 0;
+    draw_meter(lcd, app, &mut cache.meter, did_full_redraw, refresh);
 }
 
 fn draw_overlay<D>(lcd: &mut D, label: &str, color: Rgb565)
@@ -886,6 +891,7 @@ const MIC_BAR_SEGS: u8 = 18;
 const S_METER_BAR_X: i32 =
     SCREEN_W - RIGHT_MARGIN - S_METER_SEGS as i32 * SEG_PITCH + 1;
 const MIC_BAR_X: i32 = MARGIN + 22;
+const METER_REFRESH_EVERY: u8 = 32;
 
 fn draw_seg<D>(lcd: &mut D, x: i32, base_y: i32, i: u8, fixed: Option<Rgb565>)
 where
@@ -992,15 +998,34 @@ fn draw_meter<D>(
     app: &app::App,
     last: &mut Option<MeterState>,
     force: bool,
+    refresh: bool,
 ) where
     D: DrawTarget<Color = Rgb565>,
 {
     let state = meter_state(app);
     let prev = *last;
-    if !force && prev == Some(state) {
+    if !force && !refresh && prev == Some(state) {
         return;
     }
     *last = Some(state);
+    // N8: regelmäßig alles neu – ohne den Streifen vorher zu löschen (kein Flackern); Text und Balken
+    // übermalen ihre Flächen ohnehin, Lücken daneben werden hier geputzt.
+    let prev = if refresh && !force {
+        let bar_x = if state.tx { MIC_BAR_X } else { S_METER_BAR_X };
+        let segs = if state.tx { MIC_BAR_SEGS } else { S_METER_SEGS } as i32;
+        let bar_end = bar_x + segs * SEG_PITCH;
+        let base_y = METER_TOP + METER_H - 2;
+        fill(lcd, bar_x - 3, METER_TOP, 3, METER_H, BG);
+        fill(lcd, bar_end, METER_TOP, SCREEN_W - bar_end, METER_H, BG);
+        fill(lcd, bar_x, METER_TOP, bar_end - bar_x, base_y - SEG_MAX_H + 1 - METER_TOP, BG);
+        fill(lcd, bar_x, base_y + 1, bar_end - bar_x, METER_TOP + METER_H - base_y - 1, BG);
+        for i in 0..segs {
+            fill(lcd, bar_x + i * SEG_PITCH + SEG_W, METER_TOP, SEG_PITCH - SEG_W, METER_H, BG);
+        }
+        prev.map(|p| MeterState { level: u8::MAX, s_number: u8::MAX, ..p })
+    } else {
+        prev
+    };
 
     let mode_changed = force || prev.map_or(true, |p| p.tx != state.tx);
     let text_changed = mode_changed

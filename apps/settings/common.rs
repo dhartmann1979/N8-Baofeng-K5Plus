@@ -785,9 +785,11 @@ fn key_function_label(v: u8) -> &'static str {
         2 => "MONITOR",
         3 => "MODE",
         4 => "TX TONE",
+        5 => "FM RADIO",
         6 => "SCAN",
         7 => "POWER",
         8 => "LIGHT",
+        9 => "SEARCH",
         10 => "REVERSE",
         _ => "NONE",
     }

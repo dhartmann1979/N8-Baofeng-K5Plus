@@ -151,6 +151,11 @@ fn main() {
         ui::render_menu(&mut f, &mut a);
         f.save(&out.join(format!("{name}.png")), scale);
     }
+    let mut f = Frame::new();
+    let mut a = app::App::base();
+    a.no_apps = true;
+    ui::render_menu(&mut f, &mut a);
+    f.save(&out.join("menue-ohne-apps.png"), scale);
 
     // Einstellungen (Beispielwerte, gezeichnet mit dem Listen-Code der Firmware;
     // Kennbyte 1..=8 vorn = Gruppensymbol, "\x1f" im Titel = Hilfezeile)

@@ -58,7 +58,8 @@ Sonst so:
 
 ## 5. Apps und Startbild
 
-Gerät normal einschalten, Bereitschaft abwarten, dann:
+**Wichtig:** Ohne diesen Schritt zeigt das N8-Menü nur `EMPTY` (Einstellungen, FM-Radio usw. fehlen). Der
+N8-Flasher fragt direkt nach dem Flashen danach. Von Hand: Gerät normal einschalten, Bereitschaft abwarten, dann:
 
 ```
 python tools/install_all.py COM3 --logo n8-bootlogo.png

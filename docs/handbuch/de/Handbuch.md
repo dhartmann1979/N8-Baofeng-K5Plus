@@ -2,14 +2,14 @@
 title: "N8-K5Plus"
 subtitle: "Handbuch – offene Firmware im N8-Design für das Baofeng K5Plus"
 lang: de
-version: "0.8.1"
+version: "0.8.2"
 ---
 
 <p align="center"><img src="../../../assets/brand/n8-k5plus-banner.png" width="520" alt="N8 K5Plus"></p>
 
 # N8-K5Plus – Handbuch
 
-Version 0.8.1 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
+Version 0.8.2 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
 
 Dieses Handbuch beschreibt alles vom Prüfen des Geräts bis zum ersten Durchgang. Wer nur schnell
 loslegen will, findet die Kurzfassung in der [Anleitung](../../anleitung/de/README.md). Als PDF liegt
@@ -465,7 +465,7 @@ Mit `BOOTSCR` (Kapitel 9.8) lässt sich stattdessen das N8-Startbild oder gar ni
 
 Beim **Empfang** erscheint `RX` in Grün, das S-Meter zeigt Pegel in dBm und S-Stufen (`+12` heißt
 12 dB über S9). Beim **Senden** wird der Streifen rot, oben links läuft die Sendezeit, unten zeigt
-`MIC` den Mikrofonpegel – rote Balken bis etwa zur Mitte sind ideal.
+`MIC` den Mikrofonpegel – rote Balken bis etwa zur Mitte sind ideal. Das S-Meter steigt sofort und fällt sanft ab (geglättet), damit es nicht springt.
 
 ### 5.4 Zweikanal-Überwachung und Flugfunk
 
@@ -501,7 +501,7 @@ PTT **TX PROHIBITED**. Das gelbe Schloss oben links zeigt die Tastensperre.
 | **A/B** | aktive Seite wechseln | – |
 | **\*** | DTMF-Wählmodus (Ziffern werden gesammelt) | **Tastensperre** ein/aus |
 | **#** | – | **Suchlauf** starten |
-| **Seitentaste 1 / 2, BAND/SCAN** | frei belegbar (Kapitel 9.6), Standard: Seitentaste 2 = Taschenlampe, SCAN = Suchlauf | frei belegbar |
+| **Seitentaste 1 / 2, BAND/SCAN** | frei belegbar (Kapitel 9.6), Standard: Seitentaste 1 = FM-Radio, Seitentaste 2 = Taschenlampe, SCAN = Suchlauf | frei belegbar |
 
 Bei gesperrten Tasten gehen nur noch die Seitentasten und das lange Drücken von **\***.
 
@@ -574,7 +574,12 @@ Jede App hat ein eigenes Icon aus dem N8-Iconset; die Auswahl ist blau hinterleg
 | ▮ blau | **SPECTRUM** | Spektrumanzeige über einen Frequenzbereich |
 
 `EMPTY` mit `----` ist ein freier Platz. Fehlt eine App, wurde `install_all.py` nicht ausgeführt
-(Kapitel 4.4).
+(Kapitel 4.4). **Steht überall `EMPTY`**, sind nach dem Flashen noch keine Apps drauf – dann steht unten
+*Apps im Flasher aufspielen*: Gerät normal einschalten und im N8-Flasher **Apps + Startbild aufspielen** drücken
+(seit 0.8.2 fragt der Flasher direkt nach dem Flashen danach). Ohne Apps fehlen auch *SETTINGS*, FM-Radio und
+SEARCH.
+
+<p align="center"><img src="../../screenshots/menue-ohne-apps.png" width="240" alt="N8-Menü ohne Apps"></p>
 
 ---
 
@@ -666,7 +671,9 @@ mit **▲/▼** den Wert wählen, **MENU** speichert, **EXIT** bricht ab bzw. ge
 und die BAND/SCAN-Taste bei kurzem (`SH`) bzw. langem (`LG`) Drücken tun:
 
 `NONE`, `WIDE/NAR`, `MONITOR` (Rauschsperre öffnen), `MODE` (FM/AM), `TX TONE` (Tonruf senden),
-`SCAN`, `POWER` (Leistung umschalten), `LIGHT` (Taschenlampe), `REVERSE` (Ablage umkehren).
+`FM RADIO` (startet die App FM), `SCAN`, `POWER` (Leistung umschalten), `LIGHT` (Taschenlampe),
+`SEARCH` (startet die App SEARCH), `REVERSE` (Ablage umkehren). Ist die App nicht aufgespielt, öffnet die Taste
+das N8-Menü mit Hinweis.
 
 ### 9.7 KENNUNG (ANI)
 
@@ -703,7 +710,7 @@ und die BAND/SCAN-Taste bei kurzem (`SH`) bzw. langem (`LG`) Drücken tun:
 | Flashen per Bluetooth: „Funktest nicht bestanden“ / `0x03/0xE1` | Funkpausen über 10 ms zerschneiden die Datenpakete; es wurde nichts geschrieben. Gerät aus- und einschalten. Unter Linux kürzeres Verbindungsintervall (4.9) und Flashtest wiederholen, sonst das USB-Kabel nehmen. |
 | Flashen per Bluetooth: „Bootloader antwortet nicht über Bluetooth“ | Es wurde nichts geschrieben, das Gerät ist unverändert. Flash-Modus prüfen (Display dunkel). Mit *Verbindung prüfen* im Normalbetrieb testen, ob der Adapter durchreicht. Zum Flashen das Kabel nehmen. |
 | **TX PROHIBITED** | Frequenz außerhalb von `FLOCK` oder `TXINH = ON`. |
-| Menü zeigt `EMPTY` | Apps fehlen → `install_all.py` ausführen. |
+| Menü zeigt `EMPTY` (unten *Apps im Flasher aufspielen*) | Apps fehlen → Gerät normal einschalten, im N8-Flasher *Apps + Startbild aufspielen* (oder `install_all.py`). |
 | `LDERR` im Menü | App passt nicht zur Firmware-Version → Apps aus demselben Release aufspielen. |
 
 ---

@@ -788,7 +788,21 @@ def run_gui(screenshot: str | None = None) -> None:
             if werk:
                 set_status("Werks-Firmware ist drauf. Kanäle unter 4 · Kanalliste zurückspielen.", "ok")
             else:
-                set_status("Firmware ist drauf. Gerät normal starten, dann „Apps + Startbild aufspielen“.", "ok")
+                set_status("Firmware ist drauf. Jetzt fehlen noch die Apps (Menü, Einstellungen, FM …).", "ok")
+                # N8: ohne Apps zeigt das Menü nur EMPTY – gleich anbieten, sie aufzuspielen
+                if ask_main("Apps aufspielen",
+                            "Die Firmware ist drauf. Ohne Apps zeigt das N8-Menü nur EMPTY, und Einstellungen, "
+                            "FM-Radio und Suchlauf fehlen.\n\nGerät jetzt normal einschalten (nicht im Flash-Modus), "
+                            "Bereitschaftsanzeige abwarten, dann OK – die Apps und das Startbild werden aufgespielt."):
+                    rel = state["release"] or latest_release()
+                    a = pick_asset(rel, ZIP_ASSET)
+                    if not a:
+                        raise PruefFehler(f"Release {rel['tag']} hat kein Paket mit Apps.")
+                    set_status("Apps werden aufgespielt …", "apps")
+                    install_apps(port, fetch(a[0], a[1], log, progress), log, progress)
+                    set_status("Firmware, Apps und Startbild sind drauf.", "ok")
+                else:
+                    set_status("Firmware ist drauf. Gerät normal starten, dann „Apps + Startbild aufspielen“.", "ok")
 
         worker(step2)
 

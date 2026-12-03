@@ -26,6 +26,7 @@ Handbuch, Anleitung, Bildschirmfotos und Releases wie bei allen N8schicht-System
 | 4f7 | Bluetooth-Flashtest (Testpakete mit unbekanntem Befehl, nichts geschrieben), schnelles Schreiben, Freigabe nur nach Test | ✅ 0.7.0 – am Gerät zu testen |
 | 4g | Echter Doppelempfang (Halten 3 s, TDR-AB), Menü in Gruppen mit Symbolen/Nummern/Hilfezeile, feste Sendeleistung 13 Stufen, 0,5 W ab Werk | ✅ 0.8.0 – DW-Zeiten am Gerät zu prüfen |
 | 4g1 | BT-Flashen stabilisieren: verlorene Bestätigung (0xE2 nach Zeitüberschreitung) = geschrieben, 10 Versuche, Neustart ab Paket 0 | ✅ 0.8.1 – Flashtest am Gerät bestanden |
+| 4g2 | Rückmeldung Gerät: Menü-Hinweis ohne Apps + Apps direkt nach Flashen, Kurztasten FM/SEARCH, S-Meter geglättet und ohne Reste | ✅ 0.8.2 – am Gerät zu prüfen |
 | 4f8 | Idee: N8-eigener Updater (Firmware per CPS in den SPI-Flash laden, dann aus dem RAM umkopieren) – Bluetooth ohne Zeitgrenze | 💡 geplant, falls der Flashtest nicht reicht |
 | 4g | Kanaleditor im Flasher: Vorlagen für Frequenzen/Bänder, Relaislisten laden, N8-Design | geplant |
 | 4b | NRF an echter Hardware prüfen (Testplan Handbuch 4.6), Rückweg zur Werks-Firmware bestätigen | ⏳ offen |

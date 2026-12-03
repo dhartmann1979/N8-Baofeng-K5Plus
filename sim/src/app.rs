@@ -86,6 +86,7 @@ pub const MENU: [&str; 9] = [
 
 pub struct App<'a> {
     pub menu_index: usize,
+    pub no_apps: bool,
     pub _p: core::marker::PhantomData<&'a ()>,
     pub sides: [Side; 2],
     pub master: usize,
@@ -108,15 +109,17 @@ pub struct App<'a> {
 
 impl<'a> App<'a> {
     pub fn launcher_index(&self) -> usize { self.menu_index }
+    pub fn launcher_no_apps(&self) -> bool { self.no_apps }
     pub fn launcher_item_count(&self) -> usize { MENU.len() }
     pub fn launcher_label_at(&mut self, index: usize, w: &mut dyn core::fmt::Write) {
-        let _ = w.write_str(MENU[index]);
+        let _ = w.write_str(if self.no_apps { "EMPTY" } else { MENU[index] });
     }
-    pub fn launcher_available_at(&mut self, index: usize) -> bool { MENU[index] != "EMPTY" }
+    pub fn launcher_available_at(&mut self, index: usize) -> bool { !self.no_apps && MENU[index] != "EMPTY" }
 
     pub fn base() -> Self {
         App {
             menu_index: 0,
+            no_apps: false,
             _p: core::marker::PhantomData,
             sides: [Side::vfo(145_500_000), Side::vfo(433_500_000)],
             master: 0,

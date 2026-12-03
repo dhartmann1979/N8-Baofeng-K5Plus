@@ -1,5 +1,19 @@
 # Änderungen
 
+## 0.8.2 – 2026-12-03
+
+Rückmeldung vom Gerät: **Empfang sehr gut**, aber Menü leer, Kurztasten ohne Funktion, S-Meter mit Resten.
+
+- **Menü zeigt nur `EMPTY`:** Es waren nach dem Flashen noch keine Apps aufgespielt. Das Menü sagt das jetzt unten
+  (*Apps im Flasher aufspielen*), und der N8-Flasher fragt **direkt nach dem Flashen**, ob er die Apps und das
+  Startbild gleich aufspielen soll.
+- **Kurztasten:** Seitentaste 1 (ab Werk `FM RADIO`) tat nichts – FM-Radio und SEARCH sind Apps, die Tastenfunktion
+  fehlte. Jetzt starten `FM RADIO` und `SEARCH` die jeweilige App; fehlt sie, öffnet sich das Menü mit Hinweis.
+  Beide sind auch unter *TASTEN* wählbar.
+- **S-Meter ruhiger:** steigt sofort, fällt sanft ab; nach einem DW-Seitenwechsel startet es neu statt zu mitteln.
+- **S-Meter ohne Reste:** wird regelmäßig ganz neu gezeichnet (ohne Flackern), auch die Lücken zwischen den Balken.
+- Firmware 60 752 Byte (YP07) bzw. 60 632 Byte (NRF), Grenze 61 440. Flashen ist endgültig.
+
 ## 0.8.1 – 2026-12-03
 
 **Flashen per Bluetooth stabiler.** Der Flashtest war am TD-BL-1 erfolgreich; jetzt fängt der Flasher auch Störungen

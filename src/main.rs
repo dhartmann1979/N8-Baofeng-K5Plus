@@ -462,7 +462,7 @@ fn main() -> ! {
                 && !running_app
             {
                 let rssi = app.radio_mut().rssi(&mut cp.SYST);
-                app.set_rssi_raw(rssi as u8);
+                app.set_rssi_raw(rssi.min(255) as u8);
             }
             ui::draw(&mut display, &mut app, &mut ui_state, &mut cp.SYST);
         }
