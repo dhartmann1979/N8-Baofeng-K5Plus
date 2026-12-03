@@ -19,6 +19,7 @@ Braucht `bleak` (pip install bleak).
 from __future__ import annotations
 
 import asyncio
+import os
 import sys
 import threading
 import time
@@ -127,12 +128,31 @@ class BleSerial:
         except Exception:
             self.close()
             raise
-        mtu = getattr(self._client, "mtu_size", 23) or 23
-        self._chunk = max(20, min(mtu - 3, 180))
+        self.mtu = getattr(self._client, "mtu_size", 23) or 23
+        # Viele BLE-UART-Bausteine nehmen nur 20 Byte je Schreibvorgang an, auch wenn die MTU größer ist.
+        # Darum vorsichtig 20 Byte (mit N8_BLE_CHUNK änderbar, z. B. 180 für schnelle Adapter).
+        try:
+            self._chunk = max(20, min(int(os.environ.get("N8_BLE_CHUNK", "20")), self.mtu - 3, 244))
+        except ValueError:
+            self._chunk = 20
+        self.rx_total = 0
+        self.tx_total = 0
+        self.rx_first = bytearray()
+
+    def describe(self) -> str:
+        mode = "mit Bestätigung" if self._with_response else "ohne Bestätigung"
+        return f"Bluetooth {self.address}: {self.channel}; MTU {self.mtu}, Pakete {self._chunk} Byte, schreiben {mode}"
+
+    def stats(self) -> str:
+        first = self.rx_first.hex(" ") if self.rx_first else "–"
+        return f"gesendet {self.tx_total} Byte, empfangen {self.rx_total} Byte (erste: {first})"
 
     def _on_data(self, _sender, data: bytearray) -> None:
         with self._cond:
             self._buf += data
+            self.rx_total += len(data)
+            if len(self.rx_first) < 32:
+                self.rx_first += bytes(data[:32 - len(self.rx_first)])
             self._cond.notify_all()
 
     def read(self, n: int = 1) -> bytes:
@@ -151,6 +171,7 @@ class BleSerial:
         for i in range(0, len(data), self._chunk):
             self._lp.run(self._client.write_gatt_char(self._wr, data[i:i + self._chunk],
                                                       response=self._with_response), 10)
+        self.tx_total += len(data)
         return len(data)
 
     def reset_input_buffer(self) -> None:

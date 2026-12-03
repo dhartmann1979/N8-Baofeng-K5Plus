@@ -1,5 +1,20 @@
 # Änderungen
 
+## 0.6.1 – 2026-12-03
+
+Bluetooth (TIDRADIO TD-BL-1) im **N8-Flasher** robuster und besser zu prüfen.
+
+- **Pakete zu 20 Byte:** Viele BLE-UART-Bausteine nehmen nur 20 Byte je Schreibvorgang an, auch wenn die
+  MTU größer ist. Der Flasher schreibt jetzt immer in 20-Byte-Paketen (änderbar mit `N8_BLE_CHUNK`).
+- **Neuer Knopf „Verbindung prüfen“** (ersetzt *Bluetooth testen*, geht auch mit Kabel): zeigt Dienste und
+  Datenkanal des Adapters und meldet sich im Normalbetrieb einmal wie CHIRP (Werks-Firmware) und einmal wie
+  N8-K5Plus an – ohne etwas zu lesen oder zu schreiben. So zeigt sich, ob der Adapter mit 115200 Baud
+  durchreicht; die erkannte Firmware wird bei *4 · Kanalliste* gleich gewählt.
+- **Klare Meldung beim Flashen per Bluetooth:** Antwortet der Bootloader nicht, steht im Protokoll, dass nichts
+  geschrieben wurde, ob gar nichts oder nur unlesbare Bytes zurückkamen (Hinweis auf falsche Baudrate) und
+  welcher Datenkanal benutzt wurde.
+- Zum Flashen bleibt das **Kabel** die sichere Wahl.
+
 ## 0.6.0 – 2026-12-03
 
 Neu im **N8-Flasher:** **Kanalliste sichern und zurückspielen** – mit Werks-Firmware und mit N8-K5Plus.

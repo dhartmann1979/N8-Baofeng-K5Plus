@@ -2,14 +2,14 @@
 title: "N8-K5Plus"
 subtitle: "Handbuch – offene Firmware im N8-Design für das Baofeng K5Plus"
 lang: de
-version: "0.6.0"
+version: "0.6.1"
 ---
 
 <p align="center"><img src="../../../assets/brand/n8-k5plus-banner.png" width="520" alt="N8 K5Plus"></p>
 
 # N8-K5Plus – Handbuch
 
-Version 0.6.0 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
+Version 0.6.1 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
 
 Dieses Handbuch beschreibt alles vom Prüfen des Geräts bis zum ersten Durchgang. Wer nur schnell
 loslegen will, findet die Kurzfassung in der [Anleitung](../../anleitung/de/README.md). Als PDF liegt
@@ -155,7 +155,7 @@ BK4819-Variante.
 | **Falsche Variante** | Die falsche Datei (YP07 ↔ NRF) oder eine BK-/L-Platine: Die Firmware startet ggf., aber Senden/Empfang funktionieren nicht. Die NRF-Fassung sendet nicht, wenn sie den YP07-Chip (`0x4829`) erkennt. |
 | **Abbruch während des Flashens** | Kabel oder Strom weg mitten im Schreiben → Gerät startet nicht. Der Bootloader selbst wird nicht überschrieben; ein neuer Versuch im Flash-Modus ist meist möglich, aber nicht garantiert. |
 | **CHIRP** | CHIRP spricht mit N8-K5Plus **nicht** direkt. Die Kanalliste sichert und spielt der N8-Flasher zurück (Kapitel 4.10) – als CHIRP-Datei, die CHIRP öffnen und bearbeiten kann. |
-| **Ungeprüfte N8-Fassung** | Die Grundlage ist an YP07-Geräten erprobt; die N8-Fassung 0.6.0 noch **nicht an echter Hardware**. Rückmeldungen bitte als [Issue](https://github.com/dhartmann1979/N8-Baofeng-K5Plus/issues). |
+| **Ungeprüfte N8-Fassung** | Die Grundlage ist an YP07-Geräten erprobt; die N8-Fassung 0.6.1 noch **nicht an echter Hardware**. Rückmeldungen bitte als [Issue](https://github.com/dhartmann1979/N8-Baofeng-K5Plus/issues). |
 | **Gewährleistung** | Mit fremder Firmware erlischt in der Regel die Gewährleistung des Händlers. |
 
 ---
@@ -313,9 +313,18 @@ Der **TIDRADIO TD-BL-1** (auch *BL-1*) steckt statt des Kabels im K-Stecker und 
    (Windows 10/11 eingebaut, Linux mit BlueZ). **Nicht** vorher in Windows koppeln – der Flasher verbindet selbst.
 2. Im Flasher bei *1 · Gerät* auf das **Bluetooth-Symbol** drücken. Gefundene Adapter erscheinen in der
    Anschlussliste als `ble:<Adresse> … (Bluetooth)`; ein TIDRADIO-Adapter wird gleich ausgewählt.
-3. **Bluetooth testen** verbindet sich, zeigt im Protokoll alle Dienste und den gewählten Datenkanal und
-   trennt wieder – **es wird nichts gesendet**.
-4. Danach wie gewohnt *Apps + Startbild aufspielen* (Gerät normal an) oder *Flashen* (Flash-Modus).
+3. Funkgerät **normal** einschalten (nicht im Flash-Modus) und **Verbindung prüfen** drücken. Der Flasher zeigt
+   die Dienste und den gewählten Datenkanal des Adapters und meldet sich dann einmal wie CHIRP (Werks-Firmware)
+   und einmal wie N8-K5Plus am Funkgerät an. Es wird **nichts gelesen oder geschrieben**.
+   - *„Werks-Firmware antwortet“* bzw. *„N8-K5Plus antwortet“*: Der Adapter reicht Daten mit 115200 Baud durch.
+     Kanalliste sichern und *Apps + Startbild* sollten dann gehen.
+   - *Antwort, aber kein `06`*: Es kommen Bytes an, aber verstümmelt – der Adapter arbeitet mit einer anderen
+     Baudrate.
+   - *Keine Antwort*: Datenkanal falsch oder der Adapter reicht nichts durch.
+   Zeigt das Gerät danach „PC“ o. Ä., einfach aus- und wieder einschalten.
+4. Danach wie gewohnt *Kanalliste*, *Apps + Startbild aufspielen* (Gerät normal an) oder *Flashen* (Flash-Modus).
+   Antwortet der Bootloader im Flash-Modus nicht, bricht der Flasher **vor dem ersten Schreiben** ab – das Gerät
+   bleibt unverändert – und sagt im Protokoll, ob gar nichts oder nur unlesbare Bytes zurückkamen.
 
 Ohne Fenster geht es auch: `python tools/n8_ble.py scan`, `python tools/n8_ble.py info <Adresse>` und
 `python tools/flash.py N8-K5Plus.BF ble:<Adresse>`.
@@ -325,7 +334,7 @@ Ohne Fenster geht es auch: `python tools/n8_ble.py scan`, `python tools/n8_ble.p
 > Datenkanal. Ob der Adapter die **115200 Baud** des Bootloaders und der N8-Programmierschnittstelle überträgt,
 > ist noch nicht an einem Gerät bestätigt. Darum: **Zum Flashen das Kabel bevorzugen.** Bricht eine Übertragung
 > per Bluetooth ab, bleibt der Bootloader erhalten – dann im Flash-Modus mit Kabel neu flashen.
-> Bitte das Protokoll von *Bluetooth testen* als Issue schicken; damit lässt sich die Belegung fest eintragen.
+> Bitte das Protokoll von *Verbindung prüfen* als Issue schicken; damit lässt sich die Belegung fest eintragen.
 
 ### 4.10 Kanalliste sichern und zurückspielen
 
@@ -596,6 +605,7 @@ und die BAND/SCAN-Taste bei kurzem (`SH`) bzw. langem (`LG`) Drücken tun:
 | Kein Empfang/kein Senden, Anzeige läuft | Vermutlich die falsche Datei. `CHIPID` prüfen: `0x4829` → `N8-K5Plus.BF`; anderer Wert auf einer `5RHNRF`-Platine → `N8-K5Plus-NRF.BF`. Hilft beides nicht: Werks-Firmware zurück (4.7, nur NRF) und Issue anlegen. |
 | Flasher: „Release nicht geladen“ / „GitHub nicht erreichbar“ | Netz prüfen, dann **Erneut prüfen**. Bei `CERTIFICATE_VERIFY_FAILED`: Flasher ab 0.5.1 nehmen (bringt eigene Zertifikate mit); unter Linux sonst Paket `ca-certificates` installieren. Eine eigene `.BF`-Datei lässt sich immer flashen. |
 | Kanalliste: „Keine Antwort von der Werks-Firmware“ | Gerät normal eingeschaltet (nicht im Flash-Modus)? Unter *4 · Kanalliste* die richtige Firmware gewählt? Läuft N8-K5Plus, dort *N8-K5Plus* wählen. |
+| Flashen per Bluetooth: „Bootloader antwortet nicht über Bluetooth“ | Es wurde nichts geschrieben, das Gerät ist unverändert. Flash-Modus prüfen (Display dunkel). Mit *Verbindung prüfen* im Normalbetrieb testen, ob der Adapter durchreicht. Zum Flashen das Kabel nehmen. |
 | **TX PROHIBITED** | Frequenz außerhalb von `FLOCK` oder `TXINH = ON`. |
 | Menü zeigt `EMPTY` | Apps fehlen → `install_all.py` ausführen. |
 | `LDERR` im Menü | App passt nicht zur Firmware-Version → Apps aus demselben Release aufspielen. |

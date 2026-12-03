@@ -243,10 +243,29 @@ def flash(bf_path: str, port_name: str, baud: int = 115200, log=print, progress=
         )
     port.dtr = True
     port.rts = True
+    ble = hasattr(port, "describe")
+    if ble:
+        log(port.describe())
 
     try:
         log("handshake...")
-        _send_command(port, CMD_HANDSHAKE, 0, b"BOOTLOADER", MAX_RETRIES, False)
+        try:
+            _send_command(port, CMD_HANDSHAKE, 0, b"BOOTLOADER", MAX_RETRIES, False)
+        except RuntimeError as e:
+            if not ble:
+                raise
+            got = port.rx_total
+            raise RuntimeError(
+                "Bootloader antwortet nicht über Bluetooth – es wurde nichts geschrieben, das Gerät ist "
+                f"unverändert. ({port.stats()}) "
+                + ("Es kamen Bytes zurück, aber kein gültiger Rahmen – vermutlich passt die Baudrate des "
+                   "Adapters nicht zu den 115200 Baud des Bootloaders. "
+                   if got else
+                   "Es kam gar nichts zurück: Gerät wirklich im Flash-Modus (Display dunkel)? Sonst reicht der "
+                   "Adapter den Bootloader nicht durch. ")
+                + "Bitte mit Kabel flashen; „Verbindung prüfen“ im Flasher zeigt, ob der Adapter im Normalbetrieb "
+                f"durchreicht. [{e}]"
+            ) from e
 
         log(
             f"region1 (application, 0x08001000+): declared packages: {region1_packages}"

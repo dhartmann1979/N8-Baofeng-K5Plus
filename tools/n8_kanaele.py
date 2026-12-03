@@ -376,6 +376,48 @@ def write_n8(port: str, mem: bytes, progress=None, log=print) -> int:
     return changed
 
 
+# --- Verbindung prüfen ---------------------------------------------------------------------------
+def _collect(ser, seconds: float) -> bytes:
+    deadline = time.monotonic() + seconds
+    buf = bytearray()
+    while time.monotonic() < deadline:
+        chunk = ser.read(64)
+        if chunk:
+            buf += chunk
+            if buf[:1] == bytes([ACK]):
+                break
+    return bytes(buf)
+
+
+def probe(port: str, log=print) -> str | None:
+    """Fragt im Normalbetrieb, welche Firmware antwortet – nur Anmeldung, es wird nichts gelesen oder geschrieben.
+
+    Gibt "werk", "n8" oder None zurück und schreibt Einzelheiten ins Protokoll (bei Bluetooth auch die
+    empfangenen Bytes: Bytes ohne gültige Antwort deuten auf eine falsche Baudrate des Adapters)."""
+    import cps_proto
+
+    ser = _open(port, WERK_BAUD, 0.05)
+    try:
+        if hasattr(ser, "describe"):
+            log(ser.describe())
+        answer = None
+        for name, hello in (("werk", WERK_IDENT), ("n8", cps_proto.HANDSHAKE)):
+            ser.reset_input_buffer()
+            ser.write(hello)
+            got = _collect(ser, 2.0)
+            log(f"  Anmeldung {name}: {('Antwort ' + got[:16].hex(' ')) if got else 'keine Antwort'}")
+            if got[:1] == bytes([ACK]):
+                answer = name
+                if name == "n8":
+                    ser.write(cps_proto.encode_frame(cps_proto.CMD_END, 0, b""))  # N8: Sitzung beenden
+                break
+        if hasattr(ser, "stats"):
+            log("  " + ser.stats())
+        return answer
+    finally:
+        ser.close()
+
+
 # --- Abläufe -------------------------------------------------------------------------------------
 def backup(port: str, firmware: str, progress=None) -> bytes:
     mem = read_werk(port, progress) if firmware == "werk" else read_n8(port, progress)

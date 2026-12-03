@@ -392,8 +392,8 @@ def run_gui(screenshot: str | None = None) -> None:
     brow.pack(anchor="w", pady=(6, 0))
     ttk.Button(brow, text=" Wie prüfe ich das?", image=ico("info"), compound="left",
                command=how_to_check).pack(side="left")
-    btn_bletest = ttk.Button(brow, text=" Bluetooth testen", image=ico("bluetooth"), compound="left",
-                             command=lambda: test_ble())
+    btn_bletest = ttk.Button(brow, text=" Verbindung prüfen", image=ico("anschluss"), compound="left",
+                             command=lambda: test_link())
     btn_bletest.pack(side="left", padx=(6, 0))
 
     # 2 · Was aufspielen ----------------------------------------------------------------------
@@ -542,9 +542,7 @@ def run_gui(screenshot: str | None = None) -> None:
         if n8_ble.is_ble(port_var.get()):
             hint = ("Bluetooth (TD-BL-1) ist experimentell und zum Flashen ungeprüft. Bricht es ab, bleibt der "
                     "Bootloader erhalten – dann mit Kabel neu flashen. " + hint)
-            btn_bletest.state(["!disabled"] if not state["busy"] else ["disabled"])
-        else:
-            btn_bletest.state(["disabled"])
+        btn_bletest.state(["!disabled"] if port_var.get() and not state["busy"] else ["disabled"])
         hint_var.set(hint)
         ready = bool(port_var.get() and v and all(c.get() for c in checks)) and not state["busy"]
         if src_var.get() == "datei" and not state["file"]:
@@ -594,13 +592,30 @@ def run_gui(screenshot: str | None = None) -> None:
 
         worker(work)
 
-    def test_ble() -> None:
-        addr = port_name()[len(n8_ble.PREFIX):]
+    def test_link() -> None:
+        port = port_name()
+        if not messagebox.askokcancel(
+                "Verbindung prüfen",
+                "Gerät normal einschalten (nicht im Flash-Modus).\n\nDer Flasher meldet sich einmal wie CHIRP "
+                "(Werks-Firmware) und einmal wie N8-K5Plus an und zeigt, wer antwortet. Es wird nichts gelesen "
+                "oder geschrieben. Zeigt das Gerät danach „PC“ o. Ä., einfach aus- und wieder einschalten.",
+                parent=root):
+            return
 
         def work():
-            set_status("Verbinde mit dem Adapter …", "bluetooth")
-            log(n8_ble.info(addr))
-            set_status("Adapter verbunden, Datenkanal gefunden (siehe Protokoll). Es wurde nichts gesendet.", "ok")
+            if n8_ble.is_ble(port):
+                set_status("Verbinde mit dem Adapter …", "bluetooth")
+                log(n8_ble.info(port[len(n8_ble.PREFIX):]))
+            set_status("Prüfe die Verbindung zum Funkgerät …", "anschluss")
+            log(f"Verbindung prüfen über {port}:")
+            who = kanaele.probe(port, log)
+            if who:
+                fw_var_set = {"werk": "werk", "n8": "n8"}[who]
+                events.put(("call", lambda: fw_var.set(fw_var_set)))
+                set_status(("Werks-Firmware" if who == "werk" else "N8-K5Plus") +
+                           " antwortet – die Verbindung reicht Daten mit 115200 Baud durch.", "ok")
+            else:
+                set_status("Keine gültige Antwort – Einzelheiten im Protokoll.", "achtung")
 
         worker(work)
 

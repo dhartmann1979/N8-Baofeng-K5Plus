@@ -87,6 +87,24 @@ def flash_via_fake(bf_path: Path) -> None:
     print(f"ok  {bf_path.name}: {l1} + {l2} Byte übertragen, {len(fake.commands)} Rahmen")
 
 
+FAKE = {"factory": lambda fd: FakeBootloader(fd)}
+
+
+class Silent(threading.Thread):
+    """Gegenstelle, die nie antwortet (Gerät nicht im Flash-Modus oder Adapter reicht nicht durch)."""
+
+    def __init__(self, fd):
+        super().__init__(daemon=True)
+        self.fd = fd
+
+    def run(self):
+        while True:
+            os.read(self.fd, 64)
+
+    def join(self, timeout=None):
+        pass
+
+
 def install_fake_bleak() -> None:
     """Ersetzt `bleak` durch einen Adapter-Nachbau: BLE-Merkmale ffe0/ffe1 vor dem Bootloader-Nachbau."""
     import asyncio
@@ -110,7 +128,7 @@ def install_fake_bleak() -> None:
         async def connect(self):
             master, self.slave = os.openpty()
             tty.setraw(self.slave)
-            self.fake = FakeBootloader(master)
+            self.fake = FAKE["factory"](master)
             self.fake.start()
             self.is_connected = True
             threading.Thread(target=self._pump, daemon=True).start()
@@ -173,6 +191,19 @@ def flash_via_fake_ble(bf_path: Path) -> None:
     _, l1, _ = struct.unpack(">BII", raw[:9])
     assert bytes(fake.regions[1][:l1]) == raw[16:16 + l1], "Bereich 1 weicht ab (BLE)"
     print(f"ok  {bf_path.name} über Bluetooth-Nachbau: {l1} Byte, Pakete ≤ 20 Byte")
+
+    # Keine Antwort über Bluetooth: klare Meldung, nichts geschrieben
+    FAKE["factory"] = Silent
+    bootloader.FRAME_TIMEOUT_S, old = 0.3, bootloader.FRAME_TIMEOUT_S
+    try:
+        bootloader.flash(str(bf_path), "ble:" + found[0][0], log=lambda m: None, progress=lambda d, t: None)
+        raise AssertionError("hätte scheitern müssen")
+    except RuntimeError as e:
+        assert "unverändert" in str(e) and "gar nichts zurück" in str(e), e
+    finally:
+        FAKE["factory"] = lambda fd: FakeBootloader(fd)
+        bootloader.FRAME_TIMEOUT_S = old
+    print("ok  Bluetooth ohne Antwort: klare Meldung, Gerät unverändert")
 
 
 # --- Kanalliste: nachgebaute Funkgeräte -----------------------------------------------------------
@@ -316,6 +347,17 @@ def test_kanaele() -> None:
     assert mem2[:K.CHAN_BYTES] == mem[:K.CHAN_BYTES] and meta2["n8_quelle"] == "n8"
     assert K.write_n8(port2, mem2, log=lambda t: None) == 0
     print(f"ok  Kanalliste N8-K5Plus: zurückspielen ({n} geänderte Plätze), sichern, nichts doppelt geschrieben")
+
+    # Verbindung prüfen: wer antwortet?
+    m3, s3 = os.openpty()
+    FakeWerk(m3, bytearray(K.MEM_TOTAL)).start()
+    assert K.probe(os.ttyname(s3), log=lambda t: None) == "werk"
+    m4, s4 = os.openpty()
+    FakeN8(m4, bytearray(0x8000)).start()
+    assert K.probe(os.ttyname(s4), log=lambda t: None) == "n8"
+    m5, s5 = os.openpty()  # niemand am anderen Ende
+    assert K.probe(os.ttyname(s5), log=lambda t: None) is None
+    print("ok  Verbindung prüfen: Werks-Firmware, N8-K5Plus und „keine Antwort“ werden erkannt")
 
 
 def main() -> int:
