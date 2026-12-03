@@ -2,7 +2,7 @@ use super::keyfn;
 use super::launcher;
 use super::{
     digit_value, App, ChVfoMode, DigitInput, Mode, CHANNEL_INPUT_DIGITS,
-    DUAL_STANDBY_HOLD_TICKS, RTONE_HZ_DIV_10, VFO_INPUT_DIGITS,
+    DUAL_STANDBY_KEY_TICKS, RTONE_HZ_DIV_10, VFO_INPUT_DIGITS,
     VOX_HOLD_AFTER_KEY_TICKS,
 };
 use super::scan;
@@ -78,7 +78,8 @@ fn dispatch_tx_tone(app: &mut App, syst: &mut SYST, ev: KeyEvent) {
 }
 
 fn dispatch_standby(app: &mut App, syst: &mut SYST, ev: KeyEvent) {
-    app.dual_hold_ticks = DUAL_STANDBY_HOLD_TICKS;
+    // DW: während Tasten gedrückt werden kurz auf der Seite bleiben (0,5 s)
+    app.dual_hold_ticks = app.dual_hold_ticks.max(DUAL_STANDBY_KEY_TICKS);
 
     if app.dtmf_dial.is_some() {
         dispatch_dtmf_dial(app, ev);

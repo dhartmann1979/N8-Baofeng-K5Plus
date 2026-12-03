@@ -826,10 +826,13 @@ where
         Modulation::Cw => "CW",
         Modulation::Cwf => "CWF",
     };
-    let power = match app.side_power(i) {
-        Power::Low => "LOW",
-        Power::Mid => "MID",
-        Power::High => "HIGH",
+    let power = match app.fixed_power_label() {
+        Some(w) => w,
+        None => match app.side_power(i) {
+            Power::Low => "LOW",
+            Power::Mid => "MID",
+            Power::High => "HIGH",
+        },
     };
     let dir = if app.side_offset_hz(i) == 0 {
         ""

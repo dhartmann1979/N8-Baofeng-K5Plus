@@ -70,7 +70,12 @@ python tools/install_all.py COM3 --logo n8-bootlogo.png
 
 - **MENU** → *SETTINGS* → *SYSTEM* → `FLOCK` = **`CE HAM`**
 - `CHIPID` = `0x4829` bei YP07; bei NRF ein anderer Wert (bitte notieren)
-- kurzer Test mit **LOW** auf einem bekannten Relais oder in eine Dummy-Load
+- Sendeleistung: ab Werk fest **0,5 W** (Anzeige `0.5W`). Ändern unter *SETTINGS* → *FUNK* → `09 PWR-W`
+  (0,25–8 W, geschätzte Werte, oder `KANAL L/M/H`)
+- kurzer Test mit 0,5 W auf einem bekannten Relais oder in eine Dummy-Load
+- Zwei Frequenzen hören: *SETTINGS* → *DOPPELEMPFANG* → `TDR` = `ON`
+
+<p align="center"><img src="../../screenshots/einstellungen.png" width="300" alt="Einstellungen in Gruppen"></p>
 
 ## Die wichtigsten Tasten
 

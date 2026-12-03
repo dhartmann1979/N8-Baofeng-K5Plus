@@ -19,6 +19,35 @@ fn resolve_ani_target(app: &mut App) -> Option<[u8; 3]> {
 fn reload_pa_calibration(app: &mut App, tx_freq_hz: u32, power: Power) {
     app.radio
         .apply_pa_calibration(&mut app.storage, tx_freq_hz, power);
+    // N8: fixed power in watts, interpolated from this radio's own APC
+    // calibration (LOW = 2 W, MID = 5 W, HIGH = 8 W); below 2 W the output
+    // follows the square of the APC target.
+    if let Some(cw) = app.settings.fixed_power_cw() {
+        let mut apc = [0u32; 3];
+        for (i, p) in [Power::Low, Power::Mid, Power::High].into_iter().enumerate() {
+            match app.storage.read_pa_calibration(tx_freq_hz, p) {
+                Some(v) if v != 0 && v != 0xFF => apc[i] = v as u32,
+                _ => return,
+            }
+        }
+        let w = cw as u32;
+        let t = if w <= 200 {
+            isqrt(apc[0] * apc[0] * w / 200)
+        } else if w <= 500 {
+            apc[0] + (apc[1].saturating_sub(apc[0])) * (w - 200) / 300
+        } else {
+            apc[1] + (apc[2].saturating_sub(apc[1])) * (w.min(800) - 500) / 300
+        };
+        app.radio.set_pa_target(t.clamp(1, 255) as u8);
+    }
+}
+
+fn isqrt(n: u32) -> u32 {
+    let mut x = 0u32;
+    while (x + 1) * (x + 1) <= n {
+        x += 1;
+    }
+    x
 }
 
 pub(super) fn set_ptt(app: &mut App, syst: &mut SYST, pressed: bool) {
@@ -46,8 +75,19 @@ pub(super) fn set_ptt(app: &mut App, syst: &mut SYST, pressed: bool) {
         let (tx_freq_hz, power) = if external {
             (app.radio.tx_freq_hz(), app.radio.power())
         } else {
-            app.watching = app.master;
-            let s = &app.sides[app.master];
+            // DW (TDR-AB): transmit on the side that just received, or on
+            // a fixed side; without dual-standby always on the master side.
+            let side = if app.dual_standby {
+                match app.settings.tdr_ab {
+                    1 => 0,
+                    2 => 1,
+                    _ => app.dw_active.unwrap_or(app.master),
+                }
+            } else {
+                app.master
+            };
+            app.watching = side;
+            let s = &app.sides[side];
             let tx_freq_hz = s.cfg.tx_freq_hz;
             let power = s.cfg.power;
             app.radio.set_frequency(s.cfg.freq_hz);
@@ -92,7 +132,11 @@ pub(super) fn set_ptt(app: &mut App, syst: &mut SYST, pressed: bool) {
                 app.rtone_sounding = false;
             }
             app.radio.end_tx(syst);
+            // stay on the side we just talked on and wait for the answer
             app.dual_hold_ticks = DUAL_STANDBY_HOLD_TICKS;
+            if !matches!(app.mode, Mode::External(_)) {
+                app.dw_active = Some(app.watching);
+            }
             app.vox_det_dly = VOX_HOLD_AFTER_PTT_TICKS;
             app.vox_work_dly = 0;
             app.vox_active = false;

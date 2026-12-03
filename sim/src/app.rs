@@ -102,6 +102,8 @@ pub struct App<'a> {
     pub tx_inhibit: bool,
     pub bars: u8,
     pub volt_cv: u16,
+    /// feste Sendeleistung (N8), `None` = Kanal L/M/H
+    pub fixed_power: Option<&'static str>,
 }
 
 impl<'a> App<'a> {
@@ -131,6 +133,7 @@ impl<'a> App<'a> {
             tx_inhibit: false,
             bars: 4,
             volt_cv: 812,
+            fixed_power: None,
         }
     }
 
@@ -144,6 +147,7 @@ impl<'a> App<'a> {
     pub fn dtmf_dial_digit(&self, _idx: usize) -> u8 { 0 }
     pub fn dtmf_dial_len(&self) -> usize { 0 }
     pub fn dual_standby_enabled(&self) -> bool { self.dual }
+    pub fn fixed_power_label(&self) -> Option<&'static str> { self.fixed_power }
     pub fn freq_input_digit(&self, _idx: usize) -> u8 { 0 }
     pub fn freq_input_len(&self) -> usize { 0 }
     pub fn is_key_locked(&self) -> bool { self.locked }
@@ -216,9 +220,10 @@ pub fn scenes() -> Vec<(&'static str, App<'static>)> {
     a.mic = 170;
     v.push(("senden", a));
 
-    // Zweikanal-Überwachung (DW), Empfang auf der unteren Seite
+    // Zweikanal-Überwachung (DW), Empfang auf der unteren Seite, feste 0,5 W
     let mut a = App::base();
     a.dual = true;
+    a.fixed_power = Some("0.5W");
     a.watching = 1;
     a.rx_dbm = Some(-97);
     a.sides[1].tx_tone = SubAudio::Dcs { code: 0o023, inverted: false };

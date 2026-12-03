@@ -29,7 +29,7 @@ echo "== Apps"
 PATH="$(dirname "$OBJCOPY"):$PATH"; export PATH
 for a in hello fm chanmgr scanqt search spectrum; do python3 tools/mkapp.py "apps/$a"; done
 python3 tools/mkapp.py apps/satellite/list apps/satellite/predict apps/satellite/track
-python3 tools/mkapp.py apps/settings/menu apps/settings/radio apps/settings/system
+python3 tools/mkapp.py apps/settings/menu apps/settings/radio apps/settings/system apps/settings/tone
 mkdir -p "$OUT/apps"
 cp apps/*.app "$OUT/apps/"
 cp assets/brand/n8-bootlogo.png "$OUT/"

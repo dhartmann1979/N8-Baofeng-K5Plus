@@ -34,7 +34,12 @@ const MAX_CHANNEL_NUM: u16 = 999;
 const VFO_INPUT_DIGITS: usize = 6;
 const CHANNEL_INPUT_DIGITS: usize = 3;
 
-const DUAL_STANDBY_HOLD_TICKS: u16 = 10;
+// Dual-standby, in polls of 50 ms: listen on each side for 200 ms while both
+// are quiet; after a signal (or our own TX) stay on that side for 3 s so the
+// answer is heard and PTT goes out on that side (TDR-AB).
+const DUAL_STANDBY_DWELL_TICKS: u16 = 4;
+const DUAL_STANDBY_HOLD_TICKS: u16 = 60;
+const DUAL_STANDBY_KEY_TICKS: u16 = 10;
 const TICKS_PER_SECOND: u16 = 100;
 
 const NO_CHANNELS_HOLD_TICKS: u16 = 200;
@@ -132,6 +137,8 @@ pub struct App<'a> {
     tx_prohibited: bool,
     dual_standby: bool,
     dual_hold_ticks: u16,
+    /// Side that carried the last signal while its hold time runs (DW).
+    dw_active: Option<usize>,
     tot_ticks: u16,
 
     key_idle_ticks: u16,
@@ -310,7 +317,8 @@ impl<'a> App<'a> {
             tx_prohibited: false,
             flashlight,
             dual_standby: settings.dual_standby,
-            dual_hold_ticks: DUAL_STANDBY_HOLD_TICKS,
+            dual_hold_ticks: DUAL_STANDBY_DWELL_TICKS,
+            dw_active: None,
             tot_ticks: 0,
             key_idle_ticks: 0,
             vox_det_dly: 0,
@@ -389,7 +397,8 @@ impl<'a> App<'a> {
     // dual standby
     pub fn set_dual_standby(&mut self, syst: &mut SYST, enabled: bool) {
         self.dual_standby = enabled;
-        self.dual_hold_ticks = DUAL_STANDBY_HOLD_TICKS;
+        self.dual_hold_ticks = DUAL_STANDBY_DWELL_TICKS;
+        self.dw_active = None;
 
         // force radio to watch current master side
         if !enabled && self.watching != self.master {
@@ -432,13 +441,15 @@ impl<'a> App<'a> {
         }
         if signal_present {
             self.dual_hold_ticks = DUAL_STANDBY_HOLD_TICKS;
+            self.dw_active = Some(self.watching);
             return;
         }
         if self.dual_hold_ticks > 0 {
             self.dual_hold_ticks -= 1;
             return;
         }
-        self.dual_hold_ticks = DUAL_STANDBY_HOLD_TICKS;
+        self.dw_active = None;
+        self.dual_hold_ticks = DUAL_STANDBY_DWELL_TICKS;
         self.watching = 1 - self.watching;
         self.apply_watching_to_radio(syst);
     }
@@ -946,6 +957,10 @@ impl<'a> App<'a> {
     pub fn is_monitor(&self) -> bool {
         self.radio.is_monitor()
     }
+    pub fn fixed_power_label(&self) -> Option<&'static str> {
+        self.settings.fixed_power_label()
+    }
+
     pub fn dual_standby_enabled(&self) -> bool {
         self.dual_standby
     }

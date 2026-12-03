@@ -15,7 +15,8 @@ pub const KEY_DOWN: u8 = 15;
 
 pub const SETTINGS_BYTES: usize = 168;
 pub const SIDE_CFG_BYTES: usize = 14;
-pub const VISIBLE_ROWS: usize = 8;
+/// 7 Zeilen Liste + Hilfezeile unten
+pub const VISIBLE_ROWS: usize = 7;
 
 pub const COORD_NOT_SET: i32 = i32::MAX;
 pub const RIT_STEP_HZ: i32 = 10;
@@ -25,15 +26,21 @@ pub const STEP_LIST_DECI_HZ: [u32; 9] =
 pub const RTONE_HZ_DIV_10: [u16; 4] = [100, 145, 175, 210];
 pub const CONTACT_COUNT: i32 = 20;
 pub const SUBAUDIO_MAX_INDEX: i32 = 259;
+/// Feste Sendeleistung (wie im Kern `flash_map::PWR_LABEL`).
+pub const PWR_LABEL: [&str; 13] =
+    ["0.25W", "0.5W", "0.75W", "1W", "1.5W", "2W", "2.5W", "3W", "4W", "5W", "6W", "7W", "8W"];
 
 // segments
 
 pub const SEG_MENU: u8 = 0;
 pub const SEG_RADIO: u8 = 1;
 pub const SEG_SYSTEM: u8 = 2;
+pub const SEG_TONE: u8 = 3;
 
-pub const GROUP_SEG: [u8; 6] = [
+pub const GROUP_SEG: [u8; 8] = [
     SEG_RADIO,  // Radio
+    SEG_TONE,   // Tone
+    SEG_TONE,   // Dw
     SEG_MENU,   // Sig
     SEG_MENU,   // Display
     SEG_MENU,   // Keys
@@ -45,10 +52,12 @@ pub const GROUP_SEG: [u8; 6] = [
 const fn have_group(gi: usize) -> bool {
     match gi {
         0 => cfg!(feature = "g_radio"),
-        1 => cfg!(feature = "g_audio"),
-        2 => cfg!(feature = "g_disp"),
-        3 => cfg!(feature = "g_keys"),
-        4 => cfg!(feature = "g_ani"),
+        1 => cfg!(feature = "g_tone"),
+        2 => cfg!(feature = "g_dw"),
+        3 => cfg!(feature = "g_audio"),
+        4 => cfg!(feature = "g_disp"),
+        5 => cfg!(feature = "g_keys"),
+        6 => cfg!(feature = "g_ani"),
         _ => cfg!(feature = "g_system"),
     }
 }
@@ -189,7 +198,8 @@ pub struct Settings {
     busy_lock: bool,
     tx_forbid: bool,
     key_auto_lock: u8,
-    dual_standby: bool,
+    /// Bit 0 DW an, Bits 1-2 TDR-AB, Bits 3-7 feste Sendeleistung (N8).
+    dw_byte: u8,
     vox_switch: bool,
     vox_level: u8,
     tot_level: u8,
@@ -230,7 +240,7 @@ impl Settings {
             busy_lock: buf[2] != 0,
             tx_forbid: buf[3] != 0,
             key_auto_lock: buf[4],
-            dual_standby: buf[5] != 0,
+            dw_byte: buf[5],
             vox_switch: buf[6] != 0,
             vox_level: buf[7],
             tot_level: buf[8],
@@ -269,7 +279,7 @@ impl Settings {
         buf[2] = self.busy_lock as u8;
         buf[3] = self.tx_forbid as u8;
         buf[4] = self.key_auto_lock;
-        buf[5] = self.dual_standby as u8;
+        buf[5] = self.dw_byte;
         buf[6] = self.vox_switch as u8;
         buf[7] = self.vox_level;
         buf[8] = self.tot_level;
@@ -377,6 +387,8 @@ pub enum SettingItem {
     Step,
     Tot,
     Tdr,
+    TdrAb,
+    PwrFix,
     Save,
     Abr,
     BusyLock,
@@ -422,6 +434,8 @@ pub enum SettingItem {
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum SettingsGroup {
     Radio,
+    Tone,
+    Dw,
     Sig,
     Display,
     Keys,
@@ -429,8 +443,13 @@ pub enum SettingsGroup {
     System,
 }
 
-pub const SETTINGS_GROUPS: [SettingsGroup; 6] = [
+/// Einträge je Gruppe (alle Segmente müssen das wissen, um durchgehend zu nummerieren).
+pub const GROUP_LEN: [usize; 8] = [11, 6, 2, 8, 2, 6, 2, 9];
+
+pub const SETTINGS_GROUPS: [SettingsGroup; 8] = [
     SettingsGroup::Radio,
+    SettingsGroup::Tone,
+    SettingsGroup::Dw,
     SettingsGroup::Sig,
     SettingsGroup::Display,
     SettingsGroup::Keys,
@@ -439,14 +458,41 @@ pub const SETTINGS_GROUPS: [SettingsGroup; 6] = [
 ];
 
 impl SettingsGroup {
+    /// Name mit Kennbyte vorn: der Kern zeichnet dafür das N8-Gruppensymbol.
     fn label(self) -> &'static str {
         match self {
-            SettingsGroup::Radio => "RADIO",
-            SettingsGroup::Sig => "AUDIO",
-            SettingsGroup::Display => "DISP",
-            SettingsGroup::Keys => "KEYS",
-            SettingsGroup::Ani => "ANI",
-            SettingsGroup::System => "SYSTEM",
+            SettingsGroup::Radio => "\x01FUNK",
+            SettingsGroup::Tone => "\x08TON & SUCHLAUF",
+            SettingsGroup::Dw => "\x02DOPPELEMPFANG",
+            SettingsGroup::Sig => "\x03AUDIO",
+            SettingsGroup::Display => "\x04ANZEIGE",
+            SettingsGroup::Keys => "\x05TASTEN",
+            SettingsGroup::Ani => "\x06KENNUNG (ANI)",
+            SettingsGroup::System => "\x07SYSTEM",
+        }
+    }
+
+    /// Nummer der ersten Einstellung dieser Gruppe (durchgehend 01, 02 …).
+    fn first_number(self) -> usize {
+        let mut n = 1;
+        let mut i = 0;
+        while i < SETTINGS_GROUPS.len() && SETTINGS_GROUPS[i] != self {
+            n += GROUP_LEN[i];
+            i += 1;
+        }
+        n
+    }
+
+    fn help(self) -> &'static str {
+        match self {
+            SettingsGroup::Radio => "Squelch, Leistung, Ablage",
+            SettingsGroup::Tone => "CTCSS/DCS, Suchlauf",
+            SettingsGroup::Dw => "Zwei Frequenzen hoeren",
+            SettingsGroup::Sig => "Pieptoene, VOX, Roger",
+            SettingsGroup::Display => "Licht, Tastensperre",
+            SettingsGroup::Keys => "Seitentasten belegen",
+            SettingsGroup::Ani => "Kennung beim Senden",
+            SettingsGroup::System => "Band, Ort, Reset, Info",
         }
     }
 
@@ -455,9 +501,13 @@ impl SettingsGroup {
         match self {
             #[cfg(feature = "g_radio")]
             SettingsGroup::Radio => &[
-                Sql, Step, Tot, Tdr, Save, BusyLock, TxForbid, Wn, TxPr, RxCts,
-                TxCts, Sftd, Offse, Scrm, ScanMd, Rit, ChDisp,
+                Sql, Step, Tot, Save, BusyLock, TxForbid, Wn, TxPr, PwrFix,
+                Sftd, Offse,
             ],
+            #[cfg(feature = "g_tone")]
+            SettingsGroup::Tone => &[RxCts, TxCts, Scrm, ScanMd, Rit, ChDisp],
+            #[cfg(feature = "g_dw")]
+            SettingsGroup::Dw => &[Tdr, TdrAb],
             #[cfg(feature = "g_audio")]
             SettingsGroup::Sig => {
                 &[Beep, Vox, VoxLv, VoxDly, Rtone, Tail, Rptrl, Roge]
@@ -492,8 +542,12 @@ impl SettingItem {
             Step => "STEP",
             #[cfg(feature = "g_radio")]
             Tot => "TOT",
-            #[cfg(feature = "g_radio")]
+            #[cfg(feature = "g_dw")]
             Tdr => "TDR",
+            #[cfg(feature = "g_dw")]
+            TdrAb => "TDR-AB",
+            #[cfg(feature = "g_radio")]
+            PwrFix => "PWR-W",
             #[cfg(feature = "g_radio")]
             Save => "SAVE",
             #[cfg(feature = "g_radio")]
@@ -504,21 +558,21 @@ impl SettingItem {
             Wn => "W/N",
             #[cfg(feature = "g_radio")]
             TxPr => "PWR",
-            #[cfg(feature = "g_radio")]
+            #[cfg(feature = "g_tone")]
             RxCts => "R-CTC",
-            #[cfg(feature = "g_radio")]
+            #[cfg(feature = "g_tone")]
             TxCts => "T-CTC",
             #[cfg(feature = "g_radio")]
             Sftd => "SHIFT",
             #[cfg(feature = "g_radio")]
             Offse => "OFFSET",
-            #[cfg(feature = "g_radio")]
+            #[cfg(feature = "g_tone")]
             Scrm => "SCRM",
-            #[cfg(feature = "g_radio")]
+            #[cfg(feature = "g_tone")]
             ScanMd => "SCANMD",
-            #[cfg(feature = "g_radio")]
+            #[cfg(feature = "g_tone")]
             Rit => "RIT",
-            #[cfg(feature = "g_radio")]
+            #[cfg(feature = "g_tone")]
             ChDisp => "CHDISP",
 
             #[cfg(feature = "g_audio")]
@@ -580,6 +634,107 @@ impl SettingItem {
             #[cfg(feature = "g_system")]
             Reset => "RESET",
 
+            #[allow(unreachable_patterns)]
+            _ => "",
+        }
+    }
+
+    /// Deutsche Kurzerklärung für die Hilfezeile (höchstens 26 Zeichen, ASCII).
+    fn help(self) -> &'static str {
+        use SettingItem::*;
+        match self {
+            #[cfg(feature = "g_radio")]
+            Sql => "Rauschsperre 0-9",
+            #[cfg(feature = "g_radio")]
+            Step => "Schrittweite im VFO",
+            #[cfg(feature = "g_radio")]
+            Tot => "Sendezeit-Begrenzung",
+            #[cfg(feature = "g_radio")]
+            Save => "Stromsparen beim Empfang",
+            #[cfg(feature = "g_radio")]
+            BusyLock => "Kein Senden wenn belegt",
+            #[cfg(feature = "g_radio")]
+            TxForbid => "Senden ganz sperren",
+            #[cfg(feature = "g_radio")]
+            Wn => "Bandbreite weit/schmal",
+            #[cfg(feature = "g_radio")]
+            TxPr => "Kanal-Leistung L/M/H",
+            #[cfg(feature = "g_radio")]
+            PwrFix => "Feste Leistung (Schaetzw.)",
+            #[cfg(feature = "g_tone")]
+            RxCts => "Ton/DCS beim Empfang",
+            #[cfg(feature = "g_tone")]
+            TxCts => "Ton/DCS beim Senden",
+            #[cfg(feature = "g_radio")]
+            Sftd => "Ablage-Richtung +/-",
+            #[cfg(feature = "g_radio")]
+            Offse => "Ablage in MHz",
+            #[cfg(feature = "g_tone")]
+            Scrm => "Sprachverschleierung",
+            #[cfg(feature = "g_tone")]
+            ScanMd => "Suchlauf-Fortsetzung",
+            #[cfg(feature = "g_tone")]
+            Rit => "Feinabstimmung (USB)",
+            #[cfg(feature = "g_tone")]
+            ChDisp => "Kanalanzeige Name/Nr/Frq",
+            #[cfg(feature = "g_dw")]
+            Tdr => "A und B abwechselnd hoeren",
+            #[cfg(feature = "g_dw")]
+            TdrAb => "Senden: aktive Seite/A/B",
+            #[cfg(feature = "g_audio")]
+            Beep => "Tastentoene",
+            #[cfg(feature = "g_audio")]
+            Vox => "Sprachgesteuert senden",
+            #[cfg(feature = "g_audio")]
+            VoxLv => "VOX-Empfindlichkeit",
+            #[cfg(feature = "g_audio")]
+            VoxDly => "VOX-Nachlaufzeit",
+            #[cfg(feature = "g_audio")]
+            Rtone => "Relais-Rufton",
+            #[cfg(feature = "g_audio")]
+            Tail => "Rauschen am Ende weg",
+            #[cfg(feature = "g_audio")]
+            Rptrl => "Relais-Nachlauf filtern",
+            #[cfg(feature = "g_audio")]
+            Roge => "Roger-Piep am Ende",
+            #[cfg(feature = "g_disp")]
+            Abr => "Displaylicht aus nach",
+            #[cfg(feature = "g_disp")]
+            AutoLk => "Automatische Tastensperre",
+            #[cfg(feature = "g_keys")]
+            Side1Short => "Seitentaste 1 kurz",
+            #[cfg(feature = "g_keys")]
+            Side1Long => "Seitentaste 1 lang",
+            #[cfg(feature = "g_keys")]
+            Side2Short => "Seitentaste 2 kurz",
+            #[cfg(feature = "g_keys")]
+            Side2Long => "Seitentaste 2 lang",
+            #[cfg(feature = "g_keys")]
+            BandShort => "Band-Taste kurz",
+            #[cfg(feature = "g_keys")]
+            BandLong => "Band-Taste lang",
+            #[cfg(feature = "g_ani")]
+            AniTx => "Kennung beim Senden",
+            #[cfg(feature = "g_ani")]
+            AniCall => "Ziel-Kennung",
+            #[cfg(feature = "g_system")]
+            FLock => "Sendebereich (CE HAM)",
+            #[cfg(feature = "g_system")]
+            Lat => "Breitengrad (Satellit)",
+            #[cfg(feature = "g_system")]
+            Lon => "Laengengrad (Satellit)",
+            #[cfg(feature = "g_system")]
+            BattCal => "Akkuanzeige abgleichen",
+            #[cfg(feature = "g_system")]
+            BootMode => "Startbild Text/Logo",
+            #[cfg(feature = "g_system")]
+            BootSnd => "Startmelodie",
+            #[cfg(feature = "g_system")]
+            Info => "Firmware-Version",
+            #[cfg(feature = "g_system")]
+            ChipId => "Funkchip-Kennung",
+            #[cfg(feature = "g_system")]
+            Reset => "Werkseinstellungen",
             #[allow(unreachable_patterns)]
             _ => "",
         }
@@ -1088,8 +1243,16 @@ fn current_value(api: &Api, st: &ItemsState, item: SettingItem) -> i32 {
         Step => st.side_cfg.freq_step as i32,
         #[cfg(feature = "g_radio")]
         Tot => st.settings.tot_level as i32,
+        #[cfg(feature = "g_dw")]
+        Tdr => (st.settings.dw_byte & 1) as i32,
+        #[cfg(feature = "g_dw")]
+        TdrAb => ((st.settings.dw_byte >> 1) & 3).min(2) as i32,
         #[cfg(feature = "g_radio")]
-        Tdr => st.settings.dual_standby as i32,
+        PwrFix => match st.settings.dw_byte >> 3 {
+            0 => 2, // 0,5 W (Standard)
+            c @ 1..=13 => c as i32,
+            _ => 0, // Kanal
+        },
         #[cfg(feature = "g_radio")]
         BusyLock => st.settings.busy_lock as i32,
         #[cfg(feature = "g_radio")]
@@ -1098,23 +1261,23 @@ fn current_value(api: &Api, st: &ItemsState, item: SettingItem) -> i32 {
         Wn => (!st.side_cfg.wide_band) as i32,
         #[cfg(feature = "g_radio")]
         TxPr => st.side_cfg.power_raw as i32,
-        #[cfg(feature = "g_radio")]
+        #[cfg(feature = "g_tone")]
         RxCts => (api.subaudio_index_of_code)(st.side_cfg.subaudio_rx_code),
-        #[cfg(feature = "g_radio")]
+        #[cfg(feature = "g_tone")]
         TxCts => (api.subaudio_index_of_code)(st.side_cfg.subaudio_tx_code),
-        #[cfg(feature = "g_radio")]
+        #[cfg(feature = "g_tone")]
         Scrm => st.settings.scramble_level as i32,
         #[cfg(feature = "g_radio")]
         Sftd => st.side_cfg.freq_dir as i32,
         #[cfg(feature = "g_radio")]
         Offse => st.side_cfg.offset_hz as i32,
-        #[cfg(feature = "g_radio")]
+        #[cfg(feature = "g_tone")]
         ScanMd => st.settings.scan_mode as i32,
-        #[cfg(feature = "g_radio")]
+        #[cfg(feature = "g_tone")]
         Rit => st.settings.rit_offset as i32,
         #[cfg(feature = "g_radio")]
         Save => st.settings.save_level as i32,
-        #[cfg(feature = "g_radio")]
+        #[cfg(feature = "g_tone")]
         ChDisp => st.settings.channel_display_mode as i32,
 
         #[cfg(feature = "g_audio")]
@@ -1191,20 +1354,26 @@ fn adjust(api: &Api, st: &mut ItemsState, item: SettingItem, up: bool) {
         #[cfg(feature = "g_radio")]
         Sftd => clamp_step(cur, up, 0, 2),
         #[cfg(feature = "g_radio")]
-        Tdr | BusyLock | TxForbid | Wn => 1 - cur,
+        BusyLock | TxForbid | Wn => 1 - cur,
+        #[cfg(feature = "g_radio")]
+        PwrFix => clamp_step(cur, up, 0, 13),
+        #[cfg(feature = "g_dw")]
+        Tdr => 1 - cur,
+        #[cfg(feature = "g_dw")]
+        TdrAb => clamp_step(cur, up, 0, 2),
         #[cfg(feature = "g_radio")]
         TxPr => clamp_step(cur, up, 0, 2),
-        #[cfg(feature = "g_radio")]
+        #[cfg(feature = "g_tone")]
         RxCts | TxCts => wrap_step(cur, up, -1, SUBAUDIO_MAX_INDEX),
-        #[cfg(feature = "g_radio")]
+        #[cfg(feature = "g_tone")]
         Scrm => clamp_step(cur, up, 0, 3),
-        #[cfg(feature = "g_radio")]
+        #[cfg(feature = "g_tone")]
         ScanMd => clamp_step(cur, up, 0, 2),
-        #[cfg(feature = "g_radio")]
+        #[cfg(feature = "g_tone")]
         Rit => clamp_step(cur, up, -127, 127),
         #[cfg(feature = "g_radio")]
         Save => clamp_step(cur, up, 0, 4),
-        #[cfg(feature = "g_radio")]
+        #[cfg(feature = "g_tone")]
         ChDisp => clamp_step(cur, up, 0, 2),
 
         #[cfg(feature = "g_audio")]
@@ -1271,8 +1440,15 @@ fn apply(api: &Api, st: &mut ItemsState, item: SettingItem, v: i32) {
         Step => st.side_cfg.freq_step = v as u8,
         #[cfg(feature = "g_radio")]
         Tot => st.settings.tot_level = v as u8,
+        #[cfg(feature = "g_dw")]
+        Tdr => st.settings.dw_byte = (st.settings.dw_byte & !1) | (v as u8 & 1),
+        #[cfg(feature = "g_dw")]
+        TdrAb => st.settings.dw_byte = (st.settings.dw_byte & !6) | ((v as u8 & 3) << 1),
         #[cfg(feature = "g_radio")]
-        Tdr => st.settings.dual_standby = v != 0,
+        PwrFix => {
+            let code = if v == 0 { 31 } else { v as u8 };
+            st.settings.dw_byte = (st.settings.dw_byte & 7) | (code << 3)
+        }
         #[cfg(feature = "g_radio")]
         BusyLock => st.settings.busy_lock = v != 0,
         #[cfg(feature = "g_radio")]
@@ -1281,23 +1457,23 @@ fn apply(api: &Api, st: &mut ItemsState, item: SettingItem, v: i32) {
         Wn => st.side_cfg.wide_band = v == 0,
         #[cfg(feature = "g_radio")]
         TxPr => st.side_cfg.power_raw = v as u8,
-        #[cfg(feature = "g_radio")]
+        #[cfg(feature = "g_tone")]
         RxCts => st.side_cfg.subaudio_rx_code = (api.subaudio_code_of_index)(v),
-        #[cfg(feature = "g_radio")]
+        #[cfg(feature = "g_tone")]
         TxCts => st.side_cfg.subaudio_tx_code = (api.subaudio_code_of_index)(v),
-        #[cfg(feature = "g_radio")]
+        #[cfg(feature = "g_tone")]
         Scrm => st.settings.scramble_level = v as u8,
         #[cfg(feature = "g_radio")]
         Sftd => st.side_cfg.freq_dir = v as u8,
         #[cfg(feature = "g_radio")]
         Offse => st.side_cfg.offset_hz = v as u32,
-        #[cfg(feature = "g_radio")]
+        #[cfg(feature = "g_tone")]
         ScanMd => st.settings.scan_mode = v as u8,
         #[cfg(feature = "g_radio")]
         Save => st.settings.save_level = v as u8,
-        #[cfg(feature = "g_radio")]
+        #[cfg(feature = "g_tone")]
         ChDisp => st.settings.channel_display_mode = v as u8,
-        #[cfg(feature = "g_radio")]
+        #[cfg(feature = "g_tone")]
         Rit => st.settings.rit_offset = v as i8,
 
         #[cfg(feature = "g_audio")]
@@ -1570,7 +1746,26 @@ fn value_text_for(
             w.len
         }
         #[cfg(feature = "g_radio")]
-        Tdr | BusyLock | TxForbid => on_off(out, current_value(api, st, item)),
+        BusyLock | TxForbid => on_off(out, current_value(api, st, item)),
+        #[cfg(feature = "g_dw")]
+        Tdr => on_off(out, current_value(api, st, item)),
+        #[cfg(feature = "g_dw")]
+        TdrAb => write_str(
+            out,
+            match current_value(api, st, item) {
+                1 => "A",
+                2 => "B",
+                _ => "AKTIVE SEITE",
+            },
+        ),
+        #[cfg(feature = "g_radio")]
+        PwrFix => write_str(
+            out,
+            match current_value(api, st, item) {
+                0 => "KANAL L/M/H",
+                i => PWR_LABEL[i as usize - 1],
+            },
+        ),
         #[cfg(feature = "g_radio")]
         Wn => write_str(
             out,
@@ -1582,7 +1777,7 @@ fn value_text_for(
         ),
         #[cfg(feature = "g_radio")]
         TxPr => write_str(out, power_label(current_value(api, st, item) as u8)),
-        #[cfg(feature = "g_radio")]
+        #[cfg(feature = "g_tone")]
         RxCts | TxCts => {
             let v = current_value(api, st, item);
             (api.subaudio_format)(v, out.as_mut_ptr(), 18) as usize
@@ -1596,7 +1791,7 @@ fn value_text_for(
             w.u32((hz % 1_000_000) / 100, 4);
             w.len
         }
-        #[cfg(feature = "g_radio")]
+        #[cfg(feature = "g_tone")]
         ScanMd => write_str(
             out,
             match current_value(api, st, item) {
@@ -1605,7 +1800,7 @@ fn value_text_for(
                 _ => "CARR",
             },
         ),
-        #[cfg(feature = "g_radio")]
+        #[cfg(feature = "g_tone")]
         Rit => {
             let hz = current_value(api, st, item) * RIT_STEP_HZ;
             let mut w = Out::new(out);
@@ -1617,7 +1812,7 @@ fn value_text_for(
             w.str("Hz");
             w.len
         }
-        #[cfg(feature = "g_radio")]
+        #[cfg(feature = "g_tone")]
         Scrm | Save => {
             let v = current_value(api, st, item);
             if v == 0 {
@@ -1628,7 +1823,7 @@ fn value_text_for(
                 w.len
             }
         }
-        #[cfg(feature = "g_radio")]
+        #[cfg(feature = "g_tone")]
         ChDisp => write_str(
             out,
             match current_value(api, st, item) {
@@ -1777,7 +1972,11 @@ fn draw(api: &Api) -> AppResult {
                 }
                 Phase::Items(st) => {
                     let item = st.group.items()[gi];
-                    write_str(&mut rows[i].label, item.label());
+                    let num = st.group.first_number() + gi;
+                    rows[i].label[0] = b'0' + (num / 10) as u8;
+                    rows[i].label[1] = b'0' + (num % 10) as u8;
+                    rows[i].label[2] = b' ';
+                    write_str(&mut rows[i].label[3..], item.label());
                     let n = value_text_for(api, st, gi, &mut rows[i].value);
                     rows[i].has_value = n > 0;
                 }
@@ -1786,21 +1985,22 @@ fn draw(api: &Api) -> AppResult {
         }
     }
 
-    let mut title_buf = [0u8; 16];
-    match &state.phase {
-        Phase::Groups { .. } => {
-            write_str(&mut title_buf, "SETTINGS");
-        }
-        Phase::Items(st) => {
-            write_str(&mut title_buf, st.group.label());
-        }
-        _ => {}
-    }
+    // Titel, dann \x1f und die Hilfezeile (der Kern zeichnet sie unten)
+    let mut title_buf = [0u8; 48];
+    let (title, help) = match &state.phase {
+        Phase::Groups { index } => ("EINSTELLUNGEN", SETTINGS_GROUPS[*index].help()),
+        Phase::Items(st) => (&st.group.label()[1..], st.item().help()),
+        _ => ("", ""),
+    };
+    let mut n = write_str(&mut title_buf, title);
+    title_buf[n] = 0x1f;
+    n += 1;
+    write_str(&mut title_buf[n..], help);
 
     let rows_ptr = core::ptr::addr_of!(ROWS) as *const ListRow;
     (api.draw_list)(
         title_buf.as_ptr(),
-        16,
+        title_buf.len() as u16,
         rows_ptr,
         VISIBLE_ROWS as u16,
         window_start as u16,

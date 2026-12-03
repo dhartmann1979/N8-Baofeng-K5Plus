@@ -2,14 +2,14 @@
 title: "N8-K5Plus"
 subtitle: "Handbuch – offene Firmware im N8-Design für das Baofeng K5Plus"
 lang: de
-version: "0.7.0"
+version: "0.8.0"
 ---
 
 <p align="center"><img src="../../../assets/brand/n8-k5plus-banner.png" width="520" alt="N8 K5Plus"></p>
 
 # N8-K5Plus – Handbuch
 
-Version 0.7.0 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
+Version 0.8.0 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
 
 Dieses Handbuch beschreibt alles vom Prüfen des Geräts bis zum ersten Durchgang. Wer nur schnell
 loslegen will, findet die Kurzfassung in der [Anleitung](../../anleitung/de/README.md). Als PDF liegt
@@ -155,7 +155,7 @@ BK4819-Variante.
 | **Falsche Variante** | Die falsche Datei (YP07 ↔ NRF) oder eine BK-/L-Platine: Die Firmware startet ggf., aber Senden/Empfang funktionieren nicht. Die NRF-Fassung sendet nicht, wenn sie den YP07-Chip (`0x4829`) erkennt. |
 | **Abbruch während des Flashens** | Kabel oder Strom weg mitten im Schreiben → Gerät startet nicht. Der Bootloader selbst wird nicht überschrieben; ein neuer Versuch im Flash-Modus ist meist möglich, aber nicht garantiert. |
 | **CHIRP** | CHIRP spricht mit N8-K5Plus **nicht** direkt. Die Kanalliste sichert und spielt der N8-Flasher zurück (Kapitel 4.10) – als CHIRP-Datei, die CHIRP öffnen und bearbeiten kann. |
-| **Ungeprüfte N8-Fassung** | Die Grundlage ist an YP07-Geräten erprobt; die N8-Fassung 0.7.0 noch **nicht an echter Hardware**. Rückmeldungen bitte als [Issue](https://github.com/dhartmann1979/N8-Baofeng-K5Plus/issues). |
+| **Ungeprüfte N8-Fassung** | Die Grundlage ist an YP07-Geräten erprobt; die N8-Fassung 0.8.0 noch **nicht an echter Hardware**. Rückmeldungen bitte als [Issue](https://github.com/dhartmann1979/N8-Baofeng-K5Plus/issues). |
 | **Gewährleistung** | Mit fremder Firmware erlischt in der Regel die Gewährleistung des Händlers. |
 
 ---
@@ -217,7 +217,7 @@ zurückgelesen und verglichen.
 
 ### 4.5 Nach dem Flashen prüfen
 
-- *N8 MENU* → *SETTINGS* → *SYSTEM* → **`FLOCK` muss `CE HAM` zeigen.**
+- *N8 MENU* → *SETTINGS* → *SYSTEM* → **`FLOCK` (38) muss `CE HAM` zeigen.**
 - *SYSTEM* → `VER` zeigt `K5PLUS` / `N8-K5PLUS`. `CHIPID` ist auf YP07 `0x4829`, auf NRF ein anderer Wert
   (bitte notieren und melden).
 - Kurz auf einer freien Frequenz mit **LOW** in eine Dummy-Load oder auf ein bekanntes Relais senden und
@@ -431,7 +431,7 @@ Feldname klein links, Wert groß rechts:
 Unten links steht die zweite eigene Textzeile in Gelb, rechts die Platine (`YP07` oder `NRF`) und die Kennung
 des Funkchips. Standardtexte sind *DIE N8SCHICHT* und *73 - N8-K5PLUS*; eigene Texte (z. B. Rufzeichen und
 Name) werden unten auf die freie Breite gekürzt.
-Mit `BOOTSCR` (Kapitel 9.6) lässt sich stattdessen das N8-Startbild oder gar nichts zeigen.
+Mit `BOOTSCR` (Kapitel 9.8) lässt sich stattdessen das N8-Startbild oder gar nichts zeigen.
 
 ### 5.2 Bereitschaftsanzeige
 
@@ -464,8 +464,9 @@ Beim **Empfang** erscheint `RX` in Grün, das S-Meter zeigt Pegel in dBm und S-S
   <img src="../../screenshots/flugfunk-am.png" width="240" alt="Flugfunk in AM">
 </p>
 
-Mit **DWR** (Zweikanal-Überwachung) hört das Gerät abwechselnd auf beiden Seiten; die Seite mit
-Signal zeigt `RX`, das S-Meter beginnt mit `A` bzw. `B`. Im Flugfunkbereich schaltet die Betriebsart
+Mit **DWR** (Doppelempfang) hört das Gerät abwechselnd auf beiden Seiten; die Seite mit
+Signal zeigt `RX`, das S-Meter beginnt mit `A` bzw. `B` (Kapitel 7.5). Statt `LOW`/`MID`/`HIGH` steht
+die feste Sendeleistung, z. B. `0.5W`, wenn sie eingestellt ist (Kapitel 9.1). Im Flugfunkbereich schaltet die Betriebsart
 auf **AM** und breitbandig (`WIDE`).
 
 ### 5.5 Sendesperre und Tastensperre
@@ -490,7 +491,7 @@ PTT **TX PROHIBITED**. Das gelbe Schloss oben links zeigt die Tastensperre.
 | **A/B** | aktive Seite wechseln | – |
 | **\*** | DTMF-Wählmodus (Ziffern werden gesammelt) | **Tastensperre** ein/aus |
 | **#** | – | **Suchlauf** starten |
-| **Seitentaste 1 / 2, BAND/SCAN** | frei belegbar (Kapitel 9.4), Standard: Seitentaste 2 = Taschenlampe, SCAN = Suchlauf | frei belegbar |
+| **Seitentaste 1 / 2, BAND/SCAN** | frei belegbar (Kapitel 9.6), Standard: Seitentaste 2 = Taschenlampe, SCAN = Suchlauf | frei belegbar |
 
 Bei gesperrten Tasten gehen nur noch die Seitentasten und das lange Drücken von **\***.
 
@@ -515,17 +516,29 @@ ob Name, Frequenz oder beides angezeigt wird.
 Für ein 70-cm-Relais (z. B. Ausgabe 439,075 MHz, Eingabe 431,475 MHz, Ton 67,0 Hz):
 
 1. Frequenz 439,075 einstellen.
-2. *SETTINGS* → *RADIO*: `SHIFT` = `-`, `OFFSET` = `7.6000`, `T-CTC` = `67.0`.
-3. Zum Öffnen eines Relais mit 1750 Hz eine Seitentaste auf `TX TONE` legen (Kapitel 9.4); Tonhöhe in `RTONE`.
+2. *SETTINGS* → *FUNK*: `SHIFT` = `-`, `OFFSET` = `7.6000`; *TON & SUCHLAUF*: `T-CTC` = `67.0`.
+3. Zum Öffnen eines Relais mit 1750 Hz eine Seitentaste auf `TX TONE` legen (Kapitel 9.6); Tonhöhe in `RTONE`.
 
 ### 7.4 Suchlauf
 
 **#** lang drücken startet den Suchlauf über Kanäle bzw. VFO. Was bei einem Signal passiert, stellt
 `SCANMD` ein: `TIME` (kurz halten, weiter), `CARR` (halten, solange Signal), `STOP` (anhalten).
 
-### 7.5 Zweikanal-Überwachung
+### 7.5 Doppelempfang (DW)
 
-`DWR` lässt das Gerät beide Seiten abhören. Gesendet wird immer auf der aktiven Seite (blauer Streifen).
+Mit `TDR` = `ON` (*SETTINGS* → *DOPPELEMPFANG*) hört das Gerät beide Seiten ab – wie bei einem
+richtigen Funkgerät:
+
+- **Ohne Signal** wechselt es alle **0,2 s** zwischen A und B, damit kein Gesprächsanfang verloren geht.
+- **Kommt ein Signal**, bleibt es auf dieser Seite und **hält noch 3 s nach dem Ende** – so ist auch
+  die Antwort zu hören. Nach eigenem Senden hält es ebenfalls 3 s.
+- **Senden:** `TDR-AB` legt fest, wohin die PTT sendet: `AKTIVE SEITE` (Standard) sendet in diesen
+  3 s auf der Seite, auf der gerade gesprochen wurde, sonst auf der Hauptseite (blauer Streifen);
+  `A` bzw. `B` sendet immer auf dieser Seite.
+- Beim Bedienen der Tasten bleibt es kurz (0,5 s) auf der aktuellen Seite.
+
+> **Hinweis:** Die Zeiten (0,2 s Wechsel, 3 s Halten) sind am Gerät noch nicht ausgiebig erprobt. Falls die
+> Rauschsperre zu träge öffnet und Gesprächsanfänge fehlen, bitte melden.
 
 ---
 
@@ -557,33 +570,69 @@ Jede App hat ein eigenes Icon aus dem N8-Iconset; die Auswahl ist blau hinterleg
 
 ## 9. Einstellungen
 
-*N8 MENU* → **SETTINGS**. Die Einstellungen sind in Gruppen geteilt. In einer Liste mit **▲/▼**
-wählen, mit **MENU** ändern (`^ Wert v` erscheint), mit **▲/▼** den Wert wählen, **MENU** speichert,
-**EXIT** bricht ab.
+*N8 MENU* → **SETTINGS**. Die Einstellungen sind in **acht Gruppen mit N8-Symbolen** geteilt; jede
+Einstellung hat eine **feste Nummer** (01–46), und die **Hilfezeile** unten erklärt auf Deutsch, was der
+gewählte Punkt tut. In einer Liste mit **▲/▼** wählen, mit **MENU** ändern (`^ Wert v` erscheint),
+mit **▲/▼** den Wert wählen, **MENU** speichert, **EXIT** bricht ab bzw. geht zurück.
 
-<p align="center"><img src="../../screenshots/einstellungen-radio.png" width="320" alt="Einstellungen RADIO"></p>
+<p align="center">
+  <img src="../../screenshots/einstellungen.png" width="240" alt="Einstellungen: Gruppen">
+  <img src="../../screenshots/einstellungen-radio.png" width="240" alt="Einstellungen FUNK">
+</p>
 
-### 9.1 RADIO
+| Nr. | Gruppe | Inhalt |
+|---|---|---|
+| 01–11 | **FUNK** | Rauschsperre, Raster, Sendezeit, Leistung, Ablage |
+| 12–17 | **TON & SUCHLAUF** | CTCSS/DCS, Suchlauf, Feinabstimmung, Kanalanzeige |
+| 18–19 | **DOPPELEMPFANG** | DW ein/aus, Sendeseite |
+| 20–27 | **AUDIO** | Tastentöne, VOX, Rufton, Roger |
+| 28–29 | **ANZEIGE** | Licht, Tastensperre |
+| 30–35 | **TASTEN** | Seitentasten belegen |
+| 36–37 | **KENNUNG (ANI)** | Kennung beim Senden |
+| 38–46 | **SYSTEM** | Sendebereich, Standort, Akku, Start, Info, Reset |
 
-| Punkt | Bedeutung |
-|---|---|
-| `SQL` | Rauschsperre 0–9 |
-| `STEP` | Abstimmschritt (z. B. 12.5K) |
-| `TOT` | maximale Sendezeit |
-| `TDR` | Zweikanal-Überwachung (DWR) |
-| `SAVE` | Stromsparen |
-| `BCL` | nicht senden, wenn der Kanal belegt ist |
-| `TXINH` | **Senden ganz sperren** |
-| `W/N` | Bandbreite breit/schmal |
-| `PWR` | Sendeleistung LOW/MID/HIGH |
-| `R-CTC`, `T-CTC` | Ton (CTCSS/DCS) für Empfang bzw. Senden |
-| `SHIFT`, `OFFSET` | Ablagerichtung und -betrag für Relais |
-| `SCRM` | Sprachverschleierung – im Amateurfunk **nicht erlaubt**, auf `OFF` lassen |
-| `SCANMD` | Verhalten beim Suchlauf (`TIME`, `CARR`, `STOP`) |
-| `RIT` | Empfänger-Feinverstimmung |
-| `CHDISP` | Anzeige im Kanalbetrieb: `FREQ`, `NAME`, `NAME+F` |
+### 9.1 FUNK
 
-### 9.2 AUDIO
+| Nr. | Punkt | Bedeutung |
+|---|---|---|
+| 01 | `SQL` | Rauschsperre 0–9 |
+| 02 | `STEP` | Abstimmschritt (z. B. 12.5K) |
+| 03 | `TOT` | maximale Sendezeit |
+| 04 | `SAVE` | Stromsparen |
+| 05 | `BCL` | nicht senden, wenn der Kanal belegt ist |
+| 06 | `TXINH` | **Senden ganz sperren** |
+| 07 | `W/N` | Bandbreite breit/schmal |
+| 08 | `PWR` | Kanal-Leistung LOW/MID/HIGH (gilt nur bei `PWR-W` = `KANAL L/M/H`) |
+| 09 | `PWR-W` | **Feste Sendeleistung** in 13 Stufen: `0.25W`, `0.5W`, `0.75W`, `1W`, `1.5W`, `2W`, `2.5W`, `3W`, `4W`, `5W`, `6W`, `7W`, `8W` – oder `KANAL L/M/H`. **Standard: `0.5W`** |
+| 10, 11 | `SHIFT`, `OFFSET` | Ablagerichtung und -betrag für Relais |
+
+> **Wie genau ist `PWR-W`?** Die Leistung regelt der Funkchip über einen Sollwert (APC), den jedes
+> Gerät ab Werk für LOW, MID und HIGH je Band kalibriert hat. N8-K5Plus rechnet die Watt-Stufen aus
+> **dieser Kalibrierung deines Geräts** um: zwischen 2 W (LOW), 5 W (MID) und 8 W (HIGH) linear,
+> unter 2 W nach der Leistungskurve (Leistung ∝ Sollwert²). Die Werte sind daher **Schätzwerte** – für
+> genaue Angaben mit einem Leistungsmesser an einer Dummy-Load nachmessen. Mehr als HIGH geht nie. Fehlt
+> die Kalibrierung für ein Band, gilt die Kanal-Leistung.
+
+### 9.2 TON & SUCHLAUF
+
+| Nr. | Punkt | Bedeutung |
+|---|---|---|
+| 12, 13 | `R-CTC`, `T-CTC` | Ton (CTCSS/DCS) für Empfang bzw. Senden |
+| 14 | `SCRM` | Sprachverschleierung – im Amateurfunk **nicht erlaubt**, auf `OFF` lassen |
+| 15 | `SCANMD` | Verhalten beim Suchlauf (`TIME`, `CARR`, `STOP`) |
+| 16 | `RIT` | Empfänger-Feinverstimmung |
+| 17 | `CHDISP` | Anzeige im Kanalbetrieb: `FREQ`, `NAME`, `NAME+F` |
+
+### 9.3 DOPPELEMPFANG
+
+<p align="center"><img src="../../screenshots/einstellungen-dw.png" width="240" alt="Einstellungen DOPPELEMPFANG"></p>
+
+| Nr. | Punkt | Bedeutung |
+|---|---|---|
+| 18 | `TDR` | Doppelempfang ein/aus (Kapitel 7.5) |
+| 19 | `TDR-AB` | Sendeseite: `AKTIVE SEITE` (wo zuletzt gesprochen wurde), `A` oder `B` |
+
+### 9.4 AUDIO
 
 | Punkt | Bedeutung |
 |---|---|
@@ -594,14 +643,14 @@ wählen, mit **MENU** ändern (`^ Wert v` erscheint), mit **▲/▼** den Wert w
 | `RPTRL` | Verzögerung für das Relais-Ende (Rauschschwanz) in 100-ms-Schritten, 0–1 s |
 | `ROGER` | Quittungston am Ende: `OFF`, `ROGER`, `MDC1200` |
 
-### 9.3 DISP
+### 9.5 ANZEIGE
 
 | Punkt | Bedeutung |
 |---|---|
 | `ABR` | Leuchtdauer der Hintergrundbeleuchtung |
 | `AUTOLK` | automatische Tastensperre nach 5/10/15 s |
 
-### 9.4 KEYS
+### 9.6 TASTEN
 
 `S1-SH`, `S1-LG`, `S2-SH`, `S2-LG`, `BND-SH`, `BND-LG` legen fest, was Seitentaste 1, Seitentaste 2
 und die BAND/SCAN-Taste bei kurzem (`SH`) bzw. langem (`LG`) Drücken tun:
@@ -609,11 +658,11 @@ und die BAND/SCAN-Taste bei kurzem (`SH`) bzw. langem (`LG`) Drücken tun:
 `NONE`, `WIDE/NAR`, `MONITOR` (Rauschsperre öffnen), `MODE` (FM/AM), `TX TONE` (Tonruf senden),
 `SCAN`, `POWER` (Leistung umschalten), `LIGHT` (Taschenlampe), `REVERSE` (Ablage umkehren).
 
-### 9.5 ANI
+### 9.7 KENNUNG (ANI)
 
 `ANI-TX` sendet beim Drücken der PTT eine Kennung, `CALL` legt sie fest.
 
-### 9.6 SYSTEM
+### 9.8 SYSTEM
 
 | Punkt | Bedeutung |
 |---|---|
@@ -689,7 +738,7 @@ und die BAND/SCAN-Taste bei kurzem (`SH`) bzw. langem (`LG`) Drücken tun:
 | **VFO** | freie Frequenzeingabe |
 | **CTCSS / DCS** | Unterton bzw. Digitalcode, öffnet Relais oder filtert Empfang |
 | **Ablage / Shift** | Abstand zwischen Sende- und Empfangsfrequenz am Relais |
-| **DWR / TDR** | Zweikanal-Überwachung |
+| **DWR / TDR** | Doppelempfang: beide Seiten abwechselnd abhören |
 | **VOX** | Senden per Sprache statt PTT |
 | **S-Meter** | Anzeige der Empfangsstärke (S1–S9, darüber in dB) |
 | **YP07** | Platinenvariante mit FD6818B-Funkchip – Hauptziel von N8-K5Plus |

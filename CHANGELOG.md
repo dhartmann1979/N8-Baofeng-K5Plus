@@ -1,5 +1,21 @@
 # Änderungen
 
+## 0.8.0 – 2026-12-03
+
+Firmware fertiggestellt: **echter Doppelempfang**, **neues Einstellungsmenü** und **Sendeleistung in 13 Stufen**.
+
+- **Doppelempfang (DW):** ohne Signal Wechsel zwischen A und B alle 0,2 s; bei Signal bleibt das Gerät auf der
+  Seite und hält noch 3 s nach dem Ende (auch nach eigenem Senden), beim Bedienen 0,5 s.
+  Neu `TDR-AB`: Senden auf der **aktiven Seite** (Standard), immer **A** oder immer **B**.
+- **Sendeleistung `PWR-W`:** feste Leistung in 13 Stufen von 0,25 W bis 8 W oder wie bisher je Kanal (L/M/H).
+  **Ab Werk 0,5 W.** Die Watt-Werte sind aus der Kalibrierung dieses Geräts geschätzt (Low = 2 W, Mid = 5 W,
+  High = 8 W, dazwischen gerechnet) – nicht gemessen. Die Anzeige zeigt die feste Leistung, z. B. `0.5W`.
+- **Einstellungsmenü in Gruppen** mit N8-Symbolen: FUNK, TON & SUCHLAUF, DOPPELEMPFANG, AUDIO, ANZEIGE, TASTEN,
+  KENNUNG (ANI), SYSTEM. Jede Einstellung hat eine feste Nummer (01–46), unten erklärt eine **deutsche
+  Hilfezeile**, was sie tut.
+- Die Einstellungen-App hat jetzt 4 Teile (neu: `tone`), jeder bleibt unter 8 KB Arbeitsspeicher.
+- Flashen ist endgültig. Erste Sendeversuche bitte mit 0,5 W in eine Dummy-Last.
+
 ## 0.7.0 – 2026-12-03
 
 Neu: **Bluetooth-Flashtest** – prüft gefahrlos, ob Flashen über den TD-BL-1 gehen kann, und gibt es nur dann frei.

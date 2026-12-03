@@ -870,6 +870,10 @@ impl<'a> ListSource for BufferListSource<'a> {
         self.total
     }
 
+    fn icon(&mut self, index: usize) -> Option<&'static crate::ui::n8icons::Icon> {
+        crate::ui::n8icons::for_group(self.window_row(index)?.label[0])
+    }
+
     fn label(&mut self, index: usize, w: &mut dyn core::fmt::Write) {
         if let Some(row) = self.window_row(index) {
             let end = row
@@ -877,7 +881,9 @@ impl<'a> ListSource for BufferListSource<'a> {
                 .iter()
                 .position(|&b| b == 0)
                 .unwrap_or(row.label.len());
-            if let Ok(s) = core::str::from_utf8(&row.label[..end]) {
+            // N8: Kennbyte für ein Gruppen-Symbol überspringen
+            let start = (end > 0 && row.label[0] < 9) as usize;
+            if let Ok(s) = core::str::from_utf8(&row.label[start..end]) {
                 let _ = w.write_str(s);
             }
         }

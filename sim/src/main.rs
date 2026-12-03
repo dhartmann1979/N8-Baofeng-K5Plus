@@ -152,20 +152,43 @@ fn main() {
         f.save(&out.join(format!("{name}.png")), scale);
     }
 
-    // Einstellungsliste (Beispielwerte, gezeichnet mit dem Listen-Code der Firmware)
+    // Einstellungen (Beispielwerte, gezeichnet mit dem Listen-Code der Firmware;
+    // Kennbyte 1..=8 vorn = Gruppensymbol, "\x1f" im Titel = Hilfezeile)
     struct Rows(&'static [(&'static str, &'static str)]);
     impl ui::list::ListSource for Rows {
         fn row_count(&mut self) -> usize { self.0.len() }
-        fn label(&mut self, i: usize, w: &mut dyn core::fmt::Write) { let _ = w.write_str(self.0[i].0); }
-        fn value(&mut self, i: usize, w: &mut dyn core::fmt::Write) -> bool { let _ = w.write_str(self.0[i].1); true }
+        fn icon(&mut self, i: usize) -> Option<&'static ui::n8icons::Icon> {
+            ui::n8icons::for_group(self.0[i].0.as_bytes()[0])
+        }
+        fn label(&mut self, i: usize, w: &mut dyn core::fmt::Write) {
+            let l = self.0[i].0;
+            let _ = w.write_str(if l.as_bytes()[0] < 9 { &l[1..] } else { l });
+        }
+        fn value(&mut self, i: usize, w: &mut dyn core::fmt::Write) -> bool {
+            let _ = w.write_str(self.0[i].1);
+            !self.0[i].1.is_empty()
+        }
     }
-    let mut f = Frame::new();
-    let mut rows = Rows(&[
-        ("SQL", "3"), ("STEP", "12.5K"), ("TOT", "60S"), ("TDR", "OFF"),
-        ("SAVE", "ON"), ("BCL", "OFF"), ("TXINH", "ON"), ("W/N", "NAR"),
-    ]);
-    ui::render_list(&mut f, "RADIO", &mut rows, 6, true);
-    f.save(&out.join("einstellungen-radio.png"), scale);
+    let shots: [(&str, &str, &'static [(&'static str, &'static str)], usize, bool); 3] = [
+        ("einstellungen", "EINSTELLUNGEN\x1fZwei Frequenzen hoeren", &[
+            ("\x01FUNK", ""), ("\x08TON & SUCHLAUF", ""), ("\x02DOPPELEMPFANG", ""),
+            ("\x03AUDIO", ""), ("\x04ANZEIGE", ""), ("\x05TASTEN", ""), ("\x06KENNUNG (ANI)", ""),
+            ("\x07SYSTEM", ""),
+        ], 2, false),
+        ("einstellungen-radio", "FUNK\x1fFeste Leistung (Schaetzw.)", &[
+            ("01 SQL", "3"), ("02 STEP", "12.5K"), ("03 TOT", "60S"), ("04 SAVE", "ON"),
+            ("05 BCL", "OFF"), ("06 TXINH", "OFF"), ("07 W/N", "NAR"), ("08 PWR", "HIGH"),
+            ("09 PWR-W", "0.5W"), ("10 SHIFT", "OFF"), ("11 OFFSET", "0.000"),
+        ], 8, true),
+        ("einstellungen-dw", "DOPPELEMPFANG\x1fSenden: aktive Seite/A/B", &[
+            ("18 TDR", "ON"), ("19 TDR-AB", "AKTIVE SEITE"),
+        ], 1, false),
+    ];
+    for (name, title, rows, sel, arrows) in shots {
+        let mut f = Frame::new();
+        ui::render_list(&mut f, title, &mut Rows(rows), sel, arrows);
+        f.save(&out.join(format!("{name}.png")), scale);
+    }
 
     // Bereitschaftsanzeige in verschiedenen Lagen
     for (name, scene) in app::scenes() {

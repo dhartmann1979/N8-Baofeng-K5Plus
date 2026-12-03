@@ -13,6 +13,8 @@ bench = false
 [features]
 default = ["g_system"]
 g_radio = []
+g_dw = []
+g_tone = []
 g_audio = []
 g_disp = []
 g_keys = []

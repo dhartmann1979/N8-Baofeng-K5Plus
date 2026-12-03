@@ -123,14 +123,24 @@ pub(crate) fn draw_list<D>(
 ) where
     D: DrawTarget<Color = Rgb565>,
 {
+    // N8: "Titel\x1fHilfetext" → Hilfezeile unten, eine Zeile weniger Liste
+    let (title, footer) = match title.split_once('\x1f') {
+        Some((t, f)) => (t, f),
+        None => (title, ""),
+    };
+    let rows = VISIBLE_ROWS - (!footer.is_empty()) as usize;
     let total = source.row_count();
-    let top = scroll_top(total, selected);
+    let top = scroll_top(total, selected, rows);
 
     let title_changed = !cache.matches_title(title);
     let first = cache.selected.is_none() || title_changed;
 
     if first {
-        draw_full(lcd, title, source, selected, show_arrows, total, top);
+        clear_strip(lcd, 0, SCREEN_H);
+        draw_title(lcd, title);
+        for slot in 0..rows {
+            draw_row(lcd, source, top + slot, selected, show_arrows, total, slot);
+        }
     } else {
         let prev_selected = cache.selected.unwrap();
         let prev_top = cache.scroll_top.unwrap();
@@ -138,7 +148,7 @@ pub(crate) fn draw_list<D>(
 
         if top != prev_top || total != prev_total {
             clear_body(lcd);
-            for slot in 0..VISIBLE_ROWS {
+            for slot in 0..rows {
                 draw_row(
                     lcd,
                     source,
@@ -183,6 +193,21 @@ pub(crate) fn draw_list<D>(
         }
     }
 
+    if !footer.is_empty() {
+        let y = LIST_TOP + rows as i32 * ROW_HEIGHT;
+        Rectangle::new(Point::new(0, y), Size::new(SCREEN_W as u32, (SCREEN_H - y) as u32))
+            .into_styled(PrimitiveStyle::with_fill(TITLE_BG))
+            .draw(lcd)
+            .ok();
+        Text::new(
+            footer,
+            Point::new(4, y + FONT_6X10.baseline as i32 + 3),
+            MonoTextStyle::new(&FONT_6X10, n8icons::N8_SKY),
+        )
+        .draw(lcd)
+        .ok();
+    }
+
     cache.title = Some(TitleKey::of(title));
     cache.selected = Some(selected);
     cache.total = Some(total);
@@ -192,26 +217,6 @@ pub(crate) fn draw_list<D>(
 
 fn slot_of(index: usize, top: usize) -> usize {
     index - top
-}
-
-fn draw_full<D>(
-    lcd: &mut D,
-    title: &str,
-    source: &mut dyn ListSource,
-    selected: usize,
-    show_arrows: bool,
-    total: usize,
-    top: usize,
-) where
-    D: DrawTarget<Color = Rgb565>,
-{
-    clear_strip(lcd, 0, SCREEN_H);
-
-    draw_title(lcd, title);
-
-    for slot in 0..VISIBLE_ROWS {
-        draw_row(lcd, source, top + slot, selected, show_arrows, total, slot);
-    }
 }
 
 fn clear_body<D>(lcd: &mut D)
@@ -338,12 +343,11 @@ fn draw_row<D>(
     }
 }
 
-fn scroll_top(total: usize, selected: usize) -> usize {
-    if total <= VISIBLE_ROWS {
+fn scroll_top(total: usize, selected: usize, rows: usize) -> usize {
+    if total <= rows {
         return 0;
     }
-    let half = VISIBLE_ROWS / 2;
-    selected.saturating_sub(half).min(total - VISIBLE_ROWS)
+    selected.saturating_sub(rows / 2).min(total - rows)
 }
 
 fn draw_centered<D>(lcd: &mut D, text: &str, baseline_y: i32)

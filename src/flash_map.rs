@@ -422,8 +422,15 @@ pub struct Settings {
     /// `keyAutoLock`: idle time before the keypad locks itself, 0 (off) - 3;
     /// lock delay is `value * 5` seconds.
     pub key_auto_lock: u8,
-    /// `dualRxFlag` != 0: dual-standby enabled.
+    /// `dualRxFlag` bit 0: dual-standby enabled.
     pub dual_standby: bool,
+    /// N8: `dualRxFlag` bits 1-2, TX side while dual-standby is on:
+    /// 0 = side that last received (TDR-AB OFF), 1 = always A, 2 = always B.
+    pub tdr_ab: u8,
+    /// N8: `dualRxFlag` bits 3-7, fixed TX power (`PWR_CW`): 0 = 0.5 W
+    /// (default, also for records written by other firmware), 1..=13 =
+    /// `PWR_CW[n - 1]`, 31 = use the channel's LOW/MID/HIGH.
+    pub pwr_code: u8,
     /// `voxSwitch`.
     pub vox_switch: bool,
     /// `voxLevel`, 1-9 (meaningless while `vox_switch` is off).
@@ -483,6 +490,31 @@ pub struct Settings {
     pub obs_lon: i32,
 }
 
+/// N8: selectable fixed TX powers in centiwatts (`Settings::pwr_code`).
+pub const PWR_CW: [u16; 13] = [25, 50, 75, 100, 150, 200, 250, 300, 400, 500, 600, 700, 800];
+pub const PWR_CODE_CHANNEL: u8 = 31;
+pub const PWR_LABEL: [&str; 13] =
+    ["0.25W", "0.5W", "0.75W", "1W", "1.5W", "2W", "2.5W", "3W", "4W", "5W", "6W", "7W", "8W"];
+
+impl Settings {
+    /// Fixed TX power in centiwatts, `None` = channel LOW/MID/HIGH.
+    pub fn fixed_power_cw(&self) -> Option<u16> {
+        match self.pwr_code {
+            0 => Some(50),
+            c @ 1..=13 => Some(PWR_CW[c as usize - 1]),
+            _ => None,
+        }
+    }
+
+    pub fn fixed_power_label(&self) -> Option<&'static str> {
+        match self.pwr_code {
+            0 => Some(PWR_LABEL[1]),
+            c @ 1..=13 => Some(PWR_LABEL[c as usize - 1]),
+            _ => None,
+        }
+    }
+}
+
 /// `obs_lat`/`obs_lon` value meaning "the user has not set a position".
 /// Out of range for both, so it can never collide with a real coordinate.
 pub const COORD_NOT_SET: i32 = i32::MAX;
@@ -509,6 +541,8 @@ impl Settings {
         tx_forbid: false,
         key_auto_lock: 0,
         dual_standby: true,
+        tdr_ab: 0,
+        pwr_code: 0,
         vox_switch: false,
         vox_level: 1,
         tot_level: 8,
@@ -548,7 +582,9 @@ impl Settings {
             busy_lock: buf[2] != 0,
             tx_forbid: buf[3] != 0,
             key_auto_lock: buf[4].min(3),
-            dual_standby: buf[5] != 0,
+            dual_standby: buf[5] & 1 != 0,
+            tdr_ab: ((buf[5] >> 1) & 3).min(2),
+            pwr_code: buf[5] >> 3,
             vox_switch: buf[6] != 0,
             vox_level: buf[7].clamp(1, 9),
             tot_level: buf[8],
@@ -609,7 +645,7 @@ impl Settings {
         buf[2] = self.busy_lock as u8;
         buf[3] = self.tx_forbid as u8;
         buf[4] = self.key_auto_lock;
-        buf[5] = self.dual_standby as u8;
+        buf[5] = self.dual_standby as u8 | (self.tdr_ab << 1) | (self.pwr_code << 3);
         buf[6] = self.vox_switch as u8;
         buf[7] = self.vox_level;
         buf[8] = self.tot_level;

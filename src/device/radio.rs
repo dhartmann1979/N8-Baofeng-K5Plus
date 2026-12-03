@@ -388,6 +388,11 @@ impl<'a> Radio<'a> {
         }
     }
 
+    /// N8: sets the APC target directly (fixed power in watts).
+    pub fn set_pa_target(&mut self, target: u8) {
+        self.fd6818.set_pa_calibration(target);
+    }
+
     pub fn set_tx_allowed(&mut self, ranges: FreqRanges) {
         self.tx_allowed = ranges;
     }

@@ -200,6 +200,130 @@ pub static APP: Icon = Icon {
     ]),
 };
 
+// N8: Symbole der Einstellungs-Gruppen (Settings-App, Zeilen mit Kennbyte 1..=8)
+pub static G_FUNK: Icon = Icon {
+    color: N8_BLUE,
+    rows: art(&[
+        "     ##     ",
+        "  #  ##  #  ",
+        " #   ##   # ",
+        "#  # ## #  #",
+        "#  # ## #  #",
+        " #   ##   # ",
+        "  #  ##  #  ",
+        "     ##     ",
+        "    #  #    ",
+        "    #  #    ",
+        "   #    #   ",
+        "   #    #   ",
+    ]),
+};
+
+pub static G_DW: Icon = Icon {
+    color: N8_GREEN,
+    rows: art(&[
+        "  #     ### ",
+        " # #    #  #",
+        "#   #   ### ",
+        "#####   #  #",
+        "#   #   ### ",
+        "            ",
+        "   #        ",
+        "  ######### ",
+        " ########## ",
+        "  ######### ",
+        "   #        ",
+        "            ",
+    ]),
+};
+
+pub static G_AUDIO: Icon = Icon {
+    color: N8_PURPLE,
+    rows: art(&[
+        "     #      ",
+        "    ##   #  ",
+        "   ###    # ",
+        "#####  #  # ",
+        "#####   #  #",
+        "#####   #  #",
+        "#####   #  #",
+        "#####  #  # ",
+        "   ###    # ",
+        "    ##   #  ",
+        "     #      ",
+        "            ",
+    ]),
+};
+
+pub static G_ANZEIGE: Icon = Icon {
+    color: N8_YELLOW,
+    rows: art(&[
+        "############",
+        "#          #",
+        "# ##  #### #",
+        "#          #",
+        "# ######## #",
+        "# ######## #",
+        "#          #",
+        "############",
+        "     ##     ",
+        "     ##     ",
+        "   ######   ",
+        "            ",
+    ]),
+};
+
+pub static G_TASTEN: Icon = Icon {
+    color: N8_SKY,
+    rows: art(&[
+        "### ### ### ",
+        "### ### ### ",
+        "            ",
+        "### ### ### ",
+        "### ### ### ",
+        "            ",
+        "### ### ### ",
+        "### ### ### ",
+        "            ",
+        "    ###     ",
+        "    ###     ",
+        "            ",
+    ]),
+};
+
+pub static G_KENNUNG: Icon = Icon {
+    color: N8_ORANGE,
+    rows: art(&[
+        "############",
+        "#          #",
+        "# ### ###  #",
+        "#  #  #  # #",
+        "#  #  #  # #",
+        "#  #  #  # #",
+        "# ### ###  #",
+        "#          #",
+        "############",
+        "            ",
+        "            ",
+        "            ",
+    ]),
+};
+
+/// Kennbyte 1..=8 am Anfang eines Listen-Namens → Gruppen-Symbol.
+pub fn for_group(tag: u8) -> Option<&'static Icon> {
+    Some(match tag {
+        1 => &G_FUNK,
+        2 => &G_DW,
+        3 => &G_AUDIO,
+        4 => &G_ANZEIGE,
+        5 => &G_TASTEN,
+        6 => &G_KENNUNG,
+        7 => &SETTINGS,
+        8 => &SEARCH,
+        _ => return None,
+    })
+}
+
 /// Icon zum Namen einer App (wie er im Menü steht).
 pub fn for_app(name: &str) -> Option<&'static Icon> {
     Some(match name {
