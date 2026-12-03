@@ -807,6 +807,7 @@ fn band_lock_label(v: u8) -> &'static str {
         7 => "CA HAM",
         8 => "ALL LOCK",
         9 => "UNLOCK",
+        10 => "CE+PMR/FN",
         _ => "CE HAM",
     }
 }
@@ -1416,7 +1417,7 @@ fn adjust(api: &Api, st: &mut ItemsState, item: SettingItem, up: bool) {
             }
         }
         #[cfg(feature = "g_system")]
-        FLock => clamp_step(cur, up, 0, 9),
+        FLock => clamp_step(cur, up, 0, 10),
 
         #[allow(unreachable_patterns)]
         _ => cur,
@@ -1732,7 +1733,7 @@ fn value_text_for(
         }
         #[cfg(feature = "g_system")]
         FLock => {
-            let idx = current_value(api, st, item).clamp(0, 9) as u8;
+            let idx = current_value(api, st, item).clamp(0, 10) as u8;
             write_str(out, band_lock_label(idx))
         }
 

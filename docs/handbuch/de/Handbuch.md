@@ -2,14 +2,14 @@
 title: "N8-K5Plus"
 subtitle: "Handbuch – offene Firmware im N8-Design für das Baofeng K5Plus"
 lang: de
-version: "0.9.1"
+version: "0.9.2"
 ---
 
 <p align="center"><img src="../../../assets/brand/n8-k5plus-banner.png" width="520" alt="N8 K5Plus"></p>
 
 # N8-K5Plus – Handbuch
 
-Version 0.9.1 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
+Version 0.9.2 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
 
 Dieses Handbuch beschreibt alles vom Prüfen des Geräts bis zum ersten Durchgang. Wer nur schnell
 loslegen will, findet die Kurzfassung in der [Anleitung](../../anleitung/de/README.md). Als PDF liegt
@@ -620,7 +620,7 @@ Jede App hat ein eigenes Icon aus dem N8-Iconset; die Auswahl ist blau hinterleg
 | Icon | App | Was sie macht |
 |---|---|---|
 | ★ gelb | **HELLO** | kleine Beispiel-App zum Ausprobieren |
-| 📻 gelb | **FM** | UKW-Radio 87,5–108 MHz mit Senderliste |
+| 📻 gelb | **FM** | UKW-Radio 87,5–108 MHz mit Senderliste und **RDS** (Sendername groß in Blau, Radiotext als Laufschrift, `RDS` unten rechts, sobald der Empfänger synchron ist) |
 | ☰ hellblau | **CHANMGR** | Kanäle anlegen, bearbeiten, benennen, löschen |
 | 🛰 lila | **SATELLITE** | Überflüge von Amateurfunk-Satelliten vorhersagen und verfolgen (eigener Standort in `LAT`/`LON`) |
 | ∿ grün | **SCANQT** | CTCSS-/DCS-Ton eines empfangenen Signals finden und übernehmen |
@@ -738,7 +738,7 @@ das N8-Menü mit Hinweis.
 
 | Punkt | Bedeutung |
 |---|---|
-| `FLOCK` | **Sendebereich.** Für Deutschland **`CE HAM`** (144–146 und 430–440 MHz). `ALL LOCK` sperrt alles. Andere Werte sind für andere Länder |
+| `FLOCK` | **Sendebereich.** Für Deutschland **`CE HAM`** (144–146 und 430–440 MHz). `ALL LOCK` sperrt alles. **`CE+PMR/FN`** (seit 0.9.2) erlaubt zusätzlich PMR446 und Freenet, siehe unten. Andere Werte sind für andere Länder |
 | `LAT`, `LON` | eigener Standort für die Satelliten-App |
 | `BATCAL` | Akkuanzeige abgleichen |
 | `BOOTSCR` | Startbildschirm: `MSG` (Text), `LOGO` (N8-Startbild), `NONE` |
@@ -746,6 +746,21 @@ das N8-Menü mit Hinweis.
 | `VER` | Modell und Firmware (`K5PLUS` / `N8-K5PLUS`) |
 | `CHIPID` | Kennung des Funkchips (`0x4829` = FD6818B) |
 | `RESET` | Einstellungen zurücksetzen |
+
+> **`FLOCK = CE+PMR/FN` – Senden auf PMR446 und Freenet.** Zusätzlich zu CE HAM darf das Gerät dann auf den
+> 16 PMR446-Kanälen (446,00625–446,19375 MHz, Raster 12,5 kHz) und den 6 Freenet-Kanälen (149,025 / 149,0375 /
+> 149,050 / 149,0875 / 149,100 / 149,1125 MHz) senden – mit den Werten der Allgemeinzuteilung, die die
+> Firmware selbst erzwingt:
+>
+> - **nur genau auf den Kanalfrequenzen** und **simplex** (Sende- = Empfangsfrequenz), sonst *TX PROHIBITED*;
+> - **automatisch schmal** (12,5 kHz, FM);
+> - **höchstens 0,5 W** – unabhängig von `PWR`/`PWR-W`, berechnet aus der Kalibrierung des Geräts (geschätzt,
+>   nicht gemessen; ohne Kalibrierwerte wird dort nicht gesendet);
+> - **höchstens 180 s am Stück**, auch wenn `TOT` aus oder länger ist.
+>
+> **Rechtlicher Hinweis:** Die Allgemeinzuteilungen für PMR446 und Freenet verlangen Geräte mit **fest
+> angebrachter Antenne**. Das K5Plus hat eine abschraubbare Antenne und ist dafür nicht zugelassen. Wer
+> `CE+PMR/FN` einstellt, tut das auf eigene Verantwortung. Ab Werk bleibt `FLOCK = CE HAM`.
 
 ---
 

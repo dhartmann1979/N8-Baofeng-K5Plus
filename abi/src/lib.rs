@@ -183,6 +183,10 @@ pub struct Api {
     pub set_holds_rx: extern "C" fn(on: bool),
     pub set_af_out: extern "C" fn(on: bool),
     pub set_agc_fix: extern "C" fn(rank: i8),
+
+    /// N8: RDS-Gruppe des FM-Radios (4 Blöcke A–D nach `out`). 0 = nichts Neues, sonst bit0 = neue Gruppe,
+    /// bit1 = synchron, bits2..4 = Fehlerstufe Block A, bits4..6 = Block B (0 fehlerfrei … 3 unbrauchbar)
+    pub fm_rds: extern "C" fn(out: *mut u16) -> u32,
 }
 
 /// `settings_get(5)` / `settings_get(6)` when no position has been entered.

@@ -28,6 +28,10 @@ impl<'a> FmRadio<'a> {
         self.chip.tuned_frequency_khz(syst)
     }
 
+    pub fn rds_group(&mut self, syst: &mut SYST, blocks: &mut [u16; 4]) -> u32 {
+        self.chip.rds_group(syst, blocks)
+    }
+
     pub fn power_off(&mut self, syst: &mut SYST) {
         self.chip.power_off(syst);
     }

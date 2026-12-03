@@ -704,6 +704,17 @@ extern "C" fn api_fm_status() -> u32 {
 }
 
 #[inline(never)]
+extern "C" fn api_fm_rds(out: *mut u16) -> u32 {
+    let (app, syst) = (app_ref(), syst_ref());
+    let mut b = [0u16; 4];
+    let r = app.fm_radio_mut().rds_group(syst, &mut b);
+    if r != 0 && !out.is_null() {
+        unsafe { core::ptr::copy_nonoverlapping(b.as_ptr(), out, 4) };
+    }
+    r
+}
+
+#[inline(never)]
 extern "C" fn api_fm_tuned_freq_khz() -> u32 {
     let (app, syst) = (app_ref(), syst_ref());
     app.fm_radio_mut().tuned_frequency_khz(syst)
@@ -1487,4 +1498,5 @@ static API: Api = Api {
     set_holds_rx: api_set_holds_rx,
     set_af_out: api_set_af_out,
     set_agc_fix: api_set_agc_fix,
+    fm_rds: api_fm_rds,
 };

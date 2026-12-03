@@ -8,7 +8,8 @@ const BIT_DELAY_US: u32 = 10;
 const ADDR_WRITE: u8 = 0x20;
 const ADDR_READ: u8 = 0x21;
 
-const CTRL_NORMAL: u16 = 0xD265;
+/// N8: Bit 3 = RDS_EN (RDA5807M, laut Teardown verbaut: „5807M“)
+const CTRL_NORMAL: u16 = 0xD26D;
 const CTRL_SEEK: u16 = CTRL_NORMAL | 0x0100;
 const CTRL_SEEK_DOWN: u16 = (CTRL_NORMAL & !0x0200) | 0x0100;
 const CTRL_OFF: u16 = CTRL_NORMAL & !0x4001u16;
@@ -128,18 +129,35 @@ impl<'a> Rda5807<'a> {
         self.stop(syst);
     }
 
-    fn read_status(&mut self, syst: &mut SYST) -> (u16, u16) {
+    /// Liest ab Register 0x0A fortlaufend `out.len()` Wörter (0x0A, 0x0B, RDS A–D in 0x0C–0x0F).
+    fn read_words(&mut self, syst: &mut SYST, out: &mut [u16]) {
         self.start(syst);
         self.write_byte(syst, ADDR_READ);
-        let a_hi = self.read_byte(syst, true);
-        let a_lo = self.read_byte(syst, true);
-        let b_hi = self.read_byte(syst, true);
-        let b_lo = self.read_byte(syst, false);
+        let n = out.len();
+        for (i, w) in out.iter_mut().enumerate() {
+            let hi = self.read_byte(syst, true);
+            let lo = self.read_byte(syst, i + 1 < n);
+            *w = ((hi as u16) << 8) | lo as u16;
+        }
         self.stop(syst);
-        (
-            ((a_hi as u16) << 8) | a_lo as u16,
-            ((b_hi as u16) << 8) | b_lo as u16,
-        )
+    }
+
+    fn read_status(&mut self, syst: &mut SYST) -> (u16, u16) {
+        let mut w = [0u16; 2];
+        self.read_words(syst, &mut w);
+        (w[0], w[1])
+    }
+
+    /// N8: RDS-Gruppe abholen. Rückgabe 0 = nichts Neues, sonst Bit 0 = neue Gruppe, Bit 1 = synchron,
+    /// Bits 2–3 = Fehlerstufe Block A, Bits 4–5 = Block B (0 = fehlerfrei … 3 = unbrauchbar).
+    pub fn rds_group(&mut self, syst: &mut SYST, blocks: &mut [u16; 4]) -> u32 {
+        let mut w = [0u16; 6];
+        self.read_words(syst, &mut w);
+        if w[0] & 0x8000 == 0 {
+            return 0;
+        }
+        blocks.copy_from_slice(&w[2..6]);
+        1 | (((w[0] >> 12) & 1) as u32) << 1 | (((w[1] >> 2) & 3) as u32) << 2 | ((w[1] & 3) as u32) << 4
     }
 
     pub fn set_frequency_khz(&mut self, syst: &mut SYST, freq_khz: u32) {

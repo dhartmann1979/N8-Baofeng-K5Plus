@@ -108,9 +108,195 @@ struct Snap {
     seeking: bool,
     rssi: u8,
     picker_selected: u8,
+    ps: [u8; 8],
+    ps_ok: bool,
+    rt: [u8; RT_VISIBLE],
+    rds_sync: bool,
 }
 
 static mut LAST_SNAP: Option<Snap> = None;
+
+// N8: RDS (RDA5807M). Sendername (PS, Gruppe 0) und Radiotext (RT, Gruppe 2). Jedes Stück muss zweimal gleich
+// ankommen, bevor es angezeigt wird – Blöcke C/D meldet der Chip ohne Fehlerstufe.
+const RDS_POLL_100US: u32 = 400; // alle 40 ms; eine Gruppe kommt alle ~88 ms
+const RT_LEN: usize = 64;
+const RT_VISIBLE: usize = 26;
+const RT_SCROLL_100US: u32 = 4_000;
+const RDS_TOP: i16 = 22; // Sendername 9x18
+const RDS_CLEAR_Y: i16 = 20;
+const RDS_CLEAR_H: i16 = 22;
+const RT_TOP: i16 = 70; // Radiotext 6x10
+const RT_CLEAR_Y: i16 = 68;
+const RT_CLEAR_H: i16 = 12;
+
+struct Rds {
+    deci_mhz: u16,
+    poll: u32,
+    sync: bool,
+    ps: [u8; 8],
+    ps_cand: [u16; 4],
+    ps_have: u8,
+    rt: [u8; RT_LEN],
+    rt_cand: [u16; 32],
+    rt_have: u32,
+    rt_ab: u8,
+    rt_end: u8,
+    scroll: u8,
+    scroll_t: u32,
+}
+
+static mut RDS: Rds = Rds {
+    deci_mhz: 0,
+    poll: 0,
+    sync: false,
+    ps: [b' '; 8],
+    ps_cand: [0; 4],
+    ps_have: 0,
+    rt: [b' '; RT_LEN],
+    rt_cand: [0; 32],
+    rt_have: 0,
+    rt_ab: 2,
+    rt_end: RT_LEN as u8,
+    scroll: 0,
+    scroll_t: 0,
+};
+
+fn rds_reset(deci_mhz: u16) {
+    unsafe {
+        RDS = Rds {
+            deci_mhz,
+            poll: 0,
+            sync: false,
+            ps: [b' '; 8],
+            ps_cand: [0; 4],
+            ps_have: 0,
+            rt: [b' '; RT_LEN],
+            rt_cand: [0; 32],
+            rt_have: 0,
+            rt_ab: 2,
+            rt_end: RT_LEN as u8,
+            scroll: 0,
+            scroll_t: 0,
+        };
+    }
+}
+
+fn rds_char(c: u8) -> u8 {
+    // Displayschrift kennt nur ASCII; RDS-Zeichensatz oberhalb 0x7F (Umlaute) → Ersatz
+    match c {
+        0x20..=0x7E => c,
+        0x91 | 0xD1 => b'a', // ä
+        0x97 | 0xD7 => b'o', // ö
+        0x99 | 0xD9 => b'u', // ü
+        0x8D => b's',        // ß
+        _ => b' ',
+    }
+}
+
+fn rds_group(b: &[u16; 4], bler_b: u32) {
+    if bler_b > 1 {
+        return;
+    }
+    let r = unsafe { &mut RDS };
+    let group = b[1] >> 12;
+    let version_b = b[1] & 0x0800 != 0;
+    match group {
+        0 => {
+            let seg = (b[1] & 3) as usize;
+            let pair = b[3];
+            if r.ps_cand[seg] == pair && pair != 0 {
+                r.ps[seg * 2] = rds_char((pair >> 8) as u8);
+                r.ps[seg * 2 + 1] = rds_char(pair as u8);
+                r.ps_have |= 1 << seg;
+            }
+            r.ps_cand[seg] = pair;
+        }
+        2 => {
+            let ab = ((b[1] >> 4) & 1) as u8;
+            if ab != r.rt_ab {
+                r.rt = [b' '; RT_LEN];
+                r.rt_have = 0;
+                r.rt_cand = [0; 32];
+                r.rt_end = RT_LEN as u8;
+                r.rt_ab = ab;
+                r.scroll = 0;
+            }
+            let seg = (b[1] & 0x0F) as usize;
+            let (start, words): (usize, &[u16]) =
+                if version_b { (seg * 2, &b[3..4]) } else { (seg * 4, &b[2..4]) };
+            for (k, &w) in words.iter().enumerate() {
+                let ci = seg * 2 + k;
+                if ci >= 32 {
+                    break;
+                }
+                if r.rt_cand[ci] == w {
+                    for (j, c) in [(w >> 8) as u8, w as u8].into_iter().enumerate() {
+                        let pos = start + k * 2 + j;
+                        if pos >= RT_LEN {
+                            continue;
+                        }
+                        if c == 0x0D {
+                            r.rt_end = r.rt_end.min(pos as u8);
+                        } else {
+                            r.rt[pos] = rds_char(c);
+                        }
+                    }
+                    r.rt_have |= 1 << ci;
+                }
+                r.rt_cand[ci] = w;
+            }
+        }
+        _ => {}
+    }
+}
+
+fn rds_poll(api: &Api, dt_100us: u32) {
+    let deci = unsafe { STATE.deci_mhz };
+    if unsafe { RDS.deci_mhz } != deci {
+        rds_reset(deci);
+    }
+    let r = unsafe { &mut RDS };
+    r.scroll_t += dt_100us;
+    if r.scroll_t >= RT_SCROLL_100US {
+        r.scroll_t = 0;
+        let len = rt_shown_len(r);
+        r.scroll = if len > RT_VISIBLE { ((r.scroll as usize + 1) % (len + 4)) as u8 } else { 0 };
+    }
+    r.poll += dt_100us;
+    if r.poll < RDS_POLL_100US {
+        return;
+    }
+    r.poll = 0;
+    let mut b = [0u16; 4];
+    let st = (api.fm_rds)(b.as_mut_ptr());
+    if st & 1 != 0 {
+        r.sync = st & 2 != 0;
+        rds_group(&b, (st >> 4) & 3);
+    }
+}
+
+fn rt_shown_len(r: &Rds) -> usize {
+    // bis zum Endezeichen oder bis zum letzten nicht-leeren Zeichen
+    let mut n = (r.rt_end as usize).min(RT_LEN);
+    while n > 0 && r.rt[n - 1] == b' ' {
+        n -= 1;
+    }
+    if r.rt_have == 0 { 0 } else { n }
+}
+
+/// Was gerade angezeigt werden soll: Sendername (wenn komplett), RT-Fenster (26 Zeichen), Synchron-Flag.
+fn rds_view() -> ([u8; 8], bool, [u8; RT_VISIBLE], bool) {
+    let r = unsafe { &RDS };
+    let mut win = [b' '; RT_VISIBLE];
+    let len = rt_shown_len(r);
+    for (i, c) in win.iter_mut().enumerate() {
+        let pos = r.scroll as usize + i;
+        if pos < len {
+            *c = r.rt[pos];
+        }
+    }
+    (r.ps, r.ps_have == 0x0F, win, r.sync)
+}
 
 #[no_mangle]
 pub extern "C" fn app_entry(api: &Api, ev: AppEvent) -> AppResult {
@@ -151,6 +337,7 @@ fn enter(api: &Api) -> AppResult {
         };
         LAST_SNAP = None;
     }
+    rds_reset(FM_DEFAULT_DECI_MHZ);
 
     // enable speaker
     (api.set_speaker)(true);
@@ -438,6 +625,9 @@ fn key(api: &Api, id: u8, kind: u8) -> AppResult {
 }
 
 fn tick(api: &Api, dt_100us: u32) -> AppResult {
+    if matches!(unsafe { STATE.phase }, Phase::Tuning) {
+        rds_poll(api, dt_100us);
+    }
     let status = (api.fm_status)();
     let rssi = (status >> 8) as u8;
     unsafe {
@@ -495,7 +685,12 @@ fn capture() -> Snap {
             Phase::SavePicker { selected } => (View::Picker, selected),
             _ => (View::Tuning, 0),
         };
+        let (ps, ps_ok, rt, rds_sync) = rds_view();
         Snap {
+            ps,
+            ps_ok,
+            rt,
+            rds_sync,
             view,
             channel_mode: STATE.mode == Mode::Channel,
             channel_index: STATE.channel_index,
@@ -533,8 +728,14 @@ fn draw(api: &Api) -> AppResult {
                     clear_strip(api, FREQ_CLEAR_Y, FREQ_CLEAR_H);
                     draw_freq(api, &snap);
                 }
-                if (p.seeking, p.rssi) != (snap.seeking, snap.rssi) {
+                if (p.seeking, p.rssi, p.rds_sync) != (snap.seeking, snap.rssi, snap.rds_sync) {
                     draw_status(api, &snap);
+                }
+                if (p.ps, p.ps_ok) != (snap.ps, snap.ps_ok) {
+                    draw_ps(api, &snap);
+                }
+                if p.rt != snap.rt {
+                    draw_rt(api, &snap);
                 }
             }
         }
@@ -558,6 +759,8 @@ fn full_redraw_tuning(api: &Api, snap: &Snap) {
     draw_header(api, snap);
     draw_freq(api, snap);
     draw_status(api, snap);
+    draw_ps(api, snap);
+    draw_rt(api, snap);
     text(api, 4, HINT_TOP, b"VM CH/VFO  MENU SAVE", WHITE, BLACK, F6);
 }
 
@@ -646,7 +849,25 @@ fn draw_status(api: &Api, snap: &Snap) {
             (api.fmt_u32)(snap.rssi as u32, unsafe { buf.as_mut_ptr().add(5) })
                 as usize;
         text(api, 4, STATUS_TOP, &buf[..5 + n], WHITE, BLACK, F6);
+        if snap.rds_sync {
+            text(api, SCREEN_W - RIGHT_MARGIN - 3 * FW6, STATUS_TOP, b"RDS", RDS_COLOR, BLACK, F6);
+        }
     }
+}
+
+const RDS_COLOR: u16 = 0x5E7F; // N8-Himmelblau
+
+fn draw_ps(api: &Api, snap: &Snap) {
+    clear_strip(api, RDS_CLEAR_Y, RDS_CLEAR_H);
+    if snap.ps_ok {
+        let x = (SCREEN_W - 8 * FW9) / 2;
+        text(api, x, RDS_TOP, &snap.ps, RDS_COLOR, BLACK, F9);
+    }
+}
+
+fn draw_rt(api: &Api, snap: &Snap) {
+    clear_strip(api, RT_CLEAR_Y, RT_CLEAR_H);
+    text(api, 2, RT_TOP, &snap.rt, WHITE, BLACK, F6);
 }
 
 fn full_redraw_picker(api: &Api, snap: &Snap) {

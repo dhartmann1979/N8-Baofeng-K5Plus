@@ -607,7 +607,7 @@ impl Settings {
             side2_long: buf[26].min(10),
             band_short: buf[27].min(10),
             band_long: buf[28].min(10),
-            band_lock: buf[29].min(9),
+            band_lock: buf[29].min(10),
             boot_display_mode: buf[30].min(2),
             boot_sound_enabled: buf[31] != 0,
             obs_lat: coord_or_unset(

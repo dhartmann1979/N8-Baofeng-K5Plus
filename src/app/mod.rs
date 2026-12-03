@@ -142,6 +142,8 @@ pub struct App<'a> {
     /// Side that carried the last signal while its hold time runs (DW).
     dw_active: Option<usize>,
     tot_ticks: u16,
+    /// N8: laufende Sendung auf PMR446/Freenet (Zeitbegrenzung)
+    tx_free: bool,
 
     key_idle_ticks: u16,
     vox_det_dly: u8,
@@ -325,6 +327,7 @@ impl<'a> App<'a> {
             dual_hold_ticks: DUAL_STANDBY_DWELL_TICKS,
             dw_active: None,
             tot_ticks: 0,
+            tx_free: false,
             key_idle_ticks: 0,
             vox_det_dly: 0,
             vox_work_dly: 0,

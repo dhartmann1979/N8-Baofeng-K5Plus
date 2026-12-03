@@ -153,6 +153,27 @@ pub enum BandLock {
     All,
     /// No restriction beyond the hardware's own synthesizer range
     None,
+    /// N8 „Freifunk“: CE HAM plus PMR446 und Freenet – dort nur auf den
+    /// Kanalfrequenzen, schmal, höchstens 0,5 W (Prüfung in `app::tx`).
+    CeFree,
+}
+
+/// N8: Bereiche der Allgemeinzuteilungen (PMR446 analog, Freenet).
+pub const FREE_PMR: (u32, u32) = (446_000_000, 446_200_000);
+pub const FREE_FN: (u32, u32) = (149_000_000, 149_125_000);
+const FREENET_HZ: [u32; 6] =
+    [149_025_000, 149_037_500, 149_050_000, 149_087_500, 149_100_000, 149_112_500];
+
+/// 0 = kein PMR/Freenet, 1 = gültige Kanalfrequenz, 2 = im Bereich, aber kein Kanal.
+pub fn free_channel(f: u32) -> u8 {
+    if (FREE_PMR.0..=FREE_PMR.1).contains(&f) {
+        let ok = f >= 446_006_250 && f <= 446_193_750 && (f - 446_006_250) % 12_500 == 0;
+        return if ok { 1 } else { 2 };
+    }
+    if (FREE_FN.0..=FREE_FN.1).contains(&f) {
+        return if FREENET_HZ.contains(&f) { 1 } else { 2 };
+    }
+    0
 }
 
 impl BandLock {
@@ -167,6 +188,7 @@ impl BandLock {
             7 => BandLock::Ca,
             8 => BandLock::All,
             9 => BandLock::None,
+            10 => BandLock::CeFree,
             _ => BandLock::Ce,
         }
     }
@@ -183,6 +205,7 @@ impl BandLock {
             BandLock::Ca => "CA HAM",
             BandLock::All => "ALL LOCK",
             BandLock::None => "UNLOCK",
+            BandLock::CeFree => "CE+PMR/FN",
         }
     }
 
@@ -198,6 +221,12 @@ impl BandLock {
             BandLock::Ce => FreqRanges::from_slice(&[
                 r(144_000_000, 146_000_000),
                 r(430_000_000, 440_000_000),
+            ]),
+            BandLock::CeFree => FreqRanges::from_slice(&[
+                r(144_000_000, 146_000_000),
+                r(430_000_000, 440_000_000),
+                r(FREE_PMR.0, FREE_PMR.1),
+                r(FREE_FN.0, FREE_FN.1),
             ]),
             BandLock::Gb => FreqRanges::from_slice(&[
                 r(144_000_000, 148_000_000),
@@ -454,6 +483,10 @@ impl<'a> Radio<'a> {
 
     pub fn set_tx_frequency(&mut self, freq_hz: u32) {
         self.cfg.tx_freq_hz = freq_hz;
+    }
+
+    pub fn freq_hz(&self) -> u32 {
+        self.cfg.freq_hz
     }
 
     pub fn tx_freq_hz(&self) -> u32 {

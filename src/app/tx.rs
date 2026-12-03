@@ -1,6 +1,9 @@
 use cortex_m::peripheral::SYST;
 
-use crate::device::radio::Power;
+use crate::device::radio::{free_channel, BandLock, Power};
+
+/// N8: Höchstsendezeit auf PMR446/Freenet (auch wenn TOT aus ist)
+const FREE_TOT_SECONDS: u16 = 180;
 
 use super::{
     App, Mode, DUAL_STANDBY_HOLD_TICKS, TICKS_PER_SECOND,
@@ -16,18 +19,23 @@ fn resolve_ani_target(app: &mut App) -> Option<[u8; 3]> {
     (!contact.is_empty()).then(|| contact.id())
 }
 
-fn reload_pa_calibration(app: &mut App, tx_freq_hz: u32, power: Power) {
+/// `false` = Leistung ließ sich nicht wie verlangt begrenzen (keine Kalibrierung) → nicht senden.
+fn reload_pa_calibration(app: &mut App, tx_freq_hz: u32, power: Power, cap_cw: Option<u16>) -> bool {
     app.radio
         .apply_pa_calibration(&mut app.storage, tx_freq_hz, power);
     // N8: fixed power in watts, interpolated from this radio's own APC
     // calibration (LOW = 2 W, MID = 5 W, HIGH = 8 W); below 2 W the output
-    // follows the square of the APC target.
-    if let Some(cw) = app.settings.fixed_power_cw() {
+    // follows the square of the APC target. `cap_cw`: Obergrenze (PMR/Freenet 0,5 W).
+    let cw = match (app.settings.fixed_power_cw(), cap_cw) {
+        (Some(a), Some(c)) => Some(a.min(c)),
+        (a, c) => a.or(c),
+    };
+    if let Some(cw) = cw {
         let mut apc = [0u32; 3];
         for (i, p) in [Power::Low, Power::Mid, Power::High].into_iter().enumerate() {
             match app.storage.read_pa_calibration(tx_freq_hz, p) {
                 Some(v) if v != 0 && v != 0xFF => apc[i] = v as u32,
-                _ => return,
+                _ => return cap_cw.is_none(),
             }
         }
         let w = cw as u32;
@@ -40,6 +48,7 @@ fn reload_pa_calibration(app: &mut App, tx_freq_hz: u32, power: Power) {
         };
         app.radio.set_pa_target(t.clamp(1, 255) as u8);
     }
+    true
 }
 
 fn isqrt(n: u32) -> u32 {
@@ -98,8 +107,20 @@ pub(super) fn set_ptt(app: &mut App, syst: &mut SYST, pressed: bool) {
             app.radio.set_modulation(s.cfg.modulation);
             (tx_freq_hz, power)
         };
-        reload_pa_calibration(app, tx_freq_hz, power);
-        if app.radio.enter_tx(syst) {
+        // N8 Freifunk (FLOCK CE+PMR/FN): PMR446/Freenet nur auf Kanalfrequenzen, simplex, schmal, ≤ 0,5 W
+        let free = if BandLock::from_u8(app.settings.band_lock) == BandLock::CeFree {
+            free_channel(tx_freq_hz)
+        } else {
+            0
+        };
+        if free != 0 {
+            app.radio.set_wide_bandwidth(false);
+        }
+        app.tx_free = free == 1;
+        let ok = free != 2
+            && (free == 0 || app.radio.freq_hz() == tx_freq_hz)
+            && reload_pa_calibration(app, tx_freq_hz, power, (free == 1).then_some(50));
+        if ok && app.radio.enter_tx(syst) {
             app.transmitting = true;
             app.tot_ticks = 0;
             app.tx_prohibited = false;
@@ -145,11 +166,15 @@ pub(super) fn set_ptt(app: &mut App, syst: &mut SYST, pressed: bool) {
 }
 
 pub(super) fn poll_tot(app: &mut App, syst: &mut SYST, ticks: u16) {
-    if !app.is_transmitting() || app.settings.tot_level == 0 {
+    let mut secs = app.settings.tot_seconds();
+    if app.tx_free && (secs == 0 || secs > FREE_TOT_SECONDS) {
+        secs = FREE_TOT_SECONDS;
+    }
+    if !app.is_transmitting() || secs == 0 {
         return;
     }
     app.tot_ticks = app.tot_ticks.saturating_add(ticks);
-    let limit = app.settings.tot_seconds() * TICKS_PER_SECOND;
+    let limit = secs * TICKS_PER_SECOND;
     if app.tot_ticks >= limit {
         set_ptt(app, syst, false);
     }

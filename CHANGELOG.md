@@ -1,5 +1,24 @@
 # Änderungen
 
+## 0.9.2 – 2026-12-03
+
+- **RDS im FM-Radio:** Der verbaute UKW-Chip ist ein RDA5807M (laut Platinenfoto „5807M“) und kann RDS. Die FM-App
+  zeigt den **Sendernamen** groß in Blau und den **Radiotext** als Laufschrift; `RDS` unten rechts, sobald der
+  Empfänger synchron ist. Jedes Stück muss zweimal gleich ankommen, bevor es erscheint (der Chip meldet für die
+  Blöcke C/D keine Fehlerstufe). Umlaute werden als a/o/u angezeigt.
+- **Senden auf PMR446 und Freenet** mit neuem `FLOCK = CE+PMR/FN` (ab Werk bleibt `CE HAM`): nur genau auf den
+  Kanalfrequenzen und simplex, automatisch schmal, höchstens 0,5 W (aus der Kalibrierung geschätzt) und höchstens
+  180 s am Stück. Die Allgemeinzuteilungen verlangen eine fest angebrachte Antenne – das K5Plus ist dafür nicht
+  zugelassen, Nutzung auf eigene Verantwortung.
+- **APRS-Empfang noch nicht:** Soweit bekannt (Firmware nutzt nur Mikrofon und Akku am ADC) führt das Empfangs-Audio
+  nicht zu einem Analogeingang des
+  Prozessors, eine Software-Dekodierung von AFSK 1200 ist so nicht möglich. Der FD6818 hat zwar ein eigenes
+  1200-Baud-FSK-Modem, das ist aber auf feste Rahmen mit Sync-Wort ausgelegt, nicht auf AX.25; und im Firmware-
+  Speicher sind nur noch ~0,2 KB frei. Bleibt als Forschungspunkt im Plan.
+- Neue App-Schnittstelle (RDS): **Apps aus diesem Release aufspielen** – ältere Apps zeigen sonst `EMPTY`.
+  Der Flasher bietet das nach dem Flashen an.
+- Firmware 61 204 Byte (YP07) bzw. 61 084 Byte (NRF), Grenze 61 440. Flashen ist endgültig.
+
 ## 0.9.1 – 2026-12-03
 
 Rückmeldung vom Gerät: **Empfang sehr gut**, aber Menü leer, Kurztasten ohne Funktion, S-Meter mit Resten.
