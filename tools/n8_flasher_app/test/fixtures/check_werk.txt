@@ -1,0 +1,25 @@
+31	doppelt (gleich wie Platz 1; alle: 1, 32)
+37	doppelt (gleich wie Platz 7; alle: 7, 38)
+46	doppelt (gleich wie Platz 2; alle: 2, 47)
+103	Senden nur mit FLOCK = CE+PMR/FN (sonst gesperrt); Gerät sendet dort schmal mit höchstens 0,5 W
+104	Senden nur mit FLOCK = CE+PMR/FN (sonst gesperrt); Gerät sendet dort schmal mit höchstens 0,5 W
+105	Senden nur mit FLOCK = CE+PMR/FN (sonst gesperrt); Gerät sendet dort schmal mit höchstens 0,5 W
+106	Senden nur mit FLOCK = CE+PMR/FN (sonst gesperrt); Gerät sendet dort schmal mit höchstens 0,5 W
+107	Senden nur mit FLOCK = CE+PMR/FN (sonst gesperrt); Gerät sendet dort schmal mit höchstens 0,5 W
+108	Senden nur mit FLOCK = CE+PMR/FN (sonst gesperrt); Gerät sendet dort schmal mit höchstens 0,5 W
+109	Senden nur mit FLOCK = CE+PMR/FN (sonst gesperrt); Gerät sendet dort schmal mit höchstens 0,5 W
+110	Senden nur mit FLOCK = CE+PMR/FN (sonst gesperrt); Gerät sendet dort schmal mit höchstens 0,5 W
+111	Senden nur mit FLOCK = CE+PMR/FN (sonst gesperrt); Gerät sendet dort schmal mit höchstens 0,5 W
+112	Senden nur mit FLOCK = CE+PMR/FN (sonst gesperrt); Gerät sendet dort schmal mit höchstens 0,5 W
+113	Senden nur mit FLOCK = CE+PMR/FN (sonst gesperrt); Gerät sendet dort schmal mit höchstens 0,5 W
+114	Senden nur mit FLOCK = CE+PMR/FN (sonst gesperrt); Gerät sendet dort schmal mit höchstens 0,5 W
+115	Senden nur mit FLOCK = CE+PMR/FN (sonst gesperrt); Gerät sendet dort schmal mit höchstens 0,5 W
+116	Senden nur mit FLOCK = CE+PMR/FN (sonst gesperrt); Gerät sendet dort schmal mit höchstens 0,5 W
+117	Senden nur mit FLOCK = CE+PMR/FN (sonst gesperrt); Gerät sendet dort schmal mit höchstens 0,5 W
+118	Senden nur mit FLOCK = CE+PMR/FN (sonst gesperrt); Gerät sendet dort schmal mit höchstens 0,5 W
+119	Senden nur mit FLOCK = CE+PMR/FN (sonst gesperrt); Gerät sendet dort schmal mit höchstens 0,5 W
+120	Senden nur mit FLOCK = CE+PMR/FN (sonst gesperrt); Gerät sendet dort schmal mit höchstens 0,5 W
+121	Senden nur mit FLOCK = CE+PMR/FN (sonst gesperrt); Gerät sendet dort schmal mit höchstens 0,5 W
+122	Senden nur mit FLOCK = CE+PMR/FN (sonst gesperrt); Gerät sendet dort schmal mit höchstens 0,5 W
+123	Senden nur mit FLOCK = CE+PMR/FN (sonst gesperrt); Gerät sendet dort schmal mit höchstens 0,5 W
+124	Senden nur mit FLOCK = CE+PMR/FN (sonst gesperrt); Gerät sendet dort schmal mit höchstens 0,5 W

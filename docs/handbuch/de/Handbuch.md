@@ -2,14 +2,14 @@
 title: "N8-K5Plus"
 subtitle: "Handbuch – offene Firmware im N8-Design für das Baofeng K5Plus"
 lang: de
-version: "0.9.5"
+version: "0.10.0"
 ---
 
 <p align="center"><img src="../../../assets/brand/n8-k5plus-banner.png" width="520" alt="N8 K5Plus"></p>
 
 # N8-K5Plus – Handbuch
 
-Version 0.9.5 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
+Version 0.10.0 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
 
 Dieses Handbuch beschreibt alles vom Prüfen des Geräts bis zum ersten Durchgang. Wer nur schnell
 loslegen will, findet die Kurzfassung in der [Anleitung](../../anleitung/de/README.md). Als PDF liegt
@@ -269,7 +269,9 @@ Gerät mit N8-Firmware ausprobiert. Die Werks-Dateien liegen aus Lizenzgründen 
 
 Der **N8-Flasher** erledigt Kapitel 4.2 bis 4.4 und den Rückweg aus 4.7 in einem Fenster, ohne
 Kommandozeile. Er liegt bei jedem [Release](https://github.com/dhartmann1979/N8-Baofeng-K5Plus/releases):
-`N8-K5Plus-Flasher-<version>-Windows.exe` bzw. `…-Linux`.
+`N8-K5Plus-Flasher-<version>-Windows.zip` bzw. `…-Linux.tar.gz`. Auspacken und `N8-Flasher.exe`
+(Windows) bzw. `N8-Flasher/n8-flasher` (Linux) starten. Seit 0.10.0 ist er in Dart/Flutter geschrieben:
+Flasher und Kanal-Editor sind zwei Reiter in einem Fenster.
 
 <p align="center"><img src="../../screenshots/flasher.png" width="560" alt="N8-Flasher"></p>
 
@@ -301,8 +303,14 @@ Statt des Kabels kann der Flasher auch den Bluetooth-Adapter **TIDRADIO TD-BL-1*
 Die Dateien merkt sich der Flasher im Ordner `.n8-k5plus-flasher` im Benutzerordner.
 Windows warnt beim ersten Start („Der Computer wurde durch Windows geschützt“), weil das Programm nicht
 signiert ist: *Weitere Informationen* → *Trotzdem ausführen*. Unter Linux braucht der Benutzer Zugriff auf
-die Schnittstelle (Gruppe `dialout`). Ohne fertiges Programm läuft er auch aus dem Quelltext:
-`pip install pyserial pillow`, dann `python tools/flasher/n8_flasher.py`.
+die Schnittstelle (Gruppe `dialout`), für Bluetooth BlueZ. Selbst bauen: Flutter installieren, dann in
+`tools/n8_flasher_app` `flutter build windows` bzw. `flutter build linux`.
+
+**Tempo:** Der Flasher wartet nach einem Paket nicht mehr fest, sondern liest die Antwort sofort. Lässt das
+Gerät ein Paket wiederholen, schaltet er für den Rest auf eine sichere Pause (20 ms) um. Über Bluetooth
+bleibt die Verbindung zwischen Flashtest und Flashen offen, und er nutzt größere BLE-Pakete, wenn der
+Adapter sie verträgt (gemerkt je Adapter). Im Protokoll steht am Ende eine Statistik mit Wiederholungen,
+verlorenen Bestätigungen, Neustarts und KB/s.
 
 > **⚠️ Auch mit dem Flasher gilt:** Flashen ist endgültig. Die Prüfungen schützen vor falschen Dateien,
 > nicht vor einer falsch angegebenen Platine.
@@ -424,9 +432,11 @@ Ohne Fenster: `python tools/n8_kanaele.py sichern COM3 werk Kanaele.img`,
 ### 4.11 Der Kanal-Editor (N8-CPS)
 
 Seit 0.9.0 hat der N8-Flasher einen eigenen **Kanal-Editor** – ein CPS (Programmiersoftware) für die
-Kanalliste. Er öffnet sich über **Kanal-Editor …** bei *4 · Kanalliste* (oder direkt mit
-`N8-K5Plus-Flasher --editor`). Er bearbeitet dieselbe CHIRP-Datei (`.img`) wie das Sichern und Zurückspielen,
+Kanalliste. Er ist der zweite Reiter im Fenster, auch über **Kanal-Editor …** bei *4 · Kanalliste*
+(oder direkt mit `N8-Flasher --editor`). Er bearbeitet dieselbe CHIRP-Datei (`.img`) wie das Sichern und Zurückspielen,
 für **Werks-Firmware** und **N8-K5Plus**.
+
+<p align="center"><img src="../../screenshots/editor.png" width="640" alt="Kanal-Editor mit Frequenzlisten"></p>
 
 <p align="center"><img src="../../screenshots/editor-relais.png" width="640" alt="Kanal-Editor mit Relaisliste"></p>
 
@@ -464,7 +474,8 @@ Frequenz, Band und Kommentar.
 
 **Ans Gerät:** *Vom Gerät lesen* und *Aufs Gerät schreiben* nutzen den Anschluss aus *1 · Gerät* und laufen wie
 Sichern und Zurückspielen (4.10): Gerät **normal** einschalten; bei der Werks-Firmware fragt der Editor
-zwischendurch nach einem Neustart. Geschrieben werden alle 1000 Plätze, Einstellungen bleiben. Vorher die
+zwischendurch nach einem Neustart. Bei N8-K5Plus liest der Editor mehrere Blöcke gleichzeitig und schreibt
+nur die geänderten; bei der Werks-Firmware werden alle 1000 Plätze geschrieben. Einstellungen bleiben. Vorher die
 alte Liste sichern.
 
 Ohne Fenster: `python tools/n8_cps.py vorlagen`, `… vorlage Liste.img pmr446`, `… relais Liste.img JO31OK 40`,
@@ -824,13 +835,15 @@ das N8-Menü mit Hinweis.
   plus Metadaten `BFK5Plus`).
 - **Kanal-Editor (N8-CPS):** Logik in `tools/n8_cps.py` (Kanal kodieren und dekodieren, unbekannte Bits bleiben
   erhalten; Vorlagen, Bandplan, Raster, Relais aus Overpass/OpenStreetMap, repeatermap.de und CSV; Prüfung),
-  Fenster in `tools/flasher/cps_editor.py`. Leistung im Byte 14: Werk 0/1/2 = Hoch/Niedrig/Mittel,
+  Fenster im N8-Flasher (`tools/n8_flasher_app/lib/ui/editor_page.dart`, Logik nach Dart übertragen in
+  `lib/core/codeplug.dart`, Byte für Byte gleich). Leistung im Byte 14: Werk 0/1/2 = Hoch/Niedrig/Mittel,
   N8 0/1/2 = Hoch/Mittel/Niedrig. Kommentare stehen in den Metadaten der `.img` (`n8_kommentare`), CHIRP
   übergeht sie.
-- **N8-Flasher:** `tools/flasher/n8_flasher.py` (Python, Tk, pyserial). Er nutzt `tools/flash.py` und
-  `tools/cps_proto.py` und wird im Release mit PyInstaller zu einem Programm für Windows und Linux gepackt.
-  Bilder und Iconset: `tools/flasher/make_art.py`. Test ohne Gerät: `tools/flasher/test_flasher.py`
-  (nachgebauter Bootloader an einer Pseudo-Schnittstelle).
+- **N8-Flasher:** `tools/n8_flasher_app` (Dart/Flutter, `flutter_libserialport`, `universal_ble`). Bootloader,
+  Programmier-Schnittstelle, Klon-Protokoll und TD-BL-1 sind aus `tools/flash.py`, `cps_proto.py`,
+  `n8_kanaele.py` und `n8_ble.py` übertragen. Tests ohne Gerät: `flutter test` (nachgebauter Bootloader mit
+  verlorenen Bestätigungen, kaputten Paketen und toter Leitung; Codeplug gegen `n8_cps.py`) und weiter
+  `tools/flasher/test_flasher.py` für die Python-Werkzeuge. Bilder und Iconset: `tools/flasher/make_art.py`.
 - **Apps:** liegen im SPI-Flash ab `0x14C000` (9 Plätze à 32 KB) und werden zur Laufzeit in einen 8-KB-Bereich
   im RAM geladen. Gebaut mit `tools/mkapp.py`, aufgespielt mit `tools/install_all.py`.
 - **N8-Design:** Farben und Iconset in `src/ui/n8icons.rs` (12×12 Pixel, 24 Byte je Icon),

@@ -61,16 +61,19 @@ experimentell auch der Bluetooth-Adapter **TIDRADIO TD-BL-1**.
 
 <p align="center"><img src="docs/screenshots/flasher.png" width="520" alt="N8-Flasher"></p>
 
-**Kanal-Editor (N8-CPS):** Über *Kanal-Editor …* bearbeitet der Flasher die Kanalliste wie ein CPS – für
+**Kanal-Editor (N8-CPS):** Im zweiten Reiter bearbeitet der Flasher die Kanalliste wie ein CPS – für
 Werks-Firmware und N8-K5Plus, als CHIRP-Datei. Fertige Frequenzlisten, Bandplan mit Raster-Erzeuger, analoge
 FM-Relais im Umkreis des eigenen QTH-Locators (OpenStreetMap, repeatermap.de mit Zugangsschlüssel, CSV),
 Mehrfach-Bearbeitung, Rückgängig, Prüfung und CSV-Austausch ([Handbuch 4.11](docs/handbuch/de/Handbuch.md#411-der-kanal-editor-n8-cps)).
 
 <p align="center"><img src="docs/screenshots/editor-relais.png" width="640" alt="Kanal-Editor mit Relaisliste"></p>
 
-Download: `N8-K5Plus-Flasher-<version>-Windows.exe` bzw. `…-Linux` unter
-[Releases](https://github.com/dhartmann1979/N8-Baofeng-K5Plus/releases). Aus dem Quelltext:
-`pip install pyserial pillow` und `python3 tools/flasher/n8_flasher.py`. Mehr im
+Seit 0.10.0 ist der Flasher in Dart/Flutter geschrieben und **schneller**: keine feste Pause mehr nach jedem
+Paket, Bluetooth-Verbindung bleibt offen, größere BLE-Pakete, Kanalliste wird parallel gelesen.
+
+Download: `N8-K5Plus-Flasher-<version>-Windows.zip` bzw. `…-Linux.tar.gz` unter
+[Releases](https://github.com/dhartmann1979/N8-Baofeng-K5Plus/releases). Selbst bauen: siehe
+[tools/n8_flasher_app](tools/n8_flasher_app/README.md). Mehr im
 [Handbuch, Kapitel 4.8](docs/handbuch/de/Handbuch.md#48-der-n8-flasher).
 
 ## Das Gerät
