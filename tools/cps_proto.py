@@ -85,7 +85,12 @@ def _read_exact(port: serial.Serial, n: int, deadline: float) -> bytes | None:
 class CpsSession:
     def __init__(self, port_name: str, baud: int = 115200, reboot: bool = True):
         self.reboot = reboot
-        self.port = serial.Serial(port_name, baudrate=baud, timeout=0.03)
+        if port_name.lower().startswith("ble:"):  # N8: Bluetooth-Adapter (tools/n8_ble.py)
+            import n8_ble
+
+            self.port = n8_ble.BleSerial(port_name, baudrate=baud, timeout=0.03)
+        else:
+            self.port = serial.Serial(port_name, baudrate=baud, timeout=0.03)
         self._handshake()
 
     def __enter__(self) -> "CpsSession":

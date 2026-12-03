@@ -2,14 +2,14 @@
 title: "N8-K5Plus"
 subtitle: "Handbuch – offene Firmware im N8-Design für das Baofeng K5Plus"
 lang: de
-version: "0.4.0"
+version: "0.5.0"
 ---
 
 <p align="center"><img src="../../../assets/brand/n8-k5plus-banner.png" width="520" alt="N8 K5Plus"></p>
 
 # N8-K5Plus – Handbuch
 
-Version 0.4.0 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
+Version 0.5.0 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
 
 Dieses Handbuch beschreibt alles vom Prüfen des Geräts bis zum ersten Durchgang. Wer nur schnell
 loslegen will, findet die Kurzfassung in der [Anleitung](../../anleitung/de/README.md). Als PDF liegt
@@ -155,7 +155,7 @@ BK4819-Variante.
 | **Falsche Variante** | Die falsche Datei (YP07 ↔ NRF) oder eine BK-/L-Platine: Die Firmware startet ggf., aber Senden/Empfang funktionieren nicht. Die NRF-Fassung sendet nicht, wenn sie den YP07-Chip (`0x4829`) erkennt. |
 | **Abbruch während des Flashens** | Kabel oder Strom weg mitten im Schreiben → Gerät startet nicht. Der Bootloader selbst wird nicht überschrieben; ein neuer Versuch im Flash-Modus ist meist möglich, aber nicht garantiert. |
 | **CHIRP** | CHIRP ist mit N8-K5Plus noch **nicht geprüft**. Kanäle werden am Gerät (App *CHANMGR*) bearbeitet. |
-| **Ungeprüfte N8-Fassung** | Die Grundlage ist an YP07-Geräten erprobt; die N8-Fassung 0.4.0 noch **nicht an echter Hardware**. Rückmeldungen bitte als [Issue](https://github.com/dhartmann1979/N8-Baofeng-K5Plus/issues). |
+| **Ungeprüfte N8-Fassung** | Die Grundlage ist an YP07-Geräten erprobt; die N8-Fassung 0.5.0 noch **nicht an echter Hardware**. Rückmeldungen bitte als [Issue](https://github.com/dhartmann1979/N8-Baofeng-K5Plus/issues). |
 | **Gewährleistung** | Mit fremder Firmware erlischt in der Regel die Gewährleistung des Händlers. |
 
 ---
@@ -292,6 +292,8 @@ Kommandozeile. Er liegt bei jedem [Release](https://github.com/dhartmann1979/N8-
 | SHA-256-Prüfsumme der Werks-Dateien | Der Download ist vollständig und unverändert. |
 | Systembereich (Teil 2 der Datei) | wird nur bei den geprüften Werks-Dateien mitgeschrieben – wie beim Original-Update. |
 
+Statt des Kabels kann der Flasher auch den Bluetooth-Adapter **TIDRADIO TD-BL-1** nutzen (Kapitel 4.9).
+
 Die Dateien merkt sich der Flasher im Ordner `.n8-k5plus-flasher` im Benutzerordner.
 Windows warnt beim ersten Start („Der Computer wurde durch Windows geschützt“), weil das Programm nicht
 signiert ist: *Weitere Informationen* → *Trotzdem ausführen*. Unter Linux braucht der Benutzer Zugriff auf
@@ -300,6 +302,29 @@ die Schnittstelle (Gruppe `dialout`). Ohne fertiges Programm läuft er auch aus 
 
 > **⚠️ Auch mit dem Flasher gilt:** Flashen ist endgültig. Die Prüfungen schützen vor falschen Dateien,
 > nicht vor einer falsch angegebenen Platine.
+
+### 4.9 Ohne Kabel: TIDRADIO TD-BL-1 (Bluetooth, experimentell)
+
+Der **TIDRADIO TD-BL-1** (auch *BL-1*) steckt statt des Kabels im K-Stecker und funkt die serielle Leitung per
+**Bluetooth LE** zum PC. Der N8-Flasher kann ihn als Anschluss nutzen:
+
+1. Adapter laden, einschalten und ins Funkgerät stecken. Am PC muss Bluetooth an sein
+   (Windows 10/11 eingebaut, Linux mit BlueZ). **Nicht** vorher in Windows koppeln – der Flasher verbindet selbst.
+2. Im Flasher bei *1 · Gerät* auf das **Bluetooth-Symbol** drücken. Gefundene Adapter erscheinen in der
+   Anschlussliste als `ble:<Adresse> … (Bluetooth)`; ein TIDRADIO-Adapter wird gleich ausgewählt.
+3. **Bluetooth testen** verbindet sich, zeigt im Protokoll alle Dienste und den gewählten Datenkanal und
+   trennt wieder – **es wird nichts gesendet**.
+4. Danach wie gewohnt *Apps + Startbild aufspielen* (Gerät normal an) oder *Flashen* (Flash-Modus).
+
+Ohne Fenster geht es auch: `python tools/n8_ble.py scan`, `python tools/n8_ble.py info <Adresse>` und
+`python tools/flash.py N8-K5Plus.BF ble:<Adresse>`.
+
+> **⚠️ Ungeprüft.** TIDRADIO veröffentlicht weder die Bluetooth-Merkmale (UUIDs) noch die Baudrate des Adapters.
+> Der Flasher probiert die üblichen Belegungen für „seriell über BLE“ und wählt sonst selbst einen passenden
+> Datenkanal. Ob der Adapter die **115200 Baud** des Bootloaders und der N8-Programmierschnittstelle überträgt,
+> ist noch nicht an einem Gerät bestätigt. Darum: **Zum Flashen das Kabel bevorzugen.** Bricht eine Übertragung
+> per Bluetooth ab, bleibt der Bootloader erhalten – dann im Flash-Modus mit Kabel neu flashen.
+> Bitte das Protokoll von *Bluetooth testen* als Issue schicken; damit lässt sich die Belegung fest eintragen.
 
 ---
 
@@ -547,6 +572,8 @@ und die BAND/SCAN-Taste bei kurzem (`SH`) bzw. langem (`LG`) Drücken tun:
   mit den Schlüsseln `KDHT`/`RBGI` per XOR verschleiert. `tools/n8_wrap.py` packt und entpackt.
 - **Bootloader:** Der KDH-Bootloader (4 KB) bleibt unangetastet; er nimmt das `.BF` über das Kabel an
   (`tools/flash.py`, 115200 Baud).
+- **Bluetooth:** `tools/n8_ble.py` macht aus einem BLE-Adapter (TD-BL-1) einen Anschluss `ble:<Adresse>` mit
+  derselben Schnittstelle wie pyserial; `flash.py` und `cps_proto.py` nutzen ihn unverändert (Bibliothek `bleak`).
 - **N8-Flasher:** `tools/flasher/n8_flasher.py` (Python, Tk, pyserial). Er nutzt `tools/flash.py` und
   `tools/cps_proto.py` und wird im Release mit PyInstaller zu einem Programm für Windows und Linux gepackt.
   Bilder und Iconset: `tools/flasher/make_art.py`. Test ohne Gerät: `tools/flasher/test_flasher.py`

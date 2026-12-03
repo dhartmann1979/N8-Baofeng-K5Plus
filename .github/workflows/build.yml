@@ -60,8 +60,8 @@ jobs:
     strategy:
       matrix:
         include:
-          - { os: windows-latest, name: Windows, file: N8-K5Plus-Flasher.exe }
-          - { os: ubuntu-22.04, name: Linux, file: N8-K5Plus-Flasher }
+          - { os: windows-latest, name: Windows, file: N8-K5Plus-Flasher.exe, ble: "--collect-all bleak --collect-all winrt" }
+          - { os: ubuntu-22.04, name: Linux, file: N8-K5Plus-Flasher, ble: "--collect-all bleak --collect-all dbus_fast" }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -82,6 +82,7 @@ jobs:
           pyinstaller --noconfirm --onefile --windowed --name N8-K5Plus-Flasher
           --icon tools/flasher/n8-flasher.ico --paths tools --paths tools/flasher
           --hidden-import _version --hidden-import cps_proto --hidden-import push_boot_logo
+          --hidden-import n8_ble ${{ matrix.ble }}
           --add-data "tools/flasher/icons:icons" --add-data "tools/flasher/banner.png:."
           --add-data "tools/flasher/n8-flasher-256.png:."
           --workpath build-flasher tools/flasher/n8_flasher.py

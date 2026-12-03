@@ -228,14 +228,19 @@ def flash(bf_path: str, port_name: str, baud: int = 115200, log=print, progress=
             "more than 255 packages in one region -- package count is a single byte on the wire"
         )
 
-    port = serial.Serial(
-        port_name,
-        baudrate=baud,
-        bytesize=serial.EIGHTBITS,
-        parity=serial.PARITY_NONE,
-        stopbits=serial.STOPBITS_ONE,
-        timeout=READ_SLICE_TIMEOUT_S,
-    )
+    if port_name.lower().startswith("ble:"):  # N8: Bluetooth-Adapter (tools/n8_ble.py)
+        import n8_ble
+
+        port = n8_ble.BleSerial(port_name, baudrate=baud, timeout=READ_SLICE_TIMEOUT_S)
+    else:
+        port = serial.Serial(
+            port_name,
+            baudrate=baud,
+            bytesize=serial.EIGHTBITS,
+            parity=serial.PARITY_NONE,
+            stopbits=serial.STOPBITS_ONE,
+            timeout=READ_SLICE_TIMEOUT_S,
+        )
     port.dtr = True
     port.rts = True
 

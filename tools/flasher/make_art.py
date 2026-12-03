@@ -51,6 +51,8 @@ ICONS = {
     "ok": f'<circle cx="24" cy="24" r="13" fill="#30d158"/><path d="M18 24.5 l4.5 4.5 l8 -9" stroke="#ffffff" {S}/>',
     # Achtung
     "achtung": f'<path d="M24 9 L40 37 H8 Z" fill="url(#moon)" stroke="#ff9f0a" stroke-width="2" stroke-linejoin="round"/><path d="M24 19 v9" stroke="#0c1230" {S}/><circle cx="24" cy="32.5" r="2.2" fill="#0c1230"/>',
+    # Bluetooth-Adapter (TIDRADIO TD-BL-1)
+    "bluetooth": f'<circle cx="24" cy="24" r="15" fill="#0a84ff"/><path d="M18 18 L30 29 L24 35 V13 L30 19 L18 30" stroke="#ffffff" {S}/>',
     # Hilfe / Info
     "info": f'<circle cx="24" cy="24" r="13" fill="url(#pill)"/><path d="M24 22 v9" stroke="#ffffff" {S}/><circle cx="24" cy="16.5" r="2.3" fill="#ffffff"/>',
 }

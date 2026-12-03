@@ -15,6 +15,7 @@ Handbuch, Anleitung, Bildschirmfotos und Releases wie bei allen N8schicht-System
 | 4 | Test an echter Hardware (YP07): Flashen, Senden/Empfang, Apps, Leistung | ⏳ offen – braucht ein Gerät |
 | 4a | NRF-Variante (5RH10W-V05, FD6818): Treiber mit Werten der Werks-Firmware V0.14 | ✅ 0.2.0 (experimentell) |
 | 4c | N8-Flasher: neuestes Release flashen, Apps aufspielen, Rückweg zur Werks-Firmware (NRF) | ✅ 0.3.0 |
+| 4d | Bluetooth-Adapter TIDRADIO TD-BL-1 im Flasher (experimentell) | ✅ 0.5.0 – am Gerät zu bestätigen |
 | 4b | NRF an echter Hardware prüfen (Testplan Handbuch 4.6), Rückweg zur Werks-Firmware bestätigen | ⏳ offen |
 | 5 | Bereitschaftsanzeige im N8-Funkgerät-Look (Designs wie im N8-Client, soweit 2,9 KB Flash-Rest reichen) | ⏳ |
 | 6 | Deutsche Menütexte (Einstellungen, Hinweise) | ⏳ |

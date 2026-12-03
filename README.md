@@ -28,7 +28,7 @@ Ein Projekt von <a href="https://github.com/dhartmann1979/n8schicht">Die N8schic
 > der Rückweg ist aber nicht erprobt. Die N8-Fassung ist noch nicht an echter Hardware geprüft;
 > Rückmeldungen bitte als Issue.
 
-> **Stand 0.4.0:** neuer Einschaltbildschirm im Stil des N8-Funkdisplays (Modell, Akku-Volt, Version). Seit 0.3.0 gibt es den **N8-Flasher** für Windows und Linux. Seit 0.2.0 gibt es die NRF-Variante (`N8-K5Plus-NRF.BF`, experimentell). Dazu N8-Design (Startbild, Farben, Menü mit eigenem Iconset, Logosatz), Build mit
+> **Stand 0.5.0:** der N8-Flasher spricht experimentell auch den Bluetooth-Adapter **TIDRADIO TD-BL-1**. Seit 0.4.0: neuer Einschaltbildschirm im Stil des N8-Funkdisplays (Modell, Akku-Volt, Version). Seit 0.3.0 gibt es den **N8-Flasher** für Windows und Linux. Seit 0.2.0 gibt es die NRF-Variante (`N8-K5Plus-NRF.BF`, experimentell). Dazu N8-Design (Startbild, Farben, Menü mit eigenem Iconset, Logosatz), Build mit
 > fertigem `.BF`-Abbild, alle 8 Apps, PC-Simulator für Bildschirmfotos, Handbuch und Anleitung
 > auch als PDF. Fertige Dateien gibt es unter [Releases](https://github.com/dhartmann1979/N8-Baofeng-K5Plus/releases).
 
@@ -56,7 +56,8 @@ Ein Projekt von <a href="https://github.com/dhartmann1979/n8schicht">Die N8schic
 Ein Fenster statt Kommandozeile: Der **N8-Flasher** holt immer das **neueste Release** von GitHub, nimmt die
 Datei für die gewählte Platine (YP07 oder NRF), prüft sie und flasht sie. Danach spielt er Apps und
 Startbild auf. NRF-Geräte bringt er auf Wunsch zur **Werks-Firmware V0.14/V0.13** zurück (Download mit
-SHA-256-Prüfung). Vor dem Schreiben verlangt er drei Bestätigungen und eine Rückfrage.
+SHA-256-Prüfung). Vor dem Schreiben verlangt er drei Bestätigungen und eine Rückfrage. Statt Kabel geht
+experimentell auch der Bluetooth-Adapter **TIDRADIO TD-BL-1**.
 
 <p align="center"><img src="docs/screenshots/flasher.png" width="520" alt="N8-Flasher"></p>
 
@@ -83,7 +84,7 @@ des 5RM-Treibers). Innen arbeiten ein **Artery AT32F421** (Cortex-M4, 64 KB Flas
 ```bash
 rustup target add thumbv7em-none-eabi && rustup component add llvm-tools
 pip install pyserial pillow
-tools/build.sh v0.4.0          # Firmware YP07 + NRF (.bin + .BF) und alle Apps nach build/out/
+tools/build.sh v0.5.0          # Firmware YP07 + NRF (.bin + .BF) und alle Apps nach build/out/
 tools/make_screenshots.sh      # Bildschirmfotos aus dem Simulator nach docs/screenshots/
 tools/make_handbuch.sh         # Handbuch und Anleitung als PDF (pandoc + WeasyPrint)
 ```

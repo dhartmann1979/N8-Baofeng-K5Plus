@@ -39,6 +39,7 @@ else:
     sys.path.insert(0, str(RES.parent))  # tools/ für flash.py, n8_wrap.py, cps_proto.py
 
 import flash as bootloader  # noqa: E402  (tools/flash.py)
+import n8_ble  # noqa: E402
 import n8_wrap  # noqa: E402
 
 try:
@@ -320,6 +321,7 @@ def run_gui(screenshot: str | None = None) -> None:
     port_box = ttk.Combobox(row, textvariable=port_var, state="readonly", width=26)
     port_box.pack(side="left", fill="x", expand=True)
     ttk.Button(row, image=ico("neu"), command=lambda: refresh_ports()).pack(side="left", padx=(6, 0))
+    ttk.Button(row, image=ico("bluetooth"), command=lambda: scan_ble()).pack(side="left", padx=(4, 0))
     variant_var = tk.StringVar(value="")
     ttk.Label(b1, text="Platine (Taste 8 beim Einschalten):", style="Dim.TLabel").pack(anchor="w", pady=(8, 2))
     for v, info in VARIANTS.items():
@@ -334,8 +336,13 @@ def run_gui(screenshot: str | None = None) -> None:
             "   • alles andere → NICHT flashen\n4. Ausschalten, ohne eine andere Taste zu drücken.",
             parent=root)
 
-    ttk.Button(b1, text=" Wie prüfe ich das?", image=ico("info"), compound="left",
-               command=how_to_check).pack(anchor="w", pady=(6, 0))
+    brow = ttk.Frame(b1, style="Card.TFrame")
+    brow.pack(anchor="w", pady=(6, 0))
+    ttk.Button(brow, text=" Wie prüfe ich das?", image=ico("info"), compound="left",
+               command=how_to_check).pack(side="left")
+    btn_bletest = ttk.Button(brow, text=" Bluetooth testen", image=ico("bluetooth"), compound="left",
+                             command=lambda: test_ble())
+    btn_bletest.pack(side="left", padx=(6, 0))
 
     # 2 · Was aufspielen ----------------------------------------------------------------------
     c2, b2 = card(cols, "release", "2 · Was aufspielen?", "Neueste Version aus GitHub")
@@ -455,6 +462,12 @@ def run_gui(screenshot: str | None = None) -> None:
             hint = "NRF-Fassung ist experimentell. Erster Test nur mit LOW in eine Dummy-Load (Handbuch 4.6)."
         else:
             hint = "Rückweg zur Werks-Firmware ist noch nicht an einem Gerät erprobt (Handbuch 4.7)."
+        if n8_ble.is_ble(port_var.get()):
+            hint = ("Bluetooth (TD-BL-1) ist experimentell und zum Flashen ungeprüft. Bricht es ab, bleibt der "
+                    "Bootloader erhalten – dann mit Kabel neu flashen. " + hint)
+            btn_bletest.state(["!disabled"] if not state["busy"] else ["disabled"])
+        else:
+            btn_bletest.state(["disabled"])
         hint_var.set(hint)
         ready = bool(port_var.get() and v and all(c.get() for c in checks)) and not state["busy"]
         if src_var.get() == "datei" and not state["file"]:
@@ -468,6 +481,7 @@ def run_gui(screenshot: str | None = None) -> None:
         except Exception as e:  # noqa: BLE001
             ports = []
             log(f"Anschlüsse nicht lesbar: {e}")
+        ports = ports + state.get("ble", [])
         port_box["values"] = [f"{d}  {desc}".strip() for d, desc in ports]
         if ports and not port_var.get():
             port_box.current(0)
@@ -477,6 +491,38 @@ def run_gui(screenshot: str | None = None) -> None:
         update()
 
     port_box.bind("<<ComboboxSelected>>", lambda e: update())
+
+    def scan_ble() -> None:
+        set_status("Suche Bluetooth-Adapter (TIDRADIO TD-BL-1) …", "bluetooth")
+
+        def work():
+            found = n8_ble.scan()
+            state["ble"] = [(f"ble:{a}", f"{n or 'ohne Namen'} (Bluetooth)") for a, n in found]
+            log(f"Bluetooth: {len(found)} Geräte gefunden" + "".join(f"\n  ble:{a}  {n}" for a, n in found[:8]))
+            tid = [a for a, n in found if any(h in n.upper() for h in n8_ble.NAME_HINTS)]
+
+            def apply():
+                refresh_ports()
+                if tid:
+                    port_var.set(f"ble:{tid[0]}  " + dict(found)[tid[0]] + " (Bluetooth)")
+                    update()
+
+            events.put(("call", apply))
+            set_status("TIDRADIO-Adapter gefunden – jetzt „Bluetooth testen“." if tid
+                       else "Kein TIDRADIO-Adapter gefunden. Adapter eingeschaltet und am Funkgerät?",
+                       "ok" if tid else "achtung")
+
+        worker(work)
+
+    def test_ble() -> None:
+        addr = port_name()[len(n8_ble.PREFIX):]
+
+        def work():
+            set_status("Verbinde mit dem Adapter …", "bluetooth")
+            log(n8_ble.info(addr))
+            set_status("Adapter verbunden, Datenkanal gefunden (siehe Protokoll). Es wurde nichts gesendet.", "ok")
+
+        worker(work)
 
     def port_name() -> str:
         return port_var.get().split()[0]
@@ -570,6 +616,8 @@ def run_gui(screenshot: str | None = None) -> None:
         text = (f"Platine: {v}\nDatei: {label}\n{desc}\nAnschluss: {port}\n\n"
                 + ("Danach läuft wieder die Werks-Firmware. Kanäle anschließend mit CHIRP zurückspielen.\n\n"
                    if werk else "")
+                + ("ACHTUNG: Übertragung per Bluetooth (TD-BL-1) – experimentell, ungeprüft. "
+                   "Bei Abbruch mit Kabel neu flashen.\n\n" if n8_ble.is_ble(port) else "")
                 + "Flashen ist endgültig. Jetzt schreiben?")
         if not messagebox.askyesno("Wirklich flashen?", text, icon="warning", parent=root):
             set_status("Abgebrochen – nichts geschrieben.", "info")

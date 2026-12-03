@@ -1,5 +1,22 @@
 # Änderungen
 
+## 0.5.0 – 2026-12-03
+
+Neu: **TIDRADIO TD-BL-1** – programmieren ohne Kabel per Bluetooth LE (experimentell).
+
+- **N8-Flasher:** Bluetooth-Symbol sucht Adapter in der Nähe; TIDRADIO-Adapter werden als Anschluss `ble:<Adresse>`
+  angeboten und gleich ausgewählt. **Bluetooth testen** verbindet sich, zeigt Dienste und Datenkanal und sendet nichts.
+  Flashen und *Apps + Startbild* laufen dann über den Adapter; vor dem Flashen per Bluetooth gibt es einen
+  zusätzlichen Hinweis.
+- **`tools/n8_ble.py`:** BLE-Adapter als serielle Schnittstelle (wie pyserial) für `flash.py` und `cps_proto.py`;
+  bekannte Belegungen (HM-10 `FFE0/FFE1`, Nordic UART u. a.) oder automatische Wahl; Pakete passend zur MTU.
+  Auch auf der Kommandozeile: `n8_ble.py scan|info`, `flash.py Datei.BF ble:<Adresse>`.
+- **Test ohne Gerät:** Die CI flasht jetzt zusätzlich über einen nachgebauten BLE-Adapter (20-Byte-Pakete) und
+  vergleicht jedes Byte.
+- **Ungeprüft an echter Hardware:** UUIDs und Baudrate des TD-BL-1 sind nicht veröffentlicht. Ob der Adapter die
+  115200 Baud des Bootloaders überträgt, ist offen – zum Flashen bleibt das Kabel die sichere Wahl.
+- Neues Icon *Bluetooth* im Flasher-Iconset.
+
 ## 0.4.0 – 2026-12-03
 
 - **Einschaltbildschirm im Stil des N8-Funkdisplays:** Kopfzeile mit *N8*, eigenem Text und grüner Bereit-Lampe;
