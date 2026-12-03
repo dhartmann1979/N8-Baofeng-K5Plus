@@ -258,8 +258,9 @@ def open_editor(root, C: dict, ico, *, font=("DejaVu Sans", 10), get_port=None, 
     r1.pack(fill="x", pady=(6, 0))
     ttk.Button(r1, text=" Einfügen", image=ico("kanaele"), compound="left", style="ToolAccent.TButton",
                command=lambda: insert_template()).pack(side="right")
-    ttk.Label(p1, text="PMR, Freenet, LPD, See- und Flugfunk sind als „Nur Empfang“ angelegt – das K5Plus ist "
-                       "dafür nicht zugelassen.", style="Dim.TLabel", wraplength=440).pack(anchor="w", pady=(6, 0))
+    ttk.Label(p1, text="PMR446 und Freenet sind Simplex-Kanäle (schmal, Niedrig) – Senden dort nur mit "
+                       "FLOCK = CE+PMR/FN ab Firmware 0.9.2 und fest angebrachter Antenne. LPD, See- und Flugfunk "
+                       "sind „Nur Empfang“.", style="Dim.TLabel", wraplength=440).pack(anchor="w", pady=(6, 0))
 
     def show_template(*_):
         sel = ttree.selection()
@@ -327,7 +328,7 @@ def open_editor(root, C: dict, ico, *, font=("DejaVu Sans", 10), get_port=None, 
         rv["bis"].set(f"{b.end / 1e6:.5f}".rstrip("0").rstrip("."))
         rv["step"].set(f"{b.step / 1000:g}" if b.step != 8_333 else "8.333")
         rv["prefix"].set("")
-        rx_only.set(not b.tx)
+        rx_only.set(not b.tx and b.key not in ("pmr", "freenet"))
         r_narrow.set(b.key in ("pmr", "freenet", "lpd"))
 
     btree.bind("<<TreeviewSelect>>", show_band)

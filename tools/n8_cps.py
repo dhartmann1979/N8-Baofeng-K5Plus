@@ -77,6 +77,13 @@ RX_BANDS = [(108_000_000, 135_999_999), (136_000_000, 174_000_000), (200_000_000
             (350_000_000, 390_000_000), (400_000_000, 520_000_000)]
 AIRBAND = RX_BANDS[0]
 TX_CE_HAM = [(144_000_000, 146_000_000), (430_000_000, 440_000_000)]
+# Ab Firmware 0.9.2 zusätzlich mit FLOCK = CE+PMR/FN: nur diese Kanalfrequenzen, simplex, schmal, ≤ 0,5 W
+PMR_CHANNELS = tuple(446_006_250 + i * 12_500 for i in range(16))
+FREENET_CHANNELS = (149_025_000, 149_037_500, 149_050_000, 149_087_500, 149_100_000, 149_112_500)
+PMR_FN_CHANNELS = PMR_CHANNELS + FREENET_CHANNELS
+PMR_FN_HINT = ("Senden auf PMR/Freenet nur mit FLOCK = CE+PMR/FN (ab Firmware 0.9.2): exakte Kanäle, simplex, "
+               "schmal, höchstens 0,5 W, 180 s am Stück. Die Allgemeinzuteilung verlangt eine fest angebrachte "
+               "Antenne.")
 
 
 class CpsFehler(ValueError):
@@ -431,6 +438,15 @@ def check(ch: Channel, tx_ranges=TX_CE_HAM) -> list[str]:
     if tx is not None:
         if not any(in_band(tx, b) for b in RX_BANDS):
             out.append(f"TX {mhz(tx)} MHz liegt außerhalb des Geräts")
+        elif in_band(tx, (446_000_000, 446_200_000)) or in_band(tx, (149_000_000, 149_125_000)):
+            if tx not in PMR_FN_CHANNELS:
+                out.append(f"TX {mhz(tx)} MHz liegt nicht auf einem PMR-/Freenet-Kanal – auch mit FLOCK = CE+PMR/FN "
+                           "gesperrt")
+            elif tx != ch.rx:
+                out.append("PMR/Freenet nur simplex (TX = RX) – sonst auch mit FLOCK = CE+PMR/FN gesperrt")
+            else:
+                out.append("Senden nur mit FLOCK = CE+PMR/FN (sonst gesperrt); Gerät sendet dort schmal mit "
+                           "höchstens 0,5 W")
         elif not tx_allowed(tx, tx_ranges):
             out.append(f"TX {mhz(tx)} MHz außerhalb der Amateurfunkbänder – mit FLOCK = CE HAM gesperrt "
                        "(besser „Nur Empfang“)")
@@ -600,12 +616,13 @@ def _rx_only(**kw):
 
 
 def _pmr446():
-    return [_ch(446.00625 + i * 0.0125, f"PMR {i + 1}", **_rx_only(narrow=True)) for i in range(16)]
+    return [Channel(rx=f, name=f"PMR {i + 1}", narrow=True, power="L", comment="PMR446 – Senden nur mit "
+                    "FLOCK = CE+PMR/FN") for i, f in enumerate(PMR_CHANNELS)]
 
 
 def _freenet():
-    f = (149.025, 149.0375, 149.050, 149.0875, 149.100, 149.1125)
-    return [_ch(x, f"Freenet {i + 1}", **_rx_only(narrow=True)) for i, x in enumerate(f)]
+    return [Channel(rx=f, name=f"Freenet {i + 1}", narrow=True, power="L", comment="Freenet – Senden nur mit "
+                    "FLOCK = CE+PMR/FN") for i, f in enumerate(FREENET_CHANNELS)]
 
 
 def _lpd():
@@ -675,8 +692,8 @@ TEMPLATES: dict[str, tuple[str, callable]] = {
     "simplex70": ("70 cm FM-Simplex U272–U288 (433,400–433,600)", _simplex_70cm),
     "relais2m": ("2 m Relaisraster RV48–RV63 (−600 kHz)", _relais_2m),
     "relais70": ("70 cm Relaisraster RU692–RU754 (−7,6 MHz, Deutschland)", _relais_70cm),
-    "pmr446": ("PMR446 – 16 Kanäle, nur Empfang", _pmr446),
-    "freenet": ("Freenet – 6 Kanäle (149 MHz), nur Empfang", _freenet),
+    "pmr446": ("PMR446 – 16 Kanäle, schmal, Niedrig (Senden: FLOCK = CE+PMR/FN)", _pmr446),
+    "freenet": ("Freenet – 6 Kanäle (149 MHz), schmal, Niedrig (Senden: FLOCK = CE+PMR/FN)", _freenet),
     "lpd": ("LPD 433 – 69 Kanäle, nur Empfang", _lpd),
     "seefunk": ("Seefunk – Simplexkanäle, nur Empfang", _marine),
     "flugfunk": ("Flugfunk – Notfall, Segelflug (AM), nur Empfang", _flugfunk),
@@ -719,9 +736,9 @@ BANDLIST = [
         (435.000, 438.000, "Satelliten"), (438.650, 439.425, "Relais-Ausgaben (−7,6 MHz)"),
         (439.800, 440.000, "Digital")]),
     Band("pmr", "PMR446", 446_006_250, 446_193_750, 12_500, False, [(446.00625, 446.19375, "16 Kanäle")],
-         "Das K5Plus ist für PMR nicht zugelassen – nur Empfang."),
+         PMR_FN_HINT),
     Band("freenet", "Freenet", 149_025_000, 149_112_500, 12_500, False, [(149.025, 149.1125, "6 Kanäle")],
-         "Nur Empfang."),
+         PMR_FN_HINT),
     Band("lpd", "LPD 433", 433_075_000, 434_775_000, 25_000, False, [(433.075, 434.775, "69 Kanäle")],
          "Liegt im 70-cm-Band; LPD-Kanäle nur empfangen."),
     Band("flug", "Flugfunk (AM)", 118_000_000, 136_975_000, 8_333, False,

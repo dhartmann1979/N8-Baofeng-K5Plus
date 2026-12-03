@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.9.2 – 2026-12-03
+
+- **Kanal-Editor: PMR446 und Freenet als Simplex-Kanäle** (schmal, Leistung *Niedrig*) statt *Nur Empfang* –
+  passend zum neuen `FLOCK = CE+PMR/FN`. *Prüfen* meldet, wenn Senden dort diese Einstellung braucht, und warnt bei
+  Sendefrequenzen neben dem Kanalraster oder mit Ablage (auch mit `CE+PMR/FN` gesperrt). Die Allgemeinzuteilung
+  verlangt eine fest angebrachte Antenne.
+
 ## 0.9.1 – 2026-12-03
 
 Rückmeldung vom Gerät: **Empfang sehr gut**, aber Menü leer, Kurztasten ohne Funktion, S-Meter mit Resten.
