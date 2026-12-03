@@ -9,7 +9,7 @@ Flashen: **Ablehnungen des Bootloaders richtig auswerten und wiederholen.**
 - **Ursache in `flash.py`:** Der KDH-Bootloader meldet Fehler je nach Gerät im Befehls- *oder* im Argument-Feld der
   Antwort (z. B. `0x03/0xE2` = Paket nicht angenommen, bitte wiederholen). `flash.py` las nur das Befehlsfeld und
   brach beim ersten Datenpaket sofort ab, statt es wie vorgesehen erneut zu senden.
-- Jetzt wie bei bewährten KDH-Flashern: Fehlercode aus beiden Felden, **bis zu fünf Wiederholungen** mit kurzer
+- Jetzt wie bei bewährten KDH-Flashern: Fehlercode aus beiden Feldern, **bis zu fünf Wiederholungen** mit kurzer
   Pause bei `0xE1`/`0xE2`/`0xE5` und unerwarteten Antworten, sofortiger Abbruch nur bei `0xE3` (Adresse) und `0xE4`
   (Schreibfehler), 20 ms Pause nach jedem Paket. Die Meldung nennt die vollständige Antwort und den Versuch.
 - Flashen per Bluetooth bleibt gesperrt, bis es mit Kabel bestätigt ist. Flashen ist endgültig.
