@@ -2,14 +2,14 @@
 title: "N8-K5Plus"
 subtitle: "Handbuch – offene Firmware im N8-Design für das Baofeng K5Plus"
 lang: de
-version: "0.6.4"
+version: "0.6.5"
 ---
 
 <p align="center"><img src="../../../assets/brand/n8-k5plus-banner.png" width="520" alt="N8 K5Plus"></p>
 
 # N8-K5Plus – Handbuch
 
-Version 0.6.4 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
+Version 0.6.5 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
 
 Dieses Handbuch beschreibt alles vom Prüfen des Geräts bis zum ersten Durchgang. Wer nur schnell
 loslegen will, findet die Kurzfassung in der [Anleitung](../../anleitung/de/README.md). Als PDF liegt
@@ -155,7 +155,7 @@ BK4819-Variante.
 | **Falsche Variante** | Die falsche Datei (YP07 ↔ NRF) oder eine BK-/L-Platine: Die Firmware startet ggf., aber Senden/Empfang funktionieren nicht. Die NRF-Fassung sendet nicht, wenn sie den YP07-Chip (`0x4829`) erkennt. |
 | **Abbruch während des Flashens** | Kabel oder Strom weg mitten im Schreiben → Gerät startet nicht. Der Bootloader selbst wird nicht überschrieben; ein neuer Versuch im Flash-Modus ist meist möglich, aber nicht garantiert. |
 | **CHIRP** | CHIRP spricht mit N8-K5Plus **nicht** direkt. Die Kanalliste sichert und spielt der N8-Flasher zurück (Kapitel 4.10) – als CHIRP-Datei, die CHIRP öffnen und bearbeiten kann. |
-| **Ungeprüfte N8-Fassung** | Die Grundlage ist an YP07-Geräten erprobt; die N8-Fassung 0.6.4 noch **nicht an echter Hardware**. Rückmeldungen bitte als [Issue](https://github.com/dhartmann1979/N8-Baofeng-K5Plus/issues). |
+| **Ungeprüfte N8-Fassung** | Die Grundlage ist an YP07-Geräten erprobt; die N8-Fassung 0.6.5 noch **nicht an echter Hardware**. Rückmeldungen bitte als [Issue](https://github.com/dhartmann1979/N8-Baofeng-K5Plus/issues). |
 | **Gewährleistung** | Mit fremder Firmware erlischt in der Regel die Gewährleistung des Händlers. |
 
 ---
@@ -339,11 +339,11 @@ Datenkanal, über den das Funkgerät antwortet.
 Ohne Fenster geht es auch: `python tools/n8_ble.py scan`, `python tools/n8_ble.py info <Adresse>`,
 `python tools/n8_ble.py at <Adresse> AT+BAUD?` und `python tools/flash.py N8-K5Plus.BF ble:<Adresse>`.
 
-> **⚠️ Flashen per Bluetooth ist gesperrt.** Am echten Gerät nimmt der Bootloader über den TD-BL-1 zwar die
-> Anmeldung und die Paketzahl an, lehnt aber das erste 1-KB-Datenpaket ab: Es kommt in 52 Stücken zu 20 Byte mit
-> Pausen an, zu langsam für den Bootloader. Dabei wird nichts geschrieben und der Bootloader nie angefasst; das
-> Gerät startet danach normal. **Flashen ist endgültig** – darum zum Flashen immer das **Kabel**. Für Versuche mit
-> Kabel als Rückweg hebt `N8_BLE_FLASH=1` die Sperre auf.
+> **⚠️ Flashen per Bluetooth ist gesperrt**, bis das Flashen an einer NRF-Platine mit Kabel bestätigt ist. Bis
+> 0.6.4 brach `flash.py` beim ersten Datenpaket ab (`denied: cmd=0x03`) – mit Kabel wie mit Bluetooth, weil es die
+> Wiederholungs-Bitte des Bootloaders nicht verstand (seit 0.6.5 behoben). Dabei wird nichts geschrieben und der
+> Bootloader nie angefasst; das Gerät startet danach normal. **Flashen ist endgültig** – darum zum Flashen das
+> **Kabel**. Für Versuche mit Kabel als Rückweg hebt `N8_BLE_FLASH=1` die Sperre auf.
 
 ### 4.10 Kanalliste sichern und zurückspielen
 
@@ -616,7 +616,8 @@ und die BAND/SCAN-Taste bei kurzem (`SH`) bzw. langem (`LG`) Drücken tun:
 | Kanalliste: „Keine Antwort von der Werks-Firmware“ | Gerät normal eingeschaltet (nicht im Flash-Modus)? Unter *4 · Kanalliste* die richtige Firmware gewählt? Läuft N8-K5Plus, dort *N8-K5Plus* wählen. |
 | TD-BL-1: Sichern/Zurückspielen bekommt nur `e8` oder Unsinn | Baudrate des Adapters falsch (ab Werk 9600). Ab Flasher 0.6.3 stellt *Verbindung prüfen* sie selbst auf 115200. Vorher Odmaster trennen. |
 | TD-BL-1 wird nicht gefunden | Odmaster im Browser trennen bzw. schließen, Adapter aus- und einschalten, erneut suchen. |
-| Flashen per Bluetooth: „denied: cmd=0x03“ oder „gesperrt“ | Der Bootloader nimmt die Datenpakete über den TD-BL-1 nicht an; es wurde nichts geschrieben. Gerät normal einschalten – es läuft mit der bisherigen Firmware. Zum Flashen das USB-Kabel nehmen. |
+| Flashen: „denied: cmd=0x03 … Antwort 0x03/0xE…“ | Der Bootloader hat ein Paket abgelehnt; es wurde nichts übernommen. Ab 0.6.5 wiederholt der Flasher das Paket selbst. Kommt die Meldung trotzdem, Protokoll als Issue schicken (die Antwort `0x03/0x..` nennt den Grund). Gerät normal einschalten – es läuft mit der bisherigen Firmware. |
+| Flashen per Bluetooth: „gesperrt“ | Zum Flashen das USB-Kabel nehmen. |
 | Flashen per Bluetooth: „Bootloader antwortet nicht über Bluetooth“ | Es wurde nichts geschrieben, das Gerät ist unverändert. Flash-Modus prüfen (Display dunkel). Mit *Verbindung prüfen* im Normalbetrieb testen, ob der Adapter durchreicht. Zum Flashen das Kabel nehmen. |
 | **TX PROHIBITED** | Frequenz außerhalb von `FLOCK` oder `TXINH = ON`. |
 | Menü zeigt `EMPTY` | Apps fehlen → `install_all.py` ausführen. |

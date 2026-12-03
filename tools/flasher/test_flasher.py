@@ -39,6 +39,7 @@ class FakeBootloader(threading.Thread):
         self.declared = {}
         self.current = 1
         self.commands = []
+        self.reject = []  # Argument-Fehlercodes für die nächsten Datenpakete (wie am Gerät: Antwort 0x03/0xE2)
 
     def read(self, n: int) -> bytes:
         buf = b""
@@ -62,10 +63,36 @@ class FakeBootloader(threading.Thread):
             elif cmd == bootloader.CMD_UPDATE_DATA_PACKAGES2:
                 self.current, self.declared[2] = 2, data[0]
             elif cmd == bootloader.CMD_UPDATE:
+                if self.reject:
+                    os.write(self.fd, bootloader._pack(cmd, self.reject.pop(0), b""))
+                    continue
                 self.regions[self.current] += data
             os.write(self.fd, bootloader._pack(cmd, bootloader.ACK, b""))
             if cmd == bootloader.CMD_UPDATE_END:
                 return
+
+
+def flash_rejects(bf_path: Path) -> None:
+    """Abgelehnte Pakete: 0x03/0xE2 wird wiederholt, 0x03/0xE3 bricht mit klarer Meldung ab."""
+    master, slave = os.openpty()
+    fake = FakeBootloader(master)
+    fake.reject = [0xE2, 0xE2]
+    fake.start()
+    bootloader.flash(str(bf_path), os.ttyname(slave), log=lambda m: None, progress=lambda d, t: None)
+    fake.join(5)
+    raw = bf_path.read_bytes()
+    _, l1, _ = struct.unpack(">BII", raw[:9])
+    assert bytes(fake.regions[1][:l1]) == raw[16:16 + l1], "nach Wiederholung weicht Bereich 1 ab"
+    master, slave = os.openpty()
+    fake = FakeBootloader(master)
+    fake.reject = [0xE3]
+    fake.start()
+    try:
+        bootloader.flash(str(bf_path), os.ttyname(slave), log=lambda m: None, progress=lambda d, t: None)
+        raise AssertionError("hätte abbrechen müssen")
+    except RuntimeError as e:
+        assert "0x03/0xE3" in str(e) and "address" in str(e), e
+    print("ok  Bootloader-Ablehnung: 0x03/0xE2 wird wiederholt, 0x03/0xE3 bricht verständlich ab")
 
 
 def flash_via_fake(bf_path: Path) -> None:
@@ -456,6 +483,7 @@ def main() -> int:
         print("    " + F.check_image(bf, kind, variant) if struct.unpack(">B", bf[:1])[0] == 1
               else "    (Werks-Abbild, Prüfung im Flasher per SHA-256)")
         flash_via_fake(f)
+    flash_rejects(files[0])
     test_kanaele()
     install_fake_bleak()
     flash_via_fake_ble(files[0])

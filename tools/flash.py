@@ -25,12 +25,16 @@ FRAME_TIMEOUT_S = 2.0
 MAX_RETRIES = 5
 READ_SLICE_TIMEOUT_S = 0.03
 
-ERROR_NAMES = {
-    0xE1: "Handshake/command-class error",
-    0xE2: "Sequence number or length mismatch",
-    0xE3: "Flash write failed",
-    0xE5: "Unknown command",
+ERROR_NAMES = {  # KDH-Bootloader (vgl. FlintWave kdh-flasher)
+    0xE1: "Handshake code error",
+    0xE2: "Data verification error (retryable)",
+    0xE3: "Incorrect address error",
+    0xE4: "Flash write error",
+    0xE5: "Command error",
 }
+FATAL_ERRORS = (0xE3, 0xE4)
+PACKAGE_PAUSE_S = 0.02  # kurze Pause nach jedem Datenpaket (Flash-Schreibzeit)
+RETRY_PAUSE_S = 0.1
 
 
 def _error_name(code: int) -> str:
@@ -135,13 +139,18 @@ def _send_command(
         if kind == "frame":
             _, resp_cmd, resp_cmd_args = outcome
             saw_any_bytes = True
-            if resp_cmd_args == ACK:
+            if resp_cmd_args == ACK and resp_cmd not in ERROR_NAMES:
                 return resp_cmd, resp_cmd_args
-            err = _error_name(resp_cmd)
-            if resp_cmd == 0xE2:
-                last_error = err
-                continue
-            raise RuntimeError(f"denied: cmd=0x{cmd:02X}: {err} (Antwort 0x{resp_cmd:02X}/0x{resp_cmd_args:02X})")
+            # Fehlercode steht je nach Bootloader im Befehls- ODER im Argument-Feld
+            # (z. B. Antwort 0x03/0xE2 = Paket 0x03 nicht angenommen, Prüfung fehlgeschlagen).
+            code = resp_cmd if resp_cmd in ERROR_NAMES else resp_cmd_args
+            detail = (f"{_error_name(code)} (Antwort 0x{resp_cmd:02X}/0x{resp_cmd_args:02X}, "
+                      f"Versuch {_attempt + 1}/{retries})")
+            if code in FATAL_ERRORS:
+                raise RuntimeError(f"denied: cmd=0x{cmd:02X}: {detail}")
+            last_error = detail  # E1/E2/E5 oder unerwartet: Paket nach kurzer Pause erneut senden
+            time.sleep(RETRY_PAUSE_S)
+            continue
         elif kind == "timeout":
             _, saw_bytes = outcome
             if saw_bytes:
@@ -196,6 +205,7 @@ def _send_region(port: serial.Serial, label: str, payload: bytes, log=print, pro
             chunk = chunk + bytes(CHUNK_SIZE - len(chunk))
 
         _send_command(port, CMD_UPDATE, seq & 0xFF, chunk, MAX_RETRIES, False)
+        time.sleep(PACKAGE_PAUSE_S)
 
         pct = (seq + 1) * 100 // total_packages
         if progress is not None:
