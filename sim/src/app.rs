@@ -80,8 +80,8 @@ pub mod overlay {
 }
 
 /// Die Apps im Menü (Reihenfolge wie `tools/install_all.py`).
-pub const MENU: [&str; 9] = [
-    "HELLO", "FM", "CHANMGR", "SATELLITE", "SCANQT", "SEARCH", "SETTINGS", "SPECTRUM", "EMPTY",
+pub const MENU: [&str; 8] = [
+    "FM", "CHANMGR", "SATELLITE", "SCANQT", "SEARCH", "SETTINGS", "SPECTRUM", "EMPTY",
 ];
 
 pub struct App<'a> {

@@ -144,7 +144,7 @@ fn main() {
     f.save(&out.join("start-eigener-text.png"), scale);
 
     // App-Menü mit N8-Icons
-    for (name, sel) in [("menue", 1usize), ("menue-einstellungen", 6)] {
+    for (name, sel) in [("menue", 0usize), ("menue-einstellungen", 5)] {
         let mut f = Frame::new();
         let mut a = app::App::base();
         a.menu_index = sel;
@@ -174,7 +174,7 @@ fn main() {
             !self.0[i].1.is_empty()
         }
     }
-    let shots: [(&str, &str, &'static [(&'static str, &'static str)], usize, bool); 3] = [
+    let shots: [(&str, &str, &'static [(&'static str, &'static str)], usize, bool); 6] = [
         ("einstellungen", "EINSTELLUNGEN\x1fZwei Frequenzen hoeren", &[
             ("\x01FUNK", ""), ("\x08TON & SUCHLAUF", ""), ("\x02DOPPELEMPFANG", ""),
             ("\x03AUDIO", ""), ("\x04ANZEIGE", ""), ("\x05TASTEN", ""), ("\x06KENNUNG (ANI)", ""),
@@ -188,6 +188,20 @@ fn main() {
         ("einstellungen-dw", "DOPPELEMPFANG\x1fSenden: aktive Seite/A/B", &[
             ("18 TDR", "ON"), ("19 TDR-AB", "AKTIVE SEITE"),
         ], 1, false),
+        ("einstellungen-audio", "AUDIO\x1fMikrofon lauter/leiser", &[
+            ("20 BEEP", "ON"), ("21 VOX", "OFF"), ("22 VOXLV", "3"), ("23 VOXDLY", "1.0S"),
+            ("24 RTONE", "1750HZ"), ("25 STE", "ON"), ("26 RPTRL", "0.0S"), ("27 ROGER", "OFF"),
+            ("28 MICGN", "+2"),
+        ], 8, true),
+        ("einstellungen-tasten", "TASTEN\x1fSeitentaste 1 kurz", &[
+            ("31 S1-SH", "MONITOR"), ("32 S1-LG", "FM RADIO"), ("33 S2-SH", "POWER"),
+            ("34 S2-LG", "SEARCH"), ("35 BND-SH", "SCAN"), ("36 BND-LG", "LIGHT"),
+        ], 0, false),
+        ("einstellungen-system", "SYSTEM\x1fSendebereich (CE HAM)", &[
+            ("39 FLOCK", "CE HAM"), ("40 LAT", "52.52"), ("41 LON", "13.40"), ("42 BATCAL", "0"),
+            ("43 BOOTSCR", "MSG"), ("44 BOOTSND", "ON"), ("45 VER", "N8-K5PLUS"), ("46 CHIPID", "0x4829"),
+            ("47 RESET", ""),
+        ], 0, false),
     ];
     for (name, title, rows, sel, arrows) in shots {
         let mut f = Frame::new();

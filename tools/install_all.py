@@ -13,15 +13,15 @@ TOOLS = Path(__file__).resolve().parent
 APPS_DIR = TOOLS.parent / "apps"
 
 DEFAULT_APPS: list[tuple[int, Path]] = [
-    (0, APPS_DIR / "hello.app"),
-    (1, APPS_DIR / "fm.app"),
-    (2, APPS_DIR / "chanmgr.app"),
-    (3, APPS_DIR / "satellite.app"),
-    (4, APPS_DIR / "scanqt.app"),
-    (5, APPS_DIR / "search.app"),
-    (6, APPS_DIR / "settings.app"),
-    (7, APPS_DIR / "spectrum.app"),
+    (0, APPS_DIR / "fm.app"),
+    (1, APPS_DIR / "chanmgr.app"),
+    (2, APPS_DIR / "satellite.app"),
+    (3, APPS_DIR / "scanqt.app"),
+    (4, APPS_DIR / "search.app"),
+    (5, APPS_DIR / "settings.app"),
+    (6, APPS_DIR / "spectrum.app"),
 ]
+SLOT_COUNT = 8  # N8: übrige Plätze leeren (z. B. die frühere HELLO-App)
 
 
 def _progress(done: int, total: int) -> None:
@@ -75,6 +75,11 @@ def main() -> int:
 
     try:
         with CpsSession(args.port, baud=args.baud, reboot=True) as cps:
+            if not args.no_default_apps:
+                for slot in range(SLOT_COUNT):
+                    if slot not in apps:
+                        print(f"slot {slot}: leeren")
+                        cps.push_app(slot, b"")
             for slot in sorted(apps):
                 payload = apps[slot].read_bytes()
                 print(f"slot {slot}: {apps[slot]} ({len(payload)}B)")

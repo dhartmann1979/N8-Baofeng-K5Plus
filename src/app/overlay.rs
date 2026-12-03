@@ -187,11 +187,11 @@ pub(crate) fn slot_valid(app: &mut App, slot: u8) -> bool {
 
 pub(crate) fn slot_name(app: &mut App, slot: u8, w: &mut dyn core::fmt::Write) {
     if !slot_valid(app, slot) {
-        let _ = write!(w, "EMPTY");
+        let _ = w.write_str("EMPTY");
         return;
     }
     let hdr = peek_header(app, slot);
-    let _ = write!(w, "{}", hdr.name_str());
+    let _ = w.write_str(hdr.name_str());
 }
 
 /// Load segment `seg` of the package in `slot` into the arena. Every segment
@@ -573,7 +573,7 @@ fn draw_text_with_font(
     Text::new(s, Point::new(x as i32, baseline_y), style)
         .draw(lcd)
         .ok();
-    (x as i32 + font.character_size.width as i32 * s.chars().count() as i32)
+    (x as i32 + font.character_size.width as i32 * s.len() as i32)
         as u16
 }
 
@@ -794,12 +794,11 @@ extern "C" fn api_nor_erase_sector(addr: u32) -> bool {
 
 #[inline(never)]
 extern "C" fn api_fmt_u32(v: u32, out: *mut u8) -> u16 {
-    use core::fmt::Write;
     if out.is_null() {
         return 0;
     }
     let mut buf: crate::ui::TextBuf<10> = crate::ui::TextBuf::new();
-    let _ = write!(buf, "{v}");
+    crate::ui::dec(&mut buf, v, 0);
     let s = buf.as_str().as_bytes();
     unsafe { core::ptr::copy_nonoverlapping(s.as_ptr(), out, s.len()) };
     s.len() as u16
@@ -814,7 +813,9 @@ extern "C" fn api_fmt_freq(hz: u32, out: *mut u8) -> u16 {
     let mhz = hz / 1_000_000;
     let frac = (hz % 1_000_000) / 10;
     let mut buf: crate::ui::TextBuf<16> = crate::ui::TextBuf::new();
-    let _ = write!(buf, "{mhz}.{frac:05}");
+    crate::ui::dec(&mut buf, mhz, 0);
+    let _ = buf.write_str(".");
+    crate::ui::dec(&mut buf, frac, 5);
     let s = buf.as_str().as_bytes();
     unsafe { core::ptr::copy_nonoverlapping(s.as_ptr(), out, s.len()) };
     s.len() as u16
@@ -1022,18 +1023,18 @@ extern "C" fn api_subaudio_format(v: i32, out: *mut u8, cap: u16) -> u16 {
     let mut buf: crate::ui::TextBuf<16> = crate::ui::TextBuf::new();
     match sub {
         crate::device::radio::SubAudio::None => {
-            let _ = write!(buf, "OFF");
+            let _ = buf.write_str("OFF");
         }
         crate::device::radio::SubAudio::Ctcss(hz) => {
-            let _ = write!(buf, "{}.{}Hz", hz / 10, hz % 10);
+            crate::ui::dec(&mut buf, hz as u32 / 10, 0);
+            let _ = buf.write_str(".");
+            crate::ui::dec(&mut buf, hz as u32 % 10, 0);
+            let _ = buf.write_str("Hz");
         }
         crate::device::radio::SubAudio::Dcs { code, inverted } => {
-            let _ = write!(
-                buf,
-                "D{:03o}{}",
-                code,
-                if inverted { "I" } else { "N" }
-            );
+            let _ = buf.write_str("D");
+            crate::ui::num(&mut buf, code as u32, 3, b'0', 8);
+            let _ = buf.write_str(if inverted { "I" } else { "N" });
         }
     }
     let s = buf.as_str().as_bytes();

@@ -62,7 +62,7 @@ Sonst so:
 ## 5. Apps und Startbild
 
 **Wichtig:** Ohne diesen Schritt zeigt das N8-Menü nur `EMPTY` (Einstellungen, FM-Radio usw. fehlen). Der
-N8-Flasher fragt direkt nach dem Flashen danach. Von Hand: Gerät normal einschalten, Bereitschaft abwarten, dann:
+N8-Flasher fragt direkt nach dem Flashen danach. **Nach jedem Firmware-Update** die Apps neu aufspielen (seit 0.9.3 ohne HELLO; freie Plätze werden geleert). Von Hand: Gerät normal einschalten, Bereitschaft abwarten, dann:
 
 ```
 python tools/install_all.py COM3 --logo n8-bootlogo.png
@@ -78,6 +78,7 @@ python tools/install_all.py COM3 --logo n8-bootlogo.png
   (0,25–8 W, geschätzte Werte, oder `KANAL L/M/H`)
 - kurzer Test mit 0,5 W auf einem bekannten Relais oder in eine Dummy-Load
 - Zwei Frequenzen hören: *SETTINGS* → *DOPPELEMPFANG* → `TDR` = `ON`
+- Mikrofon zu leise oder zu laut: *SETTINGS* → *AUDIO* → `28 MICGN` (`WERK` oder −7 … +7)
 
 <p align="center"><img src="../../screenshots/einstellungen.png" width="300" alt="Einstellungen in Gruppen"></p>
 

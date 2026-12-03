@@ -22,6 +22,34 @@ const VISIBLE_ROWS: usize = ((SCREEN_H - LIST_TOP) / ROW_HEIGHT) as usize;
 const RIGHT_MARGIN: i32 = 4;
 
 const ARROW_GAP: i32 = 6;
+const SCROLL_W: i32 = 2;
+const ROW_RULE: Rgb565 = Rgb565::new(3, 7, 4);
+
+fn rect<D>(lcd: &mut D, x: i32, y: i32, w: i32, h: i32, c: Rgb565)
+where
+    D: DrawTarget<Color = Rgb565>,
+{
+    Rectangle::new(Point::new(x, y), Size::new(w as u32, h as u32))
+        .into_styled(PrimitiveStyle::with_fill(c))
+        .draw(lcd)
+        .ok();
+}
+
+/// N8: schmale Bildlaufleiste rechts, nur wenn die Liste länger als der Bildschirm ist.
+fn draw_scrollbar<D>(lcd: &mut D, total: usize, top: usize, rows: usize)
+where
+    D: DrawTarget<Color = Rgb565>,
+{
+    if total <= rows {
+        return;
+    }
+    let h = rows as i32 * ROW_HEIGHT;
+    let x = SCREEN_W - SCROLL_W;
+    rect(lcd, x, LIST_TOP, SCROLL_W, h, n8icons::N8_NAVY);
+    let thumb = (h * rows as i32 / total as i32).max(6);
+    let y = LIST_TOP + (h - thumb) * top as i32 / (total - rows) as i32;
+    rect(lcd, x, y, SCROLL_W, thumb, n8icons::N8_SKY);
+}
 
 const TITLE_MAX: usize = 16;
 const VALUE_MAX: usize = 18;
@@ -124,8 +152,8 @@ pub(crate) fn draw_list<D>(
     D: DrawTarget<Color = Rgb565>,
 {
     // N8: "Titel\x1fHilfetext" → Hilfezeile unten, eine Zeile weniger Liste
-    let (title, footer) = match title.split_once('\x1f') {
-        Some((t, f)) => (t, f),
+    let (title, footer) = match title.bytes().position(|b| b == 0x1f) {
+        Some(i) => (&title[..i], &title[i + 1..]),
         None => (title, ""),
     };
     let rows = VISIBLE_ROWS - (!footer.is_empty()) as usize;
@@ -208,6 +236,7 @@ pub(crate) fn draw_list<D>(
         .ok();
     }
 
+    draw_scrollbar(lcd, total, top, rows);
     cache.title = Some(TitleKey::of(title));
     cache.selected = Some(selected);
     cache.total = Some(total);
@@ -265,13 +294,7 @@ fn draw_row<D>(
     D: DrawTarget<Color = Rgb565>,
 {
     let row_top = LIST_TOP + slot as i32 * ROW_HEIGHT;
-    Rectangle::new(
-        Point::new(0, row_top),
-        Size::new(SCREEN_W as u32, ROW_HEIGHT as u32),
-    )
-    .into_styled(PrimitiveStyle::with_fill(BG))
-    .draw(lcd)
-    .ok();
+    rect(lcd, 0, row_top, SCREEN_W - SCROLL_W, ROW_HEIGHT, BG);
 
     if index >= total {
         return; // blank row below the end of a shorter list
@@ -279,15 +302,19 @@ fn draw_row<D>(
 
     let is_selected = index == selected;
     if is_selected {
-        Rectangle::new(
-            Point::new(0, row_top),
-            Size::new(SCREEN_W as u32, ROW_HEIGHT as u32),
-        )
-        .into_styled(PrimitiveStyle::with_fill(SEL_BG))
-        .draw(lcd)
-        .ok();
+        // N8: Auswahl als Pille mit abgerundeten Ecken, rechts Platz für die Bildlaufleiste
+        let w = SCREEN_W - 1 - SCROLL_W;
+        rect(lcd, 1, row_top + 1, w, ROW_HEIGHT - 1, SEL_BG);
+        for (x, y) in [(1, row_top + 1), (w, row_top + 1), (1, row_top + ROW_HEIGHT - 1), (w, row_top + ROW_HEIGHT - 1)] {
+            rect(lcd, x, y, 1, 1, BG);
+        }
+    } else if index + 1 < total && slot + 1 < VISIBLE_ROWS {
+        // feine Trennlinie zwischen den Zeilen
+        rect(lcd, ICON_X, row_top + ROW_HEIGHT - 1, SCREEN_W - ICON_X - SCROLL_W - 2, 1, ROW_RULE);
     }
     let fg = FG;
+    // Werte rechts in N8-Himmelblau, in der Auswahl weiß
+    let value_fg = if is_selected { FG } else { n8icons::N8_SKY };
     let baseline = row_top + FONT_6X10.baseline as i32 + 2;
 
     let mut label: TextBuf<20> = TextBuf::new();
@@ -321,7 +348,7 @@ fn draw_row<D>(
                     cursor,
                     row_top,
                     baseline,
-                    fg,
+                    value_fg,
                 );
             } else {
                 draw_value_with_cursor(
@@ -330,15 +357,15 @@ fn draw_row<D>(
                     cursor,
                     row_top,
                     baseline,
-                    fg,
+                    value_fg,
                 );
             }
         } else if is_selected && show_arrows {
-            draw_editing_value(lcd, value.as_str(), row_top, fg);
+            draw_editing_value(lcd, value.as_str(), row_top, value_fg);
         } else if label_is_empty {
-            draw_value_left(lcd, value.as_str(), baseline, fg);
+            draw_value_left(lcd, value.as_str(), baseline, value_fg);
         } else {
-            draw_value(lcd, value.as_str(), baseline, fg);
+            draw_value(lcd, value.as_str(), baseline, value_fg);
         }
     }
 }
@@ -355,7 +382,7 @@ where
     D: DrawTarget<Color = Rgb565>,
 {
     let width =
-        text.chars().count() as i32 * FONT_6X10.character_size.width as i32;
+        text.len() as i32 * FONT_6X10.character_size.width as i32;
     let x = (SCREEN_W - width) / 2;
     Text::new(
         text,
@@ -371,7 +398,7 @@ where
     D: DrawTarget<Color = Rgb565>,
 {
     let width =
-        text.chars().count() as i32 * FONT_6X10.character_size.width as i32;
+        text.len() as i32 * FONT_6X10.character_size.width as i32;
     let x = SCREEN_W - RIGHT_MARGIN - width;
     Text::new(
         text,
@@ -408,7 +435,7 @@ fn draw_value_with_cursor<D>(
     draw_value(lcd, text, baseline_y, fg);
 
     let char_w = FONT_6X10.character_size.width as i32;
-    let width = text.chars().count() as i32 * char_w;
+    let width = text.len() as i32 * char_w;
     let x0 = SCREEN_W - RIGHT_MARGIN - width;
 
     draw_cursor_box(lcd, text, cursor_index, x0, row_top, baseline_y, fg);
@@ -441,7 +468,7 @@ fn draw_cursor_box<D>(
 {
     let char_w = FONT_6X10.character_size.width as i32;
 
-    let ch = text.chars().nth(cursor_index).unwrap_or(' ');
+    let ch = text.as_bytes().get(cursor_index).map_or(' ', |&b| b as char);
     let cursor_x = x0 + cursor_index as i32 * char_w;
     let inverted = BG;
     Rectangle::new(
@@ -468,7 +495,7 @@ where
     D: DrawTarget<Color = Rgb565>,
 {
     let char_w = FONT_6X10.character_size.width as i32;
-    let value_width = text.chars().count() as i32 * char_w;
+    let value_width = text.len() as i32 * char_w;
     let total_width = char_w + ARROW_GAP + value_width + ARROW_GAP + char_w;
     let start_x = SCREEN_W - RIGHT_MARGIN - total_width;
     let baseline = row_top + FONT_6X10.baseline as i32 + 2;

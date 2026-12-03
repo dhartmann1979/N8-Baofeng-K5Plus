@@ -22,6 +22,7 @@ const GREEN: Rgb565 = Rgb565::new(0, 55, 6);
 const DIM: Rgb565 = Rgb565::new(13, 26, 13);
 const HAIR: Rgb565 = Rgb565::new(6, 12, 6);
 const SLAVE: Rgb565 = Rgb565::new(20, 40, 20);
+const CHIP_BG: Rgb565 = Rgb565::new(5, 11, 7);
 
 const MARGIN: i32 = 6;
 const RIGHT_MARGIN: i32 = 6;
@@ -394,20 +395,16 @@ where
     let width = label.len() as i32 * SMALL_W + 16;
     let x = (SCREEN_W - width) / 2;
     let y = SCREEN_H / 2 - 11;
-    fill(lcd, x, y, width, 22, BG);
-    icons::draw_outline(
-        lcd,
-        Point::new(x, y),
-        Size::new(width as u32, 22),
-        color,
-    );
+    // N8: gefüllte Warnkarte mit dunklem Rand
+    fill(lcd, x - 1, y - 1, width + 2, 24, BG);
+    fill(lcd, x, y, width, 22, color);
     text(
         lcd,
         label,
         &FONT_6X10,
         x + 8,
         y + FONT_6X10.baseline as i32 + 6,
-        color,
+        BG,
     );
 }
 
@@ -452,7 +449,9 @@ where
 {
     let secs = app.tx_elapsed_seconds();
     let mut buf: TextBuf<8> = TextBuf::new();
-    write!(buf, "{:02}:{:02}", secs / 60, secs % 60).ok();
+    crate::ui::dec(&mut buf, secs / 60, 2);
+    buf.write_str(":").ok();
+    crate::ui::dec(&mut buf, secs % 60, 2);
     text(
         lcd,
         buf.as_str(),
@@ -505,7 +504,10 @@ fn draw_battery<D>(
     );
 
     let mut volts: TextBuf<8> = TextBuf::new();
-    write!(volts, "{}.{:02}V", cv / 100, cv % 100).ok();
+    crate::ui::dec(&mut volts, cv as u32 / 100, 0);
+    volts.write_str(".").ok();
+    crate::ui::dec(&mut volts, cv as u32 % 100, 2);
+    volts.write_str("V").ok();
     let volts = volts.as_str();
     text(
         lcd,
@@ -609,9 +611,10 @@ where
 
     let mut label: TextBuf<8> = TextBuf::new();
     if app.side_is_channel_mode(i) {
-        write!(label, "M{:03}", app.side_channel_num(i)).ok();
+        label.write_str("M").ok();
+        crate::ui::dec(&mut label, app.side_channel_num(i) as u32, 3);
     } else {
-        write!(label, "VFO").ok();
+        label.write_str("VFO").ok();
     }
     text(
         lcd,
@@ -668,13 +671,9 @@ where
                 let name_y = y + FONT_6X10.baseline as i32 + 1;
                 text_right(lcd, shown, &FONT_6X10, name_y, fg);
                 let mut freq_line: TextBuf<12> = TextBuf::new();
-                write!(
-                    freq_line,
-                    "{:3}.{:05}",
-                    freq_hz / 1_000_000,
-                    (freq_hz % 1_000_000) / 10
-                )
-                .ok();
+                crate::ui::num(&mut freq_line, freq_hz / 1_000_000, 3, b' ', 10);
+                freq_line.write_str(".").ok();
+                crate::ui::dec(&mut freq_line, (freq_hz % 1_000_000) / 10, 5);
                 text_right(
                     lcd,
                     freq_line.as_str(),
@@ -715,9 +714,11 @@ pub(crate) fn draw_frequency<D>(
     let frac = (freq_hz % 1_000_000) / 10; // 5 fractional digits (kHz + 2 extra)
 
     let mut head: TextBuf<8> = TextBuf::new();
-    write!(head, "{:3}.{:03}", mhz, frac / 100).ok();
+    crate::ui::num(&mut head, mhz, 3, b' ', 10);
+    head.write_str(".").ok();
+    crate::ui::dec(&mut head, frac / 100, 3);
     let mut tail: TextBuf<4> = TextBuf::new();
-    write!(tail, "{:02}", frac % 100).ok();
+    crate::ui::dec(&mut tail, frac % 100, 2);
 
     let head_w = head.as_str().len() as i32 * BIG_W;
     let tail_w = tail.as_str().len() as i32 * SMALL_W;
@@ -743,12 +744,12 @@ where
     let mut buf: TextBuf<8> = TextBuf::new();
     for pos in 0..6usize {
         if pos == 3 {
-            write!(buf, ".").ok();
+            buf.write_str(".").ok();
         }
         if pos < len {
-            write!(buf, "{}", app.freq_input_digit(pos) as u32).ok();
+            crate::ui::dec(&mut buf, app.freq_input_digit(pos) as u32, 0);
         } else {
-            write!(buf, "-").ok();
+            buf.write_str("-").ok();
         }
     }
     let w = buf.as_str().len() as i32 * BIG_W;
@@ -768,12 +769,12 @@ where
 {
     let len = app.channel_input_len();
     let mut buf: TextBuf<8> = TextBuf::new();
-    write!(buf, "M").ok();
+    buf.write_str("M").ok();
     for pos in 0..3usize {
         if pos + len < 3 {
-            write!(buf, "-").ok();
+            buf.write_str("-").ok();
         } else {
-            write!(buf, "{}", app.freq_input_digit(pos + len - 3) as u32).ok();
+            crate::ui::dec(&mut buf, app.freq_input_digit(pos + len - 3) as u32, 0);
         }
     }
     text(lcd, buf.as_str(), &FONT_6X10, LABEL_X, baseline_y, AMBER);
@@ -786,12 +787,12 @@ where
     let len = app.dtmf_dial_len();
     let cap = app.dtmf_dial_capacity();
     let mut buf: TextBuf<17> = TextBuf::new();
-    write!(buf, ">").ok();
+    buf.write_str(">").ok();
     for pos in 0..cap {
         if pos < len {
-            write!(buf, "{}", dtmf_char(app.dtmf_dial_digit(pos))).ok();
+            buf.write_char(dtmf_char(app.dtmf_dial_digit(pos))).ok();
         } else {
-            write!(buf, "-").ok();
+            buf.write_str("-").ok();
         }
     }
     text(lcd, buf.as_str(), &FONT_6X10, MARGIN, baseline_y, AMBER);
@@ -849,25 +850,42 @@ where
         }
     };
 
+    // N8: Kennzeichen als kleine Pillen; Leistung farbig (grün niedrig, gelb mittel, rot hoch, blau fest)
+    let power_bg = if app.fixed_power_label().is_some() {
+        ACCENT
+    } else {
+        match app.side_power(i) {
+            Power::Low => GREEN,
+            Power::Mid => AMBER,
+            Power::High => ALERT,
+        }
+    };
     let fields = [
-        (modulation, DIM),
-        (power, FG),
+        (modulation, CHIP_BG, FG),
+        (power, power_bg, BG),
         (
             tone_mode_label(app.side_subaudio_tx(i), app.side_subaudio_rx(i)),
             ACCENT,
+            FG,
         ),
-        (dir, DIM),
-        (if app.side_wide_band(i) { "WIDE" } else { "NAR" }, DIM),
-        (if app.side_reversed(i) { "R" } else { "" }, ALERT),
+        (dir, CHIP_BG, FG),
+        (if app.side_wide_band(i) { "WIDE" } else { "NAR" }, CHIP_BG, FG),
+        (if app.side_reversed(i) { "R" } else { "" }, ALERT, FG),
     ];
 
     let mut x = MARGIN;
-    for (field, color) in fields {
+    for (field, bg, fg) in fields {
         if field.is_empty() {
             continue;
         }
-        text(lcd, field, &FONT_5X8, x, baseline_y, color);
-        x += (field.len() as i32 + 1) * TINY_W;
+        let w = field.len() as i32 * TINY_W + 3;
+        let top = baseline_y - 7;
+        fill(lcd, x, top, w, 9, bg);
+        for (cx, cy) in [(x, top), (x + w - 1, top), (x, top + 8), (x + w - 1, top + 8)] {
+            fill(lcd, cx, cy, 1, 1, BG);
+        }
+        text(lcd, field, &FONT_5X8, x + 2, baseline_y, fg);
+        x += w + 3;
     }
 }
 
@@ -1081,12 +1099,15 @@ fn draw_meter<D>(
                 line.write_str("--").ok();
             }
             Some(dbm) => {
-                write!(line, "{dbm}dBm").ok();
+                crate::ui::sdec(&mut line, dbm);
+                line.write_str("dBm").ok();
                 if state.live {
                     if state.over_s9 > 0 {
-                        write!(line, " +{}", state.over_s9).ok();
+                        line.write_str(" +").ok();
+                        crate::ui::dec(&mut line, state.over_s9 as u32, 0);
                     } else {
-                        write!(line, " S{}", state.s_number).ok();
+                        line.write_str(" S").ok();
+                        crate::ui::dec(&mut line, state.s_number as u32, 0);
                     }
                 }
             }

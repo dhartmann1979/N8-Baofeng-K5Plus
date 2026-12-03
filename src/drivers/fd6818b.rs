@@ -1143,8 +1143,10 @@ impl<'a> Fd6818<'a> {
         self.write_reg(syst, REG_RXAGC_6, agc6);
     }
 
-    pub fn apply_tx_mic_gain(&mut self, syst: &mut SYST) {
-        let gain = (self.mic_mod_depth % 32) as u16;
+    /// N8: `step` 0 = Werkskalibrierung, 1..=15 = Kalibrierwert + (step-8)·2
+    pub fn apply_tx_mic_gain(&mut self, syst: &mut SYST, step: u8) {
+        let base = (self.mic_mod_depth % 32) as i16;
+        let gain = if step == 0 { base } else { (base + (step as i16 - 8) * 2).clamp(0, 31) } as u16;
         self.write_reg(syst, REG_MIC_SENS, (MIC_SENS_VALUE & 0xFFE0) | gain);
     }
 

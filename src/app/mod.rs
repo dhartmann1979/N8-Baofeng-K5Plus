@@ -371,6 +371,7 @@ impl<'a> App<'a> {
         self.radio.set_beeps_enabled(s.beeps_switch);
         self.radio.set_roger_tone(RogerTone::from_u8(s.roger_tone));
         self.radio.set_scramble_level(syst, s.scramble_level);
+        self.radio.set_mic_step(s.mic_gain);
         self.radio.set_rit_offset(s.rit_offset as i32 * 10);
         self.radio
             .set_tx_allowed(BandLock::from_u8(s.band_lock).tx_ranges());

@@ -3,6 +3,9 @@ use embedded_graphics::pixelcolor::Rgb565;
 use embedded_graphics::prelude::*;
 use embedded_graphics::primitives::{PrimitiveStyle, Rectangle};
 
+#[path = "../../../src/ui/textnum.rs"]
+mod textnum;
+pub use textnum::{dec, num, sdec};
 #[path = "../../../src/ui/boot.rs"]
 pub mod boot;
 #[path = "../../../src/ui/icons.rs"]

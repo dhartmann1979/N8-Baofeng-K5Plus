@@ -340,6 +340,7 @@ pub struct Radio<'a> {
     ani: AniConfig,
 
     tx_allowed: FreqRanges,
+    mic_step: u8,
     monitor: bool,
 
     speaker_on: bool,
@@ -376,6 +377,7 @@ impl<'a> Radio<'a> {
             tx_state: false,
             ani,
             tx_allowed: FreqRanges::hardware(),
+            mic_step: 0,
             monitor: false,
             speaker_on: false,
         }
@@ -511,6 +513,10 @@ impl<'a> Radio<'a> {
 
     pub fn set_modulation(&mut self, modulation: Modulation) {
         self.cfg.modulation = modulation;
+    }
+
+    pub fn set_mic_step(&mut self, step: u8) {
+        self.mic_step = step;
     }
 
     pub fn set_wide_bandwidth(&mut self, wide: bool) {
@@ -934,7 +940,7 @@ impl<'a> Radio<'a> {
         self.fd6818.set_wide_bandwidth(syst, self.cfg.wide_band);
         self.fd6818.set_subaudio_tx(syst, self.cfg.subaudio_tx);
         self.fd6818.set_scramble(syst, self.scramble_level);
-        self.fd6818.apply_tx_mic_gain(syst);
+        self.fd6818.apply_tx_mic_gain(syst, self.mic_step);
         self.fd6818.tx_on(syst);
         self.fd6818.pa_enable(syst, self.cfg.power);
 

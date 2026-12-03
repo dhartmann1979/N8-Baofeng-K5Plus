@@ -1,5 +1,16 @@
 # Änderungen
 
+## 0.9.3 – 2026-12-03
+
+- **Neues Aussehen:** Listen (Menü, Einstellungen) mit abgerundetem Auswahlbalken, feinen Trennlinien,
+  himmelblauen Werten und Rollbalken; Bereitschaftsanzeige mit farbigen Chips (Leistung grün/gelb/rot,
+  feste Leistung blau); *TX PROHIBITED* als rote Karte.
+- **Mikrofonverstärkung** `MICGN` (Einstellung 28 in AUDIO): `WERK` oder −7 … +7. Die Nummern danach
+  rücken um eins weiter (`FLOCK` ist jetzt 39).
+- **HELLO-App entfernt.** Der Flasher spielt sieben Apps auf und löscht freie Plätze; nach dem Update die
+  Apps im Flasher neu aufspielen (*Apps + Startbild aufspielen*).
+- Firmware ohne `core::fmt`: rund 3 KB kleiner, Platz für weitere Funktionen.
+
 ## 0.9.2 – 2026-12-03
 
 - **RDS im FM-Radio:** Der verbaute UKW-Chip ist ein RDA5807M (laut Platinenfoto „5807M“) und kann RDS. Die FM-App

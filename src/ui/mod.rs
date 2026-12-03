@@ -1,3 +1,5 @@
+mod textnum;
+pub use textnum::{dec, num, sdec};
 pub(crate) mod boot;
 pub(crate) mod cps;
 mod icons;
@@ -44,9 +46,11 @@ impl<const N: usize> TextBuf<N> {
     }
 
     pub fn as_str(&self) -> &str {
-        core::str::from_utf8(&self.buf[..self.len]).unwrap_or("")
+        // nur über write_str (&str) gefüllt, Texte sind ASCII
+        unsafe { core::str::from_utf8_unchecked(&self.buf[..self.len]) }
     }
 }
+
 
 impl<const N: usize> core::fmt::Write for TextBuf<N> {
     fn write_str(&mut self, s: &str) -> core::fmt::Result {
@@ -88,7 +92,10 @@ where
 
     let (used, free) = crate::hal::stackprobe::high_water();
     let mut t: TextBuf<16> = TextBuf::new();
-    let _ = write!(t, "U{used} F{free}");
+    let _ = t.write_str("U");
+    dec(&mut t, used as u32, 0);
+    let _ = t.write_str(" F");
+    dec(&mut t, free as u32, 0);
 
     let y = SCREEN_H - 10;
     clear_strip(lcd, y, 10);

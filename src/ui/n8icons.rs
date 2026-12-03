@@ -164,24 +164,6 @@ pub static SPECTRUM: Icon = Icon {
     ]),
 };
 
-pub static HELLO: Icon = Icon {
-    color: N8_YELLOW,
-    rows: art(&[
-        "     #      ",
-        "     #      ",
-        "    ###     ",
-        "#############",
-        " ######### ",
-        "   #####    ",
-        "   #####    ",
-        "  ### ###   ",
-        "  ##   ##   ",
-        " #       #  ",
-        "            ",
-        "            ",
-    ]),
-};
-
 pub static APP: Icon = Icon {
     color: N8_BLUE,
     rows: art(&[
@@ -335,7 +317,6 @@ pub fn for_app(name: &str) -> Option<&'static Icon> {
         "SEARCH" => &SEARCH,
         "SETTINGS" => &SETTINGS,
         "SPECTRUM" => &SPECTRUM,
-        "HELLO" => &HELLO,
         _ => &APP,
     })
 }

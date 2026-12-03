@@ -2,14 +2,14 @@
 title: "N8-K5Plus"
 subtitle: "Handbuch – offene Firmware im N8-Design für das Baofeng K5Plus"
 lang: de
-version: "0.9.2"
+version: "0.9.3"
 ---
 
 <p align="center"><img src="../../../assets/brand/n8-k5plus-banner.png" width="520" alt="N8 K5Plus"></p>
 
 # N8-K5Plus – Handbuch
 
-Version 0.9.2 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
+Version 0.9.3 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
 
 Dieses Handbuch beschreibt alles vom Prüfen des Geräts bis zum ersten Durchgang. Wer nur schnell
 loslegen will, findet die Kurzfassung in der [Anleitung](../../anleitung/de/README.md). Als PDF liegt
@@ -217,7 +217,7 @@ zurückgelesen und verglichen.
 
 ### 4.5 Nach dem Flashen prüfen
 
-- *N8 MENU* → *SETTINGS* → *SYSTEM* → **`FLOCK` (38) muss `CE HAM` zeigen.**
+- *N8 MENU* → *SETTINGS* → *SYSTEM* → **`FLOCK` (39) muss `CE HAM` zeigen.**
 - *SYSTEM* → `VER` zeigt `K5PLUS` / `N8-K5PLUS`. `CHIPID` ist auf YP07 `0x4829`, auf NRF ein anderer Wert
   (bitte notieren und melden).
 - Kurz auf einer freien Frequenz mit **LOW** in eine Dummy-Load oder auf ein bekanntes Relais senden und
@@ -508,7 +508,7 @@ Mit `BOOTSCR` (Kapitel 9.8) lässt sich stattdessen das N8-Startbild oder gar ni
 | Seite A (oben), Seite B (unten) | je eine Frequenz oder ein Kanal. Die aktive Seite hat links einen **blauen Streifen** (beim Senden rot) |
 | Zeile 1 | `VFO` oder Kanalnummer `M001`, beim Empfang `RX` grün, beim Senden `TX` rot |
 | Zeile 2 | Frequenz bzw. Kanalname und Frequenz (je nach `CHDISP`) |
-| Zeile 3 | Betriebsart (`FM`/`AM`), Leistung (`LOW`/`MID`/`HIGH`), Ton (`Tone`, `TSQL`, `DTCS` …), Ablage (`+`/`−`), Bandbreite (`NAR`/`WIDE`), `R` bei Umkehr |
+| Zeile 3 | Farbige **Chips** (seit 0.9.3): Betriebsart (`FM`/`AM`), Leistung (`LOW` grün, `MID` gelb, `HIGH` rot, feste Leistung wie `0.5W` blau), Ton (`Tone`, `TSQL`, `DTCS` …), Ablage (`+`/`−`), Bandbreite (`NAR`/`WIDE`), `R` bei Umkehr |
 | Fußzeile | S-Meter mit dBm und S-Stufe beim Empfang, Mikrofonpegel (`MIC`) beim Senden, sonst `LAST --` mit dem letzten Signal |
 
 ### 5.3 Empfangen und Senden
@@ -539,7 +539,7 @@ auf **AM** und breitbandig (`WIDE`).
 <p align="center"><img src="../../screenshots/sendesperre.png" width="320" alt="Sendesperre"></p>
 
 Ist das Senden gesperrt (`TXINH = ON` oder Frequenz außerhalb von `FLOCK`), erscheint beim Druck auf
-PTT **TX PROHIBITED**. Das gelbe Schloss oben links zeigt die Tastensperre.
+PTT eine rote Karte **TX PROHIBITED**. Das gelbe Schloss oben links zeigt die Tastensperre.
 
 ---
 
@@ -619,7 +619,6 @@ Jede App hat ein eigenes Icon aus dem N8-Iconset; die Auswahl ist blau hinterleg
 
 | Icon | App | Was sie macht |
 |---|---|---|
-| ★ gelb | **HELLO** | kleine Beispiel-App zum Ausprobieren |
 | 📻 gelb | **FM** | UKW-Radio 87,5–108 MHz mit Senderliste und **RDS** (Sendername groß in Blau, Radiotext als Laufschrift, `RDS` unten rechts, sobald der Empfänger synchron ist) |
 | ☰ hellblau | **CHANMGR** | Kanäle anlegen, bearbeiten, benennen, löschen |
 | 🛰 lila | **SATELLITE** | Überflüge von Amateurfunk-Satelliten vorhersagen und verfolgen (eigener Standort in `LAT`/`LON`) |
@@ -641,9 +640,11 @@ SEARCH.
 ## 9. Einstellungen
 
 *N8 MENU* → **SETTINGS**. Die Einstellungen sind in **acht Gruppen mit N8-Symbolen** geteilt; jede
-Einstellung hat eine **feste Nummer** (01–46), und die **Hilfezeile** unten erklärt auf Deutsch, was der
+Einstellung hat eine **feste Nummer** (01–47), und die **Hilfezeile** unten erklärt auf Deutsch, was der
 gewählte Punkt tut. In einer Liste mit **▲/▼** wählen, mit **MENU** ändern (`^ Wert v` erscheint),
 mit **▲/▼** den Wert wählen, **MENU** speichert, **EXIT** bricht ab bzw. geht zurück.
+Die Auswahl ist ein abgerundeter blauer Balken, Werte stehen in Himmelblau, feine Linien trennen die Zeilen,
+und rechts zeigt ein schmaler Rollbalken, wo man in längeren Listen gerade ist (seit 0.9.3).
 
 <p align="center">
   <img src="../../screenshots/einstellungen.png" width="240" alt="Einstellungen: Gruppen">
@@ -655,11 +656,11 @@ mit **▲/▼** den Wert wählen, **MENU** speichert, **EXIT** bricht ab bzw. ge
 | 01–11 | **FUNK** | Rauschsperre, Raster, Sendezeit, Leistung, Ablage |
 | 12–17 | **TON & SUCHLAUF** | CTCSS/DCS, Suchlauf, Feinabstimmung, Kanalanzeige |
 | 18–19 | **DOPPELEMPFANG** | DW ein/aus, Sendeseite |
-| 20–27 | **AUDIO** | Tastentöne, VOX, Rufton, Roger |
-| 28–29 | **ANZEIGE** | Licht, Tastensperre |
-| 30–35 | **TASTEN** | Seitentasten belegen |
-| 36–37 | **KENNUNG (ANI)** | Kennung beim Senden |
-| 38–46 | **SYSTEM** | Sendebereich, Standort, Akku, Start, Info, Reset |
+| 20–28 | **AUDIO** | Tastentöne, VOX, Rufton, Roger, Mikrofon |
+| 29–30 | **ANZEIGE** | Licht, Tastensperre |
+| 31–36 | **TASTEN** | Seitentasten belegen |
+| 37–38 | **KENNUNG (ANI)** | Kennung beim Senden |
+| 39–47 | **SYSTEM** | Sendebereich, Standort, Akku, Start, Info, Reset |
 
 ### 9.1 FUNK
 
@@ -704,6 +705,8 @@ mit **▲/▼** den Wert wählen, **MENU** speichert, **EXIT** bricht ab bzw. ge
 
 ### 9.4 AUDIO
 
+<p align="center"><img src="../../screenshots/einstellungen-audio.png" width="240" alt="Einstellungen AUDIO mit MICGN"></p>
+
 | Punkt | Bedeutung |
 |---|---|
 | `BEEP` | Tastentöne |
@@ -712,6 +715,7 @@ mit **▲/▼** den Wert wählen, **MENU** speichert, **EXIT** bricht ab bzw. ge
 | `STE` | Unterdrückung des Rauschens am Ende eines Durchgangs |
 | `RPTRL` | Verzögerung für das Relais-Ende (Rauschschwanz) in 100-ms-Schritten, 0–1 s |
 | `ROGER` | Quittungston am Ende: `OFF`, `ROGER`, `MDC1200` |
+| `MICGN` (28) | **Mikrofonverstärkung** beim Senden (seit 0.9.3): `WERK` nimmt den Kalibrierwert des Geräts, `-7` … `+7` macht das Mikrofon in Stufen leiser bzw. lauter. Zu laut übersteuert und verbreitert das Signal – lieber mit einer Gegenstation prüfen |
 
 ### 9.5 ANZEIGE
 
@@ -721,6 +725,8 @@ mit **▲/▼** den Wert wählen, **MENU** speichert, **EXIT** bricht ab bzw. ge
 | `AUTOLK` | automatische Tastensperre nach 5/10/15 s |
 
 ### 9.6 TASTEN
+
+<p align="center"><img src="../../screenshots/einstellungen-tasten.png" width="240" alt="Einstellungen TASTEN"></p>
 
 `S1-SH`, `S1-LG`, `S2-SH`, `S2-LG`, `BND-SH`, `BND-LG` legen fest, was Seitentaste 1, Seitentaste 2
 und die BAND/SCAN-Taste bei kurzem (`SH`) bzw. langem (`LG`) Drücken tun:
@@ -735,6 +741,8 @@ das N8-Menü mit Hinweis.
 `ANI-TX` sendet beim Drücken der PTT eine Kennung, `CALL` legt sie fest.
 
 ### 9.8 SYSTEM
+
+<p align="center"><img src="../../screenshots/einstellungen-system.png" width="240" alt="Einstellungen SYSTEM"></p>
 
 | Punkt | Bedeutung |
 |---|---|

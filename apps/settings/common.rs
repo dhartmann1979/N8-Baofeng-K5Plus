@@ -211,6 +211,7 @@ pub struct Settings {
     rit_offset: i8,
     save_level: u8,
     backlight_time: u8,
+    mic_gain: u8,
     channel_display_mode: u8,
     ani_tx: bool,
     rptrl: u8,
@@ -251,7 +252,8 @@ impl Settings {
             scan_mode: buf[13],
             rit_offset: buf[14] as i8,
             save_level: buf[15],
-            backlight_time: buf[16],
+            backlight_time: buf[16] & 0x0F,
+            mic_gain: buf[16] >> 4,
             channel_display_mode: buf[17],
             ani_tx: buf[18] != 0,
             rptrl: buf[19],
@@ -290,7 +292,7 @@ impl Settings {
         buf[13] = self.scan_mode;
         buf[14] = self.rit_offset as u8;
         buf[15] = self.save_level;
-        buf[16] = self.backlight_time;
+        buf[16] = self.backlight_time | (self.mic_gain << 4);
         buf[17] = self.channel_display_mode;
         buf[18] = self.ani_tx as u8;
         buf[19] = self.rptrl;
@@ -409,6 +411,7 @@ pub enum SettingItem {
     Tail,
     Rptrl,
     Roge,
+    MicGn,
     ScanMd,
     Rit,
     ChDisp,
@@ -444,7 +447,7 @@ pub enum SettingsGroup {
 }
 
 /// Einträge je Gruppe (alle Segmente müssen das wissen, um durchgehend zu nummerieren).
-pub const GROUP_LEN: [usize; 8] = [11, 6, 2, 8, 2, 6, 2, 9];
+pub const GROUP_LEN: [usize; 8] = [11, 6, 2, 9, 2, 6, 2, 9];
 
 pub const SETTINGS_GROUPS: [SettingsGroup; 8] = [
     SettingsGroup::Radio,
@@ -510,7 +513,7 @@ impl SettingsGroup {
             SettingsGroup::Dw => &[Tdr, TdrAb],
             #[cfg(feature = "g_audio")]
             SettingsGroup::Sig => {
-                &[Beep, Vox, VoxLv, VoxDly, Rtone, Tail, Rptrl, Roge]
+                &[Beep, Vox, VoxLv, VoxDly, Rtone, Tail, Rptrl, Roge, MicGn]
             }
             #[cfg(feature = "g_disp")]
             SettingsGroup::Display => &[Abr, AutoLk],
@@ -591,6 +594,8 @@ impl SettingItem {
             Rptrl => "RPTRL",
             #[cfg(feature = "g_audio")]
             Roge => "ROGER",
+            #[cfg(feature = "g_audio")]
+            MicGn => "MICGN",
 
             #[cfg(feature = "g_disp")]
             Abr => "ABR",
@@ -697,6 +702,8 @@ impl SettingItem {
             Rptrl => "Relais-Nachlauf filtern",
             #[cfg(feature = "g_audio")]
             Roge => "Roger-Piep am Ende",
+            #[cfg(feature = "g_audio")]
+            MicGn => "Mikrofon lauter/leiser",
             #[cfg(feature = "g_disp")]
             Abr => "Displaylicht aus nach",
             #[cfg(feature = "g_disp")]
@@ -1288,6 +1295,8 @@ fn current_value(api: &Api, st: &ItemsState, item: SettingItem) -> i32 {
         #[cfg(feature = "g_audio")]
         Roge => st.settings.roger_tone as i32,
         #[cfg(feature = "g_audio")]
+        MicGn => st.settings.mic_gain as i32,
+        #[cfg(feature = "g_audio")]
         Vox => st.settings.vox_switch as i32,
         #[cfg(feature = "g_audio")]
         VoxLv => st.settings.vox_level as i32,
@@ -1383,6 +1392,8 @@ fn adjust(api: &Api, st: &mut ItemsState, item: SettingItem, up: bool) {
         Beep | Tail | Vox => 1 - cur,
         #[cfg(feature = "g_audio")]
         Roge => clamp_step(cur, up, 0, 2),
+        #[cfg(feature = "g_audio")]
+        MicGn => clamp_step(cur, up, 0, 15),
         #[cfg(feature = "g_audio")]
         VoxDly => clamp_step(cur, up, 0, 15),
         #[cfg(feature = "g_audio")]
@@ -1483,6 +1494,8 @@ fn apply(api: &Api, st: &mut ItemsState, item: SettingItem, v: i32) {
         Beep => st.settings.beeps_switch = v != 0,
         #[cfg(feature = "g_audio")]
         Roge => st.settings.roger_tone = v as u8,
+        #[cfg(feature = "g_audio")]
+        MicGn => st.settings.mic_gain = v as u8,
         #[cfg(feature = "g_audio")]
         Vox => st.settings.vox_switch = v != 0,
         #[cfg(feature = "g_audio")]
@@ -1869,6 +1882,20 @@ fn value_text_for(
                 _ => "OFF",
             },
         ),
+        #[cfg(feature = "g_audio")]
+        MicGn => {
+            // 0 = Werkskalibrierung, 1..15 = Stufe -7..+7 (je 2 Schritte des Chips)
+            let v = current_value(api, st, item);
+            let mut w = Out::new(out);
+            if v == 0 {
+                w.str("WERK");
+            } else {
+                let d = v - 8;
+                w.byte(if d < 0 { b'-' } else { b'+' });
+                w.u32(d.unsigned_abs(), 1);
+            }
+            w.len
+        }
         #[cfg(feature = "g_audio")]
         Rtone => {
             let idx = current_value(api, st, item).clamp(0, 3) as usize;

@@ -68,7 +68,8 @@ VARIANTS = {
     "NRF": {"anzeige": "5RHNRF (ohne YP07)", "chip": "FD6818", "asset": r"^N8-K5Plus-NRF-v[\d.]+\.BF$"},
 }
 ZIP_ASSET = r"^N8-K5Plus-v[\d.]+\.zip$"
-APP_SLOTS = ["hello", "fm", "chanmgr", "satellite", "scanqt", "search", "settings", "spectrum"]
+APP_SLOTS = ["fm", "chanmgr", "satellite", "scanqt", "search", "settings", "spectrum"]
+SLOT_COUNT = 8  # freie Plätze werden geleert (z. B. die alte HELLO-App)
 
 CACHE = Path(os.environ.get("N8_FLASHER_CACHE", Path.home() / ".n8-k5plus-flasher"))
 
@@ -262,6 +263,9 @@ def install_apps(port: str, zip_bytes: bytes, log, progress) -> None:
         for slot, app, data in apps:
             log(f"App {app} → Platz {slot} ({len(data)} Byte)")
             cps.push_app(slot, data, on_progress=progress)
+        for slot in range(len(APP_SLOTS), SLOT_COUNT):
+            log(f"Platz {slot} leeren")
+            cps.push_app(slot, b"")
         if logo:
             log("N8-Startbild")
             tmp = cached("n8-bootlogo.png")

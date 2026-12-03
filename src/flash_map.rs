@@ -453,6 +453,8 @@ pub struct Settings {
     pub save_level: u8,
     /// Automatic backlight-off delay, 0-4 (0 = always on).
     pub backlight_time: u8,
+    /// N8: Mikrofon, 0 = Werkskalibrierung, 1..=15 = Stufe -7..+7 (oberes Halbbyte von buf[16])
+    pub mic_gain: u8,
     /// Standby-screen channel readout, 0-2.
     pub channel_display_mode: u8,
     /// Auto-send our own ANI frame on PTT press.
@@ -554,6 +556,7 @@ impl Settings {
         rit_offset: 0,
         save_level: 0,
         backlight_time: 2,
+        mic_gain: 0,
         channel_display_mode: 2,
         ani_tx: false,
         rptrl: 0,
@@ -595,7 +598,8 @@ impl Settings {
             scan_mode: buf[13].min(2),
             rit_offset: (buf[14] as i8).clamp(-127, 127),
             save_level: buf[15].min(4),
-            backlight_time: buf[16].min(4),
+            backlight_time: (buf[16] & 0x0F).min(4),
+            mic_gain: buf[16] >> 4,
             channel_display_mode: buf[17].min(2),
             ani_tx: buf[18] != 0,
             rptrl: buf[19].min(10),
@@ -656,7 +660,7 @@ impl Settings {
         buf[13] = self.scan_mode;
         buf[14] = self.rit_offset as u8;
         buf[15] = self.save_level;
-        buf[16] = self.backlight_time;
+        buf[16] = self.backlight_time | (self.mic_gain << 4);
         buf[17] = self.channel_display_mode;
         buf[18] = self.ani_tx as u8;
         buf[19] = self.rptrl;

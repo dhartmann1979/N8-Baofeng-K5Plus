@@ -87,9 +87,13 @@ where
     let dir = if app.scan_direction_up() { "UP" } else { "DN" };
     let mut header: TextBuf<20> = TextBuf::new();
     if app.watching_is_channel_mode() {
-        write!(header, "SCAN {} M{}", dir, app.watching_channel_num()).ok();
+        header.write_str("SCAN ").ok();
+        header.write_str(dir).ok();
+        header.write_str(" M").ok();
+        crate::ui::dec(&mut header, app.watching_channel_num() as u32, 0);
     } else {
-        write!(header, "SCAN {}", dir).ok();
+        header.write_str("SCAN ").ok();
+        header.write_str(dir).ok();
     }
     Text::new(
         header.as_str(),

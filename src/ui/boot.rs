@@ -156,7 +156,10 @@ where
     D: DrawTarget<Color = Rgb565>,
 {
     let mut line: TextBuf<8> = TextBuf::new();
-    write!(line, "{}.{:02}V", voltage_cv / 100, voltage_cv % 100).ok();
+    crate::ui::dec(&mut line, voltage_cv as u32 / 100, 0);
+    line.write_str(".").ok();
+    crate::ui::dec(&mut line, voltage_cv as u32 % 100, 2);
+    line.write_str("V").ok();
     let bars = bars.min(4) as i32;
     let color = match bars {
         0 | 1 => GAUGE_LOW,
@@ -181,7 +184,9 @@ where
     D: DrawTarget<Color = Rgb565>,
 {
     let mut chip: TextBuf<12> = TextBuf::new();
-    write!(chip, "{BOARD} {chip_id:04X}").ok();
+    chip.write_str(BOARD).ok();
+    chip.write_str(" ").ok();
+    crate::ui::num(&mut chip, chip_id as u32, 4, b'0', 16);
     let chip = chip.as_str();
     // eigener Text darf die Platinen-Angabe nicht überdecken
     let max = ((SCREEN_W - 18) / SMALL_W) as usize - chip.len();
