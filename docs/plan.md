@@ -31,6 +31,7 @@ Handbuch, Anleitung, Bildschirmfotos und Releases wie bei allen N8schicht-System
 | 4g5 | Neues Aussehen (Listen, Chips, Warnkarte), Mikrofonverstärkung `MICGN`, HELLO entfernt, Firmware ohne core::fmt | ✅ 0.9.3 |
 | 4g6 | N8schicht-CI durchgehend (Firmware und Apps), Neustart bei Programmfehlern, toter Code entfernt | ✅ 0.9.4 |
 | 4g7 | Kachelmenü (4×2, Icons 24 px) für N8-Menü und Einstellungsgruppen | ✅ 0.9.5 |
+| 4g8 | Kachelmenü-Fehler am Gerät behoben (Fenster der Einstellungs-App, Wechsel Liste↔Kacheln), Farben ans Display angepasst | ✅ 0.10.1 |
 | 4g4 | APRS-Empfang: kein RX-Audio am ADC; FD6818-FSK-Modem (1200 Bd, Sync-Wort) für AX.25 untersuchen, braucht Firmware-Platz | 🔬 Forschung |
 | 4f8 | Idee: N8-eigener Updater (Firmware per CPS in den SPI-Flash laden, dann aus dem RAM umkopieren) – Bluetooth ohne Zeitgrenze | 💡 geplant, falls der Flashtest nicht reicht |
 | 4g | Kanaleditor im Flasher: Vorlagen für Frequenzen/Bänder, Relaislisten laden, N8-Design | geplant |

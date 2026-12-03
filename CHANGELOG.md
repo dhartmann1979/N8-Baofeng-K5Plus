@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.10.1 – 2026-12-03
+
+- **Kachelmenü repariert (am Gerät):** In den Einstellungen vermischten sich Kacheln und alte Liste, und
+  die achte Gruppe (SYSTEM) fehlte. Die Einstellungs-App übergibt jetzt alle acht Gruppen, und beim
+  Wechsel zwischen Liste und Kacheln wird der Bildschirm komplett neu gezeichnet.
+- **Farben fürs echte Display:** Hintergrund wieder schwarz (sehr dunkles Blau wirkte am Gerät hellblau),
+  Kopfzeilen nachtblau, die Auswahl-Pille dunkler, damit sie nicht weiß überstrahlt.
+- Die Einstellungs-App bitte neu aufspielen (*Apps + Startbild aufspielen*); die anderen Apps passen weiter.
+
 ## 0.9.5 – 2026-12-03
 
 - **Kachelmenü im N8-Design:** Das N8-Menü und die Gruppen der Einstellungen erscheinen als 4×2-Raster

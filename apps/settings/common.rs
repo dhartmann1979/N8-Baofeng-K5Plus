@@ -1959,12 +1959,14 @@ fn scroll_top(total: usize, selected: usize) -> usize {
 }
 
 fn draw(api: &Api) -> AppResult {
-    static mut ROWS: [ListRow; VISIBLE_ROWS] = [ListRow {
+    // N8: Gruppen als Kachelmenü brauchen alle 8 Zeilen auf einmal
+    const BUF_ROWS: usize = 8;
+    static mut ROWS: [ListRow; BUF_ROWS] = [ListRow {
         label: [0; 16],
         value: [0; 18],
         has_value: false,
         cursor: -1,
-    }; VISIBLE_ROWS];
+    }; BUF_ROWS];
 
     let state = unsafe { &*core::ptr::addr_of!(STATE) };
 
@@ -1981,11 +1983,14 @@ fn draw(api: &Api) -> AppResult {
         ),
         _ => return AppResult::Continue,
     };
-    let window_start = scroll_top(total, selected);
+    let (window_start, nrows) = match &state.phase {
+        Phase::Groups { .. } => (0, total.min(BUF_ROWS)),
+        _ => (scroll_top(total, selected), VISIBLE_ROWS),
+    };
 
     unsafe {
         let rows = &mut *core::ptr::addr_of_mut!(ROWS);
-        for i in 0..VISIBLE_ROWS {
+        for i in 0..nrows {
             rows[i] = ListRow {
                 label: [0; 16],
                 value: [0; 18],
@@ -2032,7 +2037,7 @@ fn draw(api: &Api) -> AppResult {
         title_buf.as_ptr(),
         title_buf.len() as u16,
         rows_ptr,
-        VISIBLE_ROWS as u16,
+        nrows as u16,
         window_start as u16,
         selected as u16,
         total as u16,

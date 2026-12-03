@@ -2,14 +2,14 @@
 title: "N8-K5Plus"
 subtitle: "Handbuch – offene Firmware im N8-Design für das Baofeng K5Plus"
 lang: de
-version: "0.9.5"
+version: "0.10.1"
 ---
 
 <p align="center"><img src="../../../assets/brand/n8-k5plus-banner.png" width="520" alt="N8 K5Plus"></p>
 
 # N8-K5Plus – Handbuch
 
-Version 0.9.5 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
+Version 0.10.1 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
 
 Dieses Handbuch beschreibt alles vom Prüfen des Geräts bis zum ersten Durchgang. Wer nur schnell
 loslegen will, findet die Kurzfassung in der [Anleitung](../../anleitung/de/README.md). Als PDF liegt
@@ -37,8 +37,8 @@ das Handbuch im Ordner [`docs/pdf`](../../pdf/N8-K5Plus-Handbuch.pdf) und bei je
 
 **N8-K5Plus** ist eine offene Firmware für das Handfunkgerät **Baofeng K5Plus**. Sie ersetzt die
 Werks-Firmware und bringt das **N8-Design** der N8schicht-Systeme auf das kleine Farbdisplay:
-seit 0.9.4 durchgehend im **N8schicht-CI** wie im N8-Portal und im Logosatz – Nachthimmel als
-Hintergrund (`#0C1230`), nachtblaue Kopf- und Fußzeilen (`#14204A`), die **N8-Pille im Verlauf Blau → Lila**
+seit 0.9.4 durchgehend im **N8schicht-CI** wie im N8-Portal und im Logosatz – dunkler Hintergrund
+(am Gerät schwarz, weil dunkle Blautöne auf dem Display hellblau wirken), nachtblaue Kopf- und Fußzeilen, die **N8-Pille im Verlauf Blau → Lila**
 für Auswahl, Rahmen und Trennlinien, die Wortmarke **N8** mit gelbem „8“, Himmelblau für Werte, dazu ein
 eigenes Startbild und ein Menü mit eigenem Iconset. Auch alle Apps (FM, SEARCH, SCANQT, SPECTRUM …)
 erscheinen in diesen Farben.

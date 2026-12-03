@@ -16,8 +16,10 @@ pub const N8_GREEN: Rgb565 = Rgb565::new(6, 52, 11); // #30D158
 pub const N8_ORANGE: Rgb565 = Rgb565::new(31, 39, 1); // #FF9F0A
 /// N8schicht-CI wie im N8-Portal und im Logosatz: Nachthimmel, Nachtblau, Mond-Gelb,
 /// Pille Blau → Lila.
-pub const N8_BG: Rgb565 = Rgb565::new(1, 4, 6); // #0C1230 Nachthimmel (Hintergrund)
-pub const N8_NAVY: Rgb565 = Rgb565::new(2, 8, 9); // #14204A Nachtblau (Kopf- und Fußzeilen)
+// Am echten Display (ST7735, Gamma des Herstellers) wirken sehr dunkle Blautöne hellblau –
+// darum Hintergrund schwarz und die Flächen kräftiger, aber dunkler gewählt.
+pub const N8_BG: Rgb565 = Rgb565::BLACK; // Nachthimmel am Gerät
+pub const N8_NAVY: Rgb565 = Rgb565::new(2, 6, 12); // Nachtblau (Kopf- und Fußzeilen)
 pub const N8_RIM: Rgb565 = Rgb565::new(5, 13, 12); // #2B3566 Linien, Chips
 pub const N8_MUTED: Rgb565 = Rgb565::new(17, 40, 26); // #8FA3D0 Nebentext
 
@@ -28,7 +30,8 @@ where
 {
     use embedded_graphics::primitives::{PrimitiveStyle, Rectangle};
     const STEPS: i32 = 16;
-    let (a, b) = (N8_BLUE, N8_PURPLE);
+    // Pille dunkler als im Logo, damit sie am Gerät nicht weiß überstrahlt
+    let (a, b) = (Rgb565::new(0, 22, 24), Rgb565::new(17, 14, 23));
     let mix = |p: u8, q: u8, i: i32| (p as i32 + (q as i32 - p as i32) * i / (STEPS - 1)) as u8;
     for i in 0..STEPS {
         let x0 = x + w * i / STEPS;

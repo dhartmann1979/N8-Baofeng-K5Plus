@@ -61,6 +61,10 @@ pub(crate) trait ListSource {
     fn cursor(&mut self, _index: usize) -> Option<usize> {
         None
     }
+    /// Darf die Liste als Kachelmenü erscheinen (alle Einträge abrufbar)?
+    fn grid_ok(&mut self) -> bool {
+        true
+    }
     /// N8: optionales Icon vor dem Namen (z. B. im App-Menü).
     fn icon(&mut self, _index: usize) -> Option<&'static n8icons::Icon> {
         None
@@ -156,7 +160,7 @@ pub(crate) fn draw_list<D>(
     };
     let total = source.row_count();
     // N8-Kachelmenü (wie bei großen Funkgeräten): bis 8 Einträge mit Icons als 4×2-Raster
-    if total > 0 && total <= GRID_COLS * 2 && source.icon(0).is_some() {
+    if total > 0 && total <= GRID_COLS * 2 && source.grid_ok() && source.icon(0).is_some() {
         draw_grid(lcd, title, footer, source, selected, cache);
         return;
     }
@@ -164,7 +168,9 @@ pub(crate) fn draw_list<D>(
     let top = scroll_top(total, selected, rows);
 
     let title_changed = !cache.matches_title(title);
-    let first = cache.selected.is_none() || cache.scroll_top.is_none() || title_changed;
+    let first = cache.selected.is_none()
+        || matches!(cache.scroll_top, None | Some(GRID_MARK))
+        || title_changed;
 
     if first {
         clear_strip(lcd, 0, SCREEN_H);
@@ -237,6 +243,8 @@ pub(crate) fn draw_list<D>(
 }
 
 const GRID_COLS: usize = 4;
+/// Merker im Cache: zuletzt wurde das Kachelmenü gezeichnet.
+const GRID_MARK: usize = usize::MAX;
 const TILE: i32 = 34;
 const TILE_STEP: i32 = 38;
 const GRID_X: i32 = 6;
@@ -299,7 +307,11 @@ fn draw_grid<D>(
     D: DrawTarget<Color = Rgb565>,
 {
     let total = source.row_count();
-    let first = cache.selected.is_none() || !cache.matches_title(title) || cache.total != Some(total);
+    // Wechsel von der Liste (oder anderer Titel/Länge) → alles neu zeichnen
+    let first = cache.scroll_top != Some(GRID_MARK)
+        || cache.selected.is_none()
+        || !cache.matches_title(title)
+        || cache.total != Some(total);
     if first {
         clear_strip(lcd, 0, SCREEN_H);
         draw_title(lcd, title);
@@ -334,7 +346,7 @@ fn draw_grid<D>(
     cache.title = Some(TitleKey::of(title));
     cache.selected = Some(selected);
     cache.total = Some(total);
-    cache.scroll_top = None;
+    cache.scroll_top = Some(GRID_MARK);
     cache.sel = None;
 }
 
