@@ -359,3 +359,19 @@ where
     });
     lcd.draw_iter(pixels).ok();
 }
+
+/// Icon in doppelter Größe (24×24) für das Kachelmenü.
+pub fn draw2<D>(lcd: &mut D, icon: &Icon, x: i32, y: i32, color: Option<Rgb565>)
+where
+    D: DrawTarget<Color = Rgb565>,
+{
+    let c = color.unwrap_or(icon.color);
+    let pixels = icon.rows.iter().enumerate().flat_map(move |(dy, row)| {
+        (0..SIZE * 4).filter_map(move |k| {
+            let (dx, q) = (k / 4, k % 4);
+            (row & (1 << (11 - dx)) != 0)
+                .then(|| Pixel(Point::new(x + dx * 2 + (q & 1), y + dy as i32 * 2 + (q >> 1)), c))
+        })
+    });
+    lcd.draw_iter(pixels).ok();
+}

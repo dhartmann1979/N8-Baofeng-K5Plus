@@ -1,4 +1,4 @@
-use embedded_graphics::mono_font::{ascii::FONT_6X10, MonoTextStyle};
+use embedded_graphics::mono_font::{ascii::{FONT_6X10, FONT_9X18}, MonoTextStyle};
 use embedded_graphics::pixelcolor::Rgb565;
 use embedded_graphics::prelude::*;
 use embedded_graphics::primitives::{PrimitiveStyle, Rectangle};
@@ -154,12 +154,17 @@ pub(crate) fn draw_list<D>(
         Some(i) => (&title[..i], &title[i + 1..]),
         None => (title, ""),
     };
-    let rows = VISIBLE_ROWS - (!footer.is_empty()) as usize;
     let total = source.row_count();
+    // N8-Kachelmenü (wie bei großen Funkgeräten): bis 8 Einträge mit Icons als 4×2-Raster
+    if total > 0 && total <= GRID_COLS * 2 && source.icon(0).is_some() {
+        draw_grid(lcd, title, footer, source, selected, cache);
+        return;
+    }
+    let rows = VISIBLE_ROWS - (!footer.is_empty()) as usize;
     let top = scroll_top(total, selected, rows);
 
     let title_changed = !cache.matches_title(title);
-    let first = cache.selected.is_none() || title_changed;
+    let first = cache.selected.is_none() || cache.scroll_top.is_none() || title_changed;
 
     if first {
         clear_strip(lcd, 0, SCREEN_H);
@@ -220,18 +225,7 @@ pub(crate) fn draw_list<D>(
     }
 
     if !footer.is_empty() {
-        let y = LIST_TOP + rows as i32 * ROW_HEIGHT;
-        Rectangle::new(Point::new(0, y), Size::new(SCREEN_W as u32, (SCREEN_H - y) as u32))
-            .into_styled(PrimitiveStyle::with_fill(TITLE_BG))
-            .draw(lcd)
-            .ok();
-        Text::new(
-            footer,
-            Point::new(4, y + FONT_6X10.baseline as i32 + 3),
-            MonoTextStyle::new(&FONT_6X10, n8icons::N8_MUTED),
-        )
-        .draw(lcd)
-        .ok();
+        draw_footer(lcd, footer, LIST_TOP + rows as i32 * ROW_HEIGHT);
     }
 
     draw_scrollbar(lcd, total, top, rows);
@@ -240,6 +234,108 @@ pub(crate) fn draw_list<D>(
     cache.total = Some(total);
     cache.scroll_top = Some(top);
     cache.sel = Some(render_sel(source, selected, show_arrows));
+}
+
+const GRID_COLS: usize = 4;
+const TILE: i32 = 34;
+const TILE_STEP: i32 = 38;
+const GRID_X: i32 = 6;
+const GRID_Y: i32 = TITLE_HEIGHT + 4;
+
+fn draw_footer<D>(lcd: &mut D, footer: &str, y: i32)
+where
+    D: DrawTarget<Color = Rgb565>,
+{
+    rect(lcd, 0, y, SCREEN_W, SCREEN_H - y, TITLE_BG);
+    Text::new(
+        footer,
+        Point::new(4, y + FONT_6X10.baseline as i32 + 3),
+        MonoTextStyle::new(&FONT_6X10, n8icons::N8_MUTED),
+    )
+    .draw(lcd)
+    .ok();
+}
+
+/// Eine Kachel: nachtblau mit farbigem Icon, ausgewählt im CI-Verlauf mit weißem Icon.
+fn draw_tile<D>(lcd: &mut D, source: &mut dyn ListSource, index: usize, selected: bool)
+where
+    D: DrawTarget<Color = Rgb565>,
+{
+    let x = GRID_X + (index % GRID_COLS) as i32 * TILE_STEP;
+    let y = GRID_Y + (index / GRID_COLS) as i32 * TILE_STEP;
+    let icon = source.icon(index);
+    rect(lcd, x - 2, y - 2, TILE + 4, TILE + 4, BG);
+    if selected {
+        n8icons::gradient(lcd, x - 2, y - 2, TILE + 4, TILE + 4);
+    } else if icon.is_some() {
+        rect(lcd, x, y, TILE, TILE, TITLE_BG);
+    } else {
+        // freier Platz: nur ein Rahmen
+        for (rx, ry, w, h) in [(x, y, TILE, 1), (x, y + TILE - 1, TILE, 1), (x, y, 1, TILE), (x + TILE - 1, y, 1, TILE)] {
+            rect(lcd, rx, ry, w, h, n8icons::N8_RIM);
+        }
+    }
+    if selected || icon.is_some() {
+        // abgerundete Ecken
+        let (tx, ty, e) = if selected { (x - 2, y - 2, TILE + 3) } else { (x, y, TILE - 1) };
+        for (cx, cy) in [(tx, ty), (tx + e, ty), (tx, ty + e), (tx + e, ty + e)] {
+            rect(lcd, cx, cy, 1, 1, BG);
+        }
+    }
+    if let Some(icon) = icon {
+        let tint = if selected { Some(FG) } else { None };
+        n8icons::draw2(lcd, icon, x + 5, y + 5, tint);
+    }
+}
+
+fn draw_grid<D>(
+    lcd: &mut D,
+    title: &str,
+    footer: &str,
+    source: &mut dyn ListSource,
+    selected: usize,
+    cache: &mut Cache,
+) where
+    D: DrawTarget<Color = Rgb565>,
+{
+    let total = source.row_count();
+    let first = cache.selected.is_none() || !cache.matches_title(title) || cache.total != Some(total);
+    if first {
+        clear_strip(lcd, 0, SCREEN_H);
+        draw_title(lcd, title);
+        for i in 0..total {
+            draw_tile(lcd, source, i, i == selected);
+        }
+    } else if cache.selected != Some(selected) {
+        if let Some(prev) = cache.selected {
+            if prev < total {
+                draw_tile(lcd, source, prev, false);
+            }
+        }
+        draw_tile(lcd, source, selected, true);
+    }
+    // Name des gewählten Eintrags groß unter dem Raster
+    let name_y = GRID_Y + 2 * TILE_STEP;
+    let name_h = if footer.is_empty() { SCREEN_H - name_y } else { 22 };
+    rect(lcd, 0, name_y, SCREEN_W, name_h, BG);
+    let mut label: TextBuf<20> = TextBuf::new();
+    source.label(selected, &mut label);
+    let w = FONT_9X18.character_size.width as i32 * label.as_str().len() as i32;
+    Text::new(
+        label.as_str(),
+        Point::new((SCREEN_W - w) / 2, name_y + FONT_9X18.baseline as i32 + 3),
+        MonoTextStyle::new(&FONT_9X18, FG),
+    )
+    .draw(lcd)
+    .ok();
+    if !footer.is_empty() {
+        draw_footer(lcd, footer, name_y + name_h);
+    }
+    cache.title = Some(TitleKey::of(title));
+    cache.selected = Some(selected);
+    cache.total = Some(total);
+    cache.scroll_top = None;
+    cache.sel = None;
 }
 
 fn slot_of(index: usize, top: usize) -> usize {

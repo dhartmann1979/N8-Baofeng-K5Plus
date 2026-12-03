@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.9.5 – 2026-12-03
+
+- **Kachelmenü im N8-Design:** Das N8-Menü und die Gruppen der Einstellungen erscheinen als 4×2-Raster
+  großer Kacheln mit dem N8-Iconset (doppelte Größe), darunter groß der Name; die Auswahl leuchtet im
+  CI-Verlauf Blau → Lila. Die Einstellungen innerhalb einer Gruppe bleiben eine Liste.
+- Apps aus 0.9.3/0.9.4 passen weiter.
+
 ## 0.9.4 – 2026-12-03
 
 - **N8schicht-CI durchgehend:** Nachthimmel als Hintergrund, nachtblaue Kopf- und Fußzeilen, Auswahl,

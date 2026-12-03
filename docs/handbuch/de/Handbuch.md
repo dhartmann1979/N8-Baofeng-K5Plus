@@ -2,14 +2,14 @@
 title: "N8-K5Plus"
 subtitle: "Handbuch – offene Firmware im N8-Design für das Baofeng K5Plus"
 lang: de
-version: "0.9.4"
+version: "0.9.5"
 ---
 
 <p align="center"><img src="../../../assets/brand/n8-k5plus-banner.png" width="520" alt="N8 K5Plus"></p>
 
 # N8-K5Plus – Handbuch
 
-Version 0.9.4 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
+Version 0.9.5 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
 
 Dieses Handbuch beschreibt alles vom Prüfen des Geräts bis zum ersten Durchgang. Wer nur schnell
 loslegen will, findet die Kurzfassung in der [Anleitung](../../anleitung/de/README.md). Als PDF liegt
@@ -612,8 +612,11 @@ richtigen Funkgerät:
 
 ## 8. Das N8-Menü und die Apps
 
-**MENU** öffnet das N8-Menü. Mit **▲/▼** wählen, mit **MENU** starten, mit **EXIT** zurück.
-Jede App hat ein eigenes Icon aus dem N8-Iconset; die Auswahl ist blau hinterlegt.
+**MENU** öffnet das N8-Menü. Seit 0.9.5 ist es ein **Kachelmenü** wie bei großen Funkgeräten: acht große
+Kacheln mit den Symbolen des N8-Iconsets in zwei Reihen, darunter groß der Name der gewählten App.
+Mit **▲/▼** von Kachel zu Kachel wählen (zeilenweise, am Ende geht es vorne weiter), mit **MENU** starten,
+mit **EXIT** zurück. Die gewählte Kachel leuchtet im N8-Verlauf Blau → Lila mit weißem Symbol; ein freier
+Platz ist nur als Rahmen zu sehen.
 
 <p align="center">
   <img src="../../screenshots/menue.png" width="240" alt="N8-Menü">
@@ -630,8 +633,8 @@ Jede App hat ein eigenes Icon aus dem N8-Iconset; die Auswahl ist blau hinterleg
 | ⚙ orange | **SETTINGS** | alle Einstellungen (Kapitel 9) |
 | ▮ blau | **SPECTRUM** | Spektrumanzeige über einen Frequenzbereich |
 
-`EMPTY` mit `----` ist ein freier Platz. Fehlt eine App, wurde `install_all.py` nicht ausgeführt
-(Kapitel 4.4). **Steht überall `EMPTY`**, sind nach dem Flashen noch keine Apps drauf – dann steht unten
+Ein leerer Rahmen (Name `EMPTY`) ist ein freier Platz. Fehlt eine App, wurde `install_all.py` nicht ausgeführt
+(Kapitel 4.4). **Steht überall `EMPTY`** (dann als Liste statt Kacheln), sind nach dem Flashen noch keine Apps drauf – dann steht unten
 *Apps im Flasher aufspielen*: Gerät normal einschalten und im N8-Flasher **Apps + Startbild aufspielen** drücken
 (seit 0.9.1 fragt der Flasher direkt nach dem Flashen danach). Ohne Apps fehlen auch *SETTINGS*, FM-Radio und
 SEARCH.
@@ -642,7 +645,8 @@ SEARCH.
 
 ## 9. Einstellungen
 
-*N8 MENU* → **SETTINGS**. Die Einstellungen sind in **acht Gruppen mit N8-Symbolen** geteilt; jede
+*N8 MENU* → **SETTINGS**. Die Einstellungen sind in **acht Gruppen mit N8-Symbolen** geteilt – die Gruppen
+erscheinen ebenfalls als Kachelmenü (seit 0.9.5), die Einstellungen darin als Liste; jede
 Einstellung hat eine **feste Nummer** (01–47), und die **Hilfezeile** unten erklärt auf Deutsch, was der
 gewählte Punkt tut. In einer Liste mit **▲/▼** wählen, mit **MENU** ändern (`^ Wert v` erscheint),
 mit **▲/▼** den Wert wählen, **MENU** speichert, **EXIT** bricht ab bzw. geht zurück.
