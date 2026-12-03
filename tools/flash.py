@@ -184,9 +184,9 @@ def _parse_bf(path: str) -> tuple[bytes, bytes]:
     return region1, region2
 
 
-def _send_region(port: serial.Serial, label: str, payload: bytes) -> None:
+def _send_region(port: serial.Serial, label: str, payload: bytes, log=print, progress=None) -> None:
     total_packages = -(-len(payload) // CHUNK_SIZE) if payload else 0
-    print(f"{label}: {len(payload)} bytes, {total_packages} packages")
+    log(f"{label}: {len(payload)} bytes, {total_packages} packages")
     last_printed_pct = -1
     for seq in range(total_packages):
         start = seq * CHUNK_SIZE
@@ -198,14 +198,17 @@ def _send_region(port: serial.Serial, label: str, payload: bytes) -> None:
         _send_command(port, CMD_UPDATE, seq & 0xFF, chunk, MAX_RETRIES, False)
 
         pct = (seq + 1) * 100 // total_packages
-        if pct != last_printed_pct:
+        if progress is not None:
+            progress(seq + 1, total_packages)
+        elif pct != last_printed_pct:
             print(f"\r    {pct}% ({seq + 1}/{total_packages})", end="", flush=True)
             last_printed_pct = pct
-    if total_packages:
+    if total_packages and progress is None:
         print()
 
 
-def flash(bf_path: str, port_name: str, baud: int) -> None:
+def flash(bf_path: str, port_name: str, baud: int = 115200, log=print, progress=None) -> None:
+    """N8: log/progress erlauben den Einsatz im N8-Flasher (Fenster statt Konsole)."""
     region1, region2 = _parse_bf(bf_path)
 
     if len(region1) > REGION1_MAX_BYTES:
@@ -237,10 +240,10 @@ def flash(bf_path: str, port_name: str, baud: int) -> None:
     port.rts = True
 
     try:
-        print("handshake...")
+        log("handshake...")
         _send_command(port, CMD_HANDSHAKE, 0, b"BOOTLOADER", MAX_RETRIES, False)
 
-        print(
+        log(
             f"region1 (application, 0x08001000+): declared packages: {region1_packages}"
         )
         _send_command(
@@ -251,10 +254,10 @@ def flash(bf_path: str, port_name: str, baud: int) -> None:
             MAX_RETRIES,
             False,
         )
-        _send_region(port, "sending region1", region1)
+        _send_region(port, "sending region1", region1, log, progress)
 
         if region2_packages:
-            print(
+            log(
                 f"region2 (system bootloader, 0x1FFFE400+): declared packages: {region2_packages}"
             )
             _send_command(
@@ -265,15 +268,15 @@ def flash(bf_path: str, port_name: str, baud: int) -> None:
                 MAX_RETRIES,
                 False,
             )
-            _send_region(port, "sending region2", region2)
+            _send_region(port, "sending region2", region2, log, progress)
         else:
-            print(
+            log(
                 "region2: empty, skipping CMD_UPDATE_DATA_PACKAGES2 (unverified against real hardware)"
             )
 
-        print("finished...")
+        log("finished...")
         _send_command(port, CMD_UPDATE_END, 0, b"", 2, True)
-        print("succeed!")
+        log("succeed!")
     finally:
         port.close()
 
@@ -295,11 +298,11 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    # N8: Flashen ist endgültig und passt nur auf Platine YP07 – vorher bestätigen lassen.
+    # N8: Flashen ist endgültig und die Datei muss zur Platine passen – vorher bestätigen lassen.
     if not args.ja:
         print(
-            "N8-K5Plus: Flashen ist endgültig (keine Werks-Firmware für YP07 bekannt).\n"
-            "Nur für Platine YP07: Taste 8 beim Einschalten zeigt '5RHNRFB-YP07'.\n"
+            "N8-K5Plus: Flashen ist endgültig (für YP07 ist keine Werks-Firmware bekannt).\n"
+            "Taste 8 beim Einschalten: '5RHNRFB-YP07' -> N8-K5Plus.BF, '5RHNRF' -> N8-K5Plus-NRF.BF.\n"
             "Senden nur mit Amateurfunk-Zulassung (FLOCK = CE HAM)."
         )
         try:

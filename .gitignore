@@ -12,3 +12,7 @@
 
 /build/
 /sim/target
+/tools/flasher/_version.py
+/build-flasher/
+/dist/
+*.spec

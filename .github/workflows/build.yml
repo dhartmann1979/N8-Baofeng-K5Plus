@@ -46,10 +46,49 @@ jobs:
             echo "$f: $S von 61440 Byte"
             [ "$S" -le 61440 ]
           done
+      - name: Flasher-Test mit nachgebautem Bootloader
+        run: |
+          python3 -m pip install pyserial || python3 -m pip install --break-system-packages pyserial
+          python3 tools/flasher/test_flasher.py build/out/N8-K5Plus.BF build/out/N8-K5Plus-NRF.BF
       - uses: actions/upload-artifact@v4
         with:
           name: firmware
           path: build/out/
+
+  flasher:
+    name: N8-Flasher (${{ matrix.name }})
+    strategy:
+      matrix:
+        include:
+          - { os: windows-latest, name: Windows, file: N8-K5Plus-Flasher.exe }
+          - { os: ubuntu-22.04, name: Linux, file: N8-K5Plus-Flasher }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Pakete
+        run: python -m pip install pyinstaller -r tools/flasher/requirements.txt
+      - name: Version
+        shell: bash
+        run: |
+          VER="${{ inputs.release }}"
+          case "$GITHUB_REF" in refs/tags/v*) VER="$GITHUB_REF_NAME" ;; esac
+          echo "VERSION = \"${VER:-dev}\"" > tools/flasher/_version.py
+      - name: Programm bauen
+        shell: bash
+        run: >
+          pyinstaller --noconfirm --onefile --windowed --name N8-K5Plus-Flasher
+          --icon tools/flasher/n8-flasher.ico --paths tools --paths tools/flasher
+          --hidden-import _version --hidden-import cps_proto --hidden-import push_boot_logo
+          --add-data "tools/flasher/icons:icons" --add-data "tools/flasher/banner.png:."
+          --add-data "tools/flasher/n8-flasher-256.png:."
+          --workpath build-flasher tools/flasher/n8_flasher.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flasher-${{ matrix.name }}
+          path: dist/${{ matrix.file }}
 
   simulator:
     name: Simulator und Bildschirmfotos
@@ -87,7 +126,7 @@ jobs:
   release:
     name: Release
     if: startsWith(github.ref, 'refs/tags/v') || inputs.release != ''
-    needs: [firmware, simulator, handbuch]
+    needs: [firmware, simulator, handbuch, flasher]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -109,10 +148,17 @@ jobs:
           cp dl/firmware/apps/*.app "$P/apps/"
           cp tools/flash.py tools/install_all.py tools/push_app.py tools/push_boot_logo.py \
              tools/push_sat.py tools/cps_proto.py tools/n8_wrap.py "$P/tools/"
+          mkdir -p "$P/tools/flasher/icons"
+          cp tools/flasher/n8_flasher.py tools/flasher/requirements.txt tools/flasher/banner.png \
+             tools/flasher/n8-flasher-256.png "$P/tools/flasher/"
+          cp tools/flasher/icons/*.png "$P/tools/flasher/icons/"
           cp dl/handbuch/*.pdf LICENSE THIRD_PARTY_NOTICES.md IMPRESSUM.md "$P/"
           (cd pkg && zip -qr ../out/N8-K5Plus-$TAG.zip N8-K5Plus-$TAG)
           cp dl/firmware/N8-K5Plus.BF out/N8-K5Plus-$TAG.BF
           cp dl/firmware/N8-K5Plus-NRF.BF out/N8-K5Plus-NRF-$TAG.BF
+          cp dl/flasher-Windows/N8-K5Plus-Flasher.exe out/N8-K5Plus-Flasher-$TAG-Windows.exe
+          cp dl/flasher-Linux/N8-K5Plus-Flasher out/N8-K5Plus-Flasher-$TAG-Linux
+          chmod +x out/N8-K5Plus-Flasher-$TAG-Linux
           cp dl/handbuch/*.pdf out/
           (cd dl/screenshots && zip -q ../../out/N8-K5Plus-Bilder.zip *.png)
           cp assets/brand/n8-k5plus-banner.png out/
@@ -127,6 +173,8 @@ jobs:
 
           | Datei | Inhalt |
           |---|---|
+          | `N8-K5Plus-Flasher-<version>-Windows.exe` | **N8-Flasher:** holt immer das neueste Release passend zur Platine und flasht es, spielt Apps und Startbild auf und bringt NRF-Geräte zur Werks-Firmware zurück |
+          | `N8-K5Plus-Flasher-<version>-Linux` | N8-Flasher für Linux (`chmod +x`, Benutzer in der Gruppe `dialout`) |
           | `N8-K5Plus-<version>.zip` | **alles zum Aufspielen:** Firmware `.BF`, Apps, Startbild, Werkzeuge (`tools/flash.py`, `tools/install_all.py`), Handbuch und Anleitung |
           | `N8-K5Plus-<version>.BF` | nur die Firmware für Platine **YP07** (`5RHNRFB-YP07`) |
           | `N8-K5Plus-NRF-<version>.BF` | nur die Firmware für Platine **5RH10W-V05** (`5RHNRF`) – **experimentell** |

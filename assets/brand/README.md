@@ -10,6 +10,11 @@ Im Stil des N8schicht-Logosatzes (Nachthimmel, Mond, „N8“, Funkwellen, Pille
 | `k5plus-mini.svg`, `n8-k5plus-128.png` | 128 | Mini-Abzeichen, Favicon |
 | `k5plus-symbol.svg` | – | nur das Gerät |
 | `n8-bootlogo.png` | 160×128 | Startbild fürs Display (`install_all.py --logo`) |
+| `flasher-logo.svg`, `n8-flasher-banner.png` | 1200×360 | Banner des N8-Flashers |
+| `flasher.svg`, `n8-flasher-512.png` | 512 | App-Icon des N8-Flashers (auch `tools/flasher/n8-flasher.ico`) |
+
+Das **Iconset des N8-Flashers** (48×48, als SVG und PNG in 28/44 Pixel) liegt in `tools/flasher/icons`,
+erzeugt mit `python3 tools/flasher/make_art.py`.
 
 Eintrag für `set.json` des N8schicht-Logosatzes:
 

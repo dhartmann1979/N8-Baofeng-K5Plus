@@ -9,4 +9,9 @@ N8-K5Plus steht unter der GNU GPL v3 (siehe `LICENSE`). Es enthält bzw. nutzt:
 | [embedded-graphics](https://github.com/embedded-graphics/embedded-graphics) | Grafik und Schriften (wird beim Bauen geladen) | MIT / Apache-2.0 |
 | [cortex-m, cortex-m-rt, panic-halt](https://github.com/rust-embedded) | Laufzeit für Cortex-M (wird beim Bauen geladen) | MIT / Apache-2.0 |
 | [png](https://github.com/image-rs/image-png) | PNG-Ausgabe des Simulators (wird beim Bauen geladen) | MIT / Apache-2.0 |
+| [pyserial](https://github.com/pyserial/pyserial) | Schnittstelle in `tools/` und im N8-Flasher (im Flasher-Programm enthalten) | BSD-3-Clause |
+| [Pillow](https://python-pillow.org) | Startbild umrechnen (im Flasher-Programm enthalten) | MIT-CMU (HPND) |
+| [Python](https://www.python.org) mit Tcl/Tk | Laufzeit des Flasher-Programms | PSF-Lizenz, Tcl/Tk: BSD-artig |
+| [PyInstaller](https://pyinstaller.org) | packt den Flasher zu einem Programm | GPL v2 mit Ausnahme für gepackte Programme |
+| Werks-Firmware NRF V0.13/V0.14 | **nicht enthalten** – der Flasher lädt sie bei Bedarf aus [Baofeng-UV-5RM-5RH-RE](https://github.com/amoxu/Baofeng-UV-5RM-5RH-RE) | Baofeng |
 | N8-Logosatz, N8-Iconset, Farben | aus den N8schicht-Systemen (N8-Client, N8-Portal) | GPL v3 |

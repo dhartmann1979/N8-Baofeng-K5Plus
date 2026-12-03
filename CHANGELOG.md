@@ -1,5 +1,25 @@
 # Änderungen
 
+## 0.3.0 – 2026-12-03
+
+Neu: der **N8-Flasher** – Firmware aufspielen ohne Kommandozeile, im N8-Design.
+
+- **Immer die neueste Firmware:** Der Flasher fragt GitHub nach dem neuesten Release und nimmt die Datei passend
+  zur gewählten Platine (YP07 oder NRF). Danach spielt er Apps und N8-Startbild aus demselben Release auf.
+- **Rückweg zur Werks-Firmware** für NRF-Platinen: V0.14 oder V0.13 aus der Sammlung von Amo Xu BD4VOW, geladen bei
+  Bedarf und per SHA-256 geprüft; der Systembereich wird dabei wie beim Original-Update mitgeschrieben.
+- **Schutz:** drei Bestätigungen, Rückfrage mit Zusammenfassung, Anleitung zum Flash-Modus; jede Datei wird vorher
+  geprüft (Format, Größe, Startadresse, Platinenkennung). Passt etwas nicht, wird nichts geschrieben.
+- **Platinenkennung in der Firmware:** Die Abbilder tragen jetzt `N8VARIANT:YP07` bzw. `N8VARIANT:NRF`; der Flasher
+  lehnt eine N8-Datei für die falsche Platine ab.
+- **N8-Design:** eigenes Banner und App-Icon (`assets/brand/flasher-logo.svg`, `flasher.svg`) und ein Iconset mit
+  11 Symbolen (`tools/flasher/icons`), erzeugt mit `tools/flasher/make_art.py`.
+- **Programme im Release:** `N8-K5Plus-Flasher-<version>-Windows.exe` und `…-Linux` (PyInstaller); der Quelltext liegt
+  im Zip unter `tools/flasher/`.
+- **Test ohne Gerät:** `tools/flasher/test_flasher.py` schickt die Abbilder an einen nachgebauten Bootloader und
+  vergleicht jedes Byte; läuft in der CI bei jedem Build.
+- `tools/flash.py` gibt Meldungen und Fortschritt an den Flasher weiter; die Sicherheitsfrage nennt beide Platinen.
+
 ## 0.2.0 – 2026-12-03
 
 Experimentelle Unterstützung für Platine **NRF** (5RH10W-V05, Anzeige `5RHNRF`, Funkchip FD6818).

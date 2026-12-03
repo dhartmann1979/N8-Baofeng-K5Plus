@@ -28,7 +28,7 @@ Ein Projekt von <a href="https://github.com/dhartmann1979/n8schicht">Die N8schic
 > der Rückweg ist aber nicht erprobt. Die N8-Fassung ist noch nicht an echter Hardware geprüft;
 > Rückmeldungen bitte als Issue.
 
-> **Stand 0.2.0:** neu ist die NRF-Variante (`N8-K5Plus-NRF.BF`, experimentell). Dazu N8-Design (Startbild, Farben, Menü mit eigenem Iconset, Logosatz), Build mit
+> **Stand 0.3.0:** neu ist der **N8-Flasher** für Windows und Linux. Seit 0.2.0 gibt es die NRF-Variante (`N8-K5Plus-NRF.BF`, experimentell). Dazu N8-Design (Startbild, Farben, Menü mit eigenem Iconset, Logosatz), Build mit
 > fertigem `.BF`-Abbild, alle 8 Apps, PC-Simulator für Bildschirmfotos, Handbuch und Anleitung
 > auch als PDF. Fertige Dateien gibt es unter [Releases](https://github.com/dhartmann1979/N8-Baofeng-K5Plus/releases).
 
@@ -49,6 +49,22 @@ Ein Projekt von <a href="https://github.com/dhartmann1979/n8schicht">Die N8schic
   <img src="docs/screenshots/einstellungen-radio.png" width="240" alt="Einstellungen">
 </p>
 
+## N8-Flasher
+
+<p align="center"><img src="assets/brand/n8-flasher-banner.png" width="480" alt="N8 Flasher"></p>
+
+Ein Fenster statt Kommandozeile: Der **N8-Flasher** holt immer das **neueste Release** von GitHub, nimmt die
+Datei für die gewählte Platine (YP07 oder NRF), prüft sie und flasht sie. Danach spielt er Apps und
+Startbild auf. NRF-Geräte bringt er auf Wunsch zur **Werks-Firmware V0.14/V0.13** zurück (Download mit
+SHA-256-Prüfung). Vor dem Schreiben verlangt er drei Bestätigungen und eine Rückfrage.
+
+<p align="center"><img src="docs/screenshots/flasher.png" width="520" alt="N8-Flasher"></p>
+
+Download: `N8-K5Plus-Flasher-<version>-Windows.exe` bzw. `…-Linux` unter
+[Releases](https://github.com/dhartmann1979/N8-Baofeng-K5Plus/releases). Aus dem Quelltext:
+`pip install pyserial pillow` und `python3 tools/flasher/n8_flasher.py`. Mehr im
+[Handbuch, Kapitel 4.8](docs/handbuch/de/Handbuch.md#48-der-n8-flasher).
+
 ## Das Gerät
 
 Das **Baofeng K5Plus** ist technisch ein **UV-5RM** (gleiche FCC-ID `2AJGM-5RM`, in CHIRP ein Ableger
@@ -67,7 +83,7 @@ des 5RM-Treibers). Innen arbeiten ein **Artery AT32F421** (Cortex-M4, 64 KB Flas
 ```bash
 rustup target add thumbv7em-none-eabi && rustup component add llvm-tools
 pip install pyserial pillow
-tools/build.sh v0.2.0          # Firmware YP07 + NRF (.bin + .BF) und alle Apps nach build/out/
+tools/build.sh v0.3.0          # Firmware YP07 + NRF (.bin + .BF) und alle Apps nach build/out/
 tools/make_screenshots.sh      # Bildschirmfotos aus dem Simulator nach docs/screenshots/
 tools/make_handbuch.sh         # Handbuch und Anleitung als PDF (pandoc + WeasyPrint)
 ```
@@ -96,6 +112,7 @@ apps/               Apps, die aus dem SPI-Flash geladen werden
 abi/                Schnittstelle zwischen Firmware und Apps
 sim/                PC-Simulator: zeichnet die echten Bildschirme als PNG
 tools/              build.sh, flash.py, install_all.py, n8_wrap.py, make_*.{sh,py}
+  flasher/          N8-Flasher (Fenster, Iconset, Banner, Test mit nachgebautem Bootloader)
 assets/brand/       N8-Logosatz (Banner, Icon, Mini, Symbol) und Startbild
 docs/               Handbuch, Anleitung, Plan, Bildschirmfotos, PDFs
 ```

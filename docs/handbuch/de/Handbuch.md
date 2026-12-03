@@ -2,14 +2,14 @@
 title: "N8-K5Plus"
 subtitle: "Handbuch – offene Firmware im N8-Design für das Baofeng K5Plus"
 lang: de
-version: "0.2.0"
+version: "0.3.0"
 ---
 
 <p align="center"><img src="../../../assets/brand/n8-k5plus-banner.png" width="520" alt="N8 K5Plus"></p>
 
 # N8-K5Plus – Handbuch
 
-Version 0.2.0 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
+Version 0.3.0 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
 
 Dieses Handbuch beschreibt alles vom Prüfen des Geräts bis zum ersten Durchgang. Wer nur schnell
 loslegen will, findet die Kurzfassung in der [Anleitung](../../anleitung/de/README.md). Als PDF liegt
@@ -155,12 +155,16 @@ BK4819-Variante.
 | **Falsche Variante** | Die falsche Datei (YP07 ↔ NRF) oder eine BK-/L-Platine: Die Firmware startet ggf., aber Senden/Empfang funktionieren nicht. Die NRF-Fassung sendet nicht, wenn sie den YP07-Chip (`0x4829`) erkennt. |
 | **Abbruch während des Flashens** | Kabel oder Strom weg mitten im Schreiben → Gerät startet nicht. Der Bootloader selbst wird nicht überschrieben; ein neuer Versuch im Flash-Modus ist meist möglich, aber nicht garantiert. |
 | **CHIRP** | CHIRP ist mit N8-K5Plus noch **nicht geprüft**. Kanäle werden am Gerät (App *CHANMGR*) bearbeitet. |
-| **Ungeprüfte N8-Fassung** | Die Grundlage ist an YP07-Geräten erprobt; die N8-Fassung 0.2.0 noch **nicht an echter Hardware**. Rückmeldungen bitte als [Issue](https://github.com/dhartmann1979/N8-Baofeng-K5Plus/issues). |
+| **Ungeprüfte N8-Fassung** | Die Grundlage ist an YP07-Geräten erprobt; die N8-Fassung 0.3.0 noch **nicht an echter Hardware**. Rückmeldungen bitte als [Issue](https://github.com/dhartmann1979/N8-Baofeng-K5Plus/issues). |
 | **Gewährleistung** | Mit fremder Firmware erlischt in der Regel die Gewährleistung des Händlers. |
 
 ---
 
 ## 4. Firmware aufspielen
+
+> **Am einfachsten geht es mit dem [N8-Flasher](#48-der-n8-flasher)** (Kapitel 4.8): ein Fenster, das die
+> neueste Firmware passend zur Platine holt, prüft und aufspielt. Die Schritte unten zeigen denselben
+> Ablauf mit den Kommandozeilen-Werkzeugen.
 
 ### 4.1 Vorbereiten
 
@@ -257,6 +261,45 @@ python tools/flash.py 5RH_NRF_Fangti_V0.14_231124.BF COM3
 
 Danach die Kanäle mit CHIRP wieder einspielen. **Wichtig:** Dieser Rückweg ist bisher **nicht** an einem
 Gerät mit N8-Firmware ausprobiert. Die Werks-Dateien liegen aus Lizenzgründen nicht in diesem Projekt.
+
+### 4.8 Der N8-Flasher
+
+Der **N8-Flasher** erledigt Kapitel 4.2 bis 4.4 und den Rückweg aus 4.7 in einem Fenster, ohne
+Kommandozeile. Er liegt bei jedem [Release](https://github.com/dhartmann1979/N8-Baofeng-K5Plus/releases):
+`N8-K5Plus-Flasher-<version>-Windows.exe` bzw. `…-Linux`.
+
+<p align="center"><img src="../../screenshots/flasher.png" width="560" alt="N8-Flasher"></p>
+
+1. **Gerät:** Anschluss wählen (↻ sucht neu) und die Platine angeben – so, wie Taste 8 beim Einschalten
+   sie anzeigt (*Wie prüfe ich das?* erklärt es).
+2. **Was aufspielen?**
+   - *Neueste N8-Firmware*: Der Flasher fragt GitHub nach dem neuesten Release und nimmt die Datei für die
+     gewählte Platine (`N8-K5Plus-…BF` für YP07, `N8-K5Plus-NRF-…BF` für NRF).
+   - *Werks-Firmware NRF V0.14 / V0.13*: der Rückweg aus Kapitel 4.7, nur bei NRF wählbar.
+   - *Eigene .BF-Datei*: z. B. ein selbst gebautes Abbild.
+3. **Sicherheit:** drei Häkchen setzen. Erst dann wird *Flashen* frei.
+4. **Flashen:** Der Flasher lädt die Datei, prüft sie, zeigt eine Zusammenfassung und fragt nach.
+   Danach erklärt er den Flash-Modus (Seitentasten halten, einschalten). Erst mit *OK* wird geschrieben.
+5. **Apps + Startbild aufspielen:** nach dem Flashen der N8-Firmware das Gerät normal einschalten und
+   diesen Knopf drücken. Die Apps kommen aus dem Paket desselben Releases.
+
+**Was der Flasher vor dem Schreiben prüft** – passt etwas nicht, wird nichts geschrieben:
+
+| Prüfung | Wozu |
+|---|---|
+| `.BF`-Kopf, Größe höchstens 60 KB, Startadresse ab `0x08001000` | Es ist wirklich ein K5Plus-Abbild. |
+| N8-Platinenkennung im Abbild (`YP07` oder `NRF`) | Die N8-Datei passt zur gewählten Platine. |
+| SHA-256-Prüfsumme der Werks-Dateien | Der Download ist vollständig und unverändert. |
+| Systembereich (Teil 2 der Datei) | wird nur bei den geprüften Werks-Dateien mitgeschrieben – wie beim Original-Update. |
+
+Die Dateien merkt sich der Flasher im Ordner `.n8-k5plus-flasher` im Benutzerordner.
+Windows warnt beim ersten Start („Der Computer wurde durch Windows geschützt“), weil das Programm nicht
+signiert ist: *Weitere Informationen* → *Trotzdem ausführen*. Unter Linux braucht der Benutzer Zugriff auf
+die Schnittstelle (Gruppe `dialout`). Ohne fertiges Programm läuft er auch aus dem Quelltext:
+`pip install pyserial pillow`, dann `python tools/flasher/n8_flasher.py`.
+
+> **⚠️ Auch mit dem Flasher gilt:** Flashen ist endgültig. Die Prüfungen schützen vor falschen Dateien,
+> nicht vor einer falsch angegebenen Platine.
 
 ---
 
@@ -494,6 +537,10 @@ und die BAND/SCAN-Taste bei kurzem (`SH`) bzw. langem (`LG`) Drücken tun:
   mit den Schlüsseln `KDHT`/`RBGI` per XOR verschleiert. `tools/n8_wrap.py` packt und entpackt.
 - **Bootloader:** Der KDH-Bootloader (4 KB) bleibt unangetastet; er nimmt das `.BF` über das Kabel an
   (`tools/flash.py`, 115200 Baud).
+- **N8-Flasher:** `tools/flasher/n8_flasher.py` (Python, Tk, pyserial). Er nutzt `tools/flash.py` und
+  `tools/cps_proto.py` und wird im Release mit PyInstaller zu einem Programm für Windows und Linux gepackt.
+  Bilder und Iconset: `tools/flasher/make_art.py`. Test ohne Gerät: `tools/flasher/test_flasher.py`
+  (nachgebauter Bootloader an einer Pseudo-Schnittstelle).
 - **Apps:** liegen im SPI-Flash ab `0x14C000` (9 Plätze à 32 KB) und werden zur Laufzeit in einen 8-KB-Bereich
   im RAM geladen. Gebaut mit `tools/mkapp.py`, aufgespielt mit `tools/install_all.py`.
 - **N8-Design:** Farben und Iconset in `src/ui/n8icons.rs` (12×12 Pixel, 24 Byte je Icon),

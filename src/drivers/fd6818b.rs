@@ -259,6 +259,13 @@ const PA_GAIN_HIGH: u16 = 0x00FF;
 #[cfg(feature = "nrf")]
 const PA_GAIN_LOW: u16 = 0x00D7;
 /// PACTL on (bit7) + BK4829's UHF driver gain (bit[5:0] = 0x22).
+/// N8: Kennung der Platinen-Variante im Abbild. Der N8-Flasher liest sie aus der .BF-Datei
+/// und flasht nur, wenn sie zur gewählten Platine passt.
+#[cfg(not(feature = "nrf"))]
+static N8_VARIANT: [u8; 16] = *b"N8VARIANT:YP07\0\0";
+#[cfg(feature = "nrf")]
+static N8_VARIANT: [u8; 16] = *b"N8VARIANT:NRF\0\0\0";
+
 #[cfg_attr(feature = "nrf", allow(dead_code))]
 const PA_GAIN_UHF: u16 = 0x00A2;
 /// PACTL on (bit7) + BK4829's VHF driver gain (bit[5:0] = 0x08).
@@ -1710,6 +1717,7 @@ impl<'a> Fd6818<'a> {
 
     #[cfg(not(feature = "nrf"))]
     pub fn init(&mut self, syst: &mut SYST) {
+        core::hint::black_box(&N8_VARIANT);
         // soft reset
         self.write_reg(syst, REG_SOFT_RESET, 0x8000);
         self.write_reg(syst, REG_SOFT_RESET, 0x0000);
@@ -1782,6 +1790,7 @@ impl<'a> Fd6818<'a> {
     /// FD6818-Treiber aus bf-k61-firmware-aura (Werte Register für Register gleich).
     #[cfg(feature = "nrf")]
     pub fn init(&mut self, syst: &mut SYST) {
+        core::hint::black_box(&N8_VARIANT);
         self.write_reg(syst, REG_SOFT_RESET, 0x8000);
         self.write_reg(syst, REG_SOFT_RESET, 0x0000);
         self.write_reg(syst, REG_POWER, POWER_UP_VALUE);
