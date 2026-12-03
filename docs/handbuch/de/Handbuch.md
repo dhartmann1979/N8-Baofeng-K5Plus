@@ -2,14 +2,14 @@
 title: "N8-K5Plus"
 subtitle: "Handbuch – offene Firmware im N8-Design für das Baofeng K5Plus"
 lang: de
-version: "0.8.0"
+version: "0.8.1"
 ---
 
 <p align="center"><img src="../../../assets/brand/n8-k5plus-banner.png" width="520" alt="N8 K5Plus"></p>
 
 # N8-K5Plus – Handbuch
 
-Version 0.8.0 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
+Version 0.8.1 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
 
 Dieses Handbuch beschreibt alles vom Prüfen des Geräts bis zum ersten Durchgang. Wer nur schnell
 loslegen will, findet die Kurzfassung in der [Anleitung](../../anleitung/de/README.md). Als PDF liegt
@@ -350,10 +350,20 @@ Verbindungsintervall ab. Darum gibt es den **Flashtest**:
 2. **Flashtest** drücken. Der Flasher meldet sich am Bootloader an und schickt 8 Pakete in voller Größe mit einem
    Befehl, den der Bootloader nicht kennt: heil angekommen → `0xE5`, zerschnitten → `0xE1`.
    **Es wird nichts geschrieben.**
-3. Alle 8 heil → *Flashen* per Bluetooth ist freigegeben. Sonst bleibt es gesperrt: Gerät aus- und einschalten,
-   zum Flashen das **USB-Kabel** nehmen.
+3. Mindestens 7 von 8 heil → *Flashen* per Bluetooth ist freigegeben. Sonst bleibt es gesperrt: Gerät aus- und
+   einschalten, zum Flashen das **USB-Kabel** nehmen.
 
 Beim Flashen wiederholt der Flasher den Test vor dem ersten Schreiben und bricht sonst ab.
+
+**Was der Flasher beim Schreiben per Bluetooth abfängt** (seit 0.8.1):
+
+- **Zerschnittenes Paket** (`0xE1`): kurz warten, Reste verwerfen, dasselbe Paket bis zu 10-mal neu senden.
+- **Verlorene Bestätigung:** Der Bootloader zählt die Schreibadresse nur nach erfolgreichem Schreiben weiter und
+  lehnt ein Paket mit falscher Nummer mit `0xE2` ab. Kommt nach einer verlorenen Antwort `0xE2`, ist das Paket also
+  schon geschrieben – der Flasher macht mit dem nächsten weiter, statt abzubrechen.
+- **Hängende Verbindung:** Geht ein Paket gar nicht durch, meldet sich der Flasher neu an und schreibt die ganze
+  Firmware noch einmal ab Paket 0 (bis zu 3 Durchgänge).
+- Am Ende steht im Protokoll, wie viele Wiederholungen, verlorene Bestätigungen und Neustarts es gab.
 
 **Linux: kürzeres Verbindungsintervall.** BlueZ nutzt oft 30–50 ms. Kürzer geht in `/etc/bluetooth/main.conf`:
 

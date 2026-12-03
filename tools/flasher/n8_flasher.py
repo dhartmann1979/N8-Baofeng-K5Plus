@@ -646,7 +646,7 @@ def run_gui(screenshot: str | None = None) -> None:
             set_status("Bluetooth-Flashtest läuft – es wird nichts geschrieben …", "bluetooth")
             log(f"Bluetooth-Flashtest über {port}:")
             good, total = bootloader.bt_flash_test(port, log)
-            if good == total:
+            if good >= min(total, bootloader.BT_TEST_MIN_GOOD):
                 state["bt_ok"] = full
                 set_status(f"Flashtest bestanden ({good}/{total}). Flashen per Bluetooth ist freigegeben – "
                            "USB-Kabel trotzdem als Rückweg bereithalten.", "ok")

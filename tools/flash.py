@@ -35,6 +35,10 @@ ERROR_NAMES = {  # KDH-Bootloader (vgl. FlintWave kdh-flasher)
 FATAL_ERRORS = (0xE3, 0xE4)
 PACKAGE_PAUSE_S = 0.02  # kurze Pause nach jedem Datenpaket (Flash-Schreibzeit)
 RETRY_PAUSE_S = 0.1
+BLE_RETRY_PAUSE_S = 0.3  # Bluetooth: Antworten auf Bruchstücke abwarten, dann verwerfen
+BLE_DATA_RETRIES = 10
+TRANSFER_ATTEMPTS = 3  # ganze Übertragung ab Anmeldung neu, wenn ein Paket nicht durchgeht
+STATS = {"wiederholt": 0, "bestaetigung_verloren": 0, "neustarts": 0}
 
 
 def _error_name(code: int) -> str:
@@ -121,12 +125,18 @@ def _send_command(
     data: bytes,
     retries: int,
     tolerate_no_response: bool,
+    log=None,
 ) -> tuple[int, int]:
     frame_bytes = _pack(cmd, cmd_args, data)
     last_error = "(no attempts made)"
     saw_any_bytes = False
+    unclear = False  # ein früherer Versuch blieb ohne eindeutige Antwort (Zeitüberschreitung, Bruchstück, 0xE1)
+    pause = BLE_RETRY_PAUSE_S if hasattr(port, "describe") else RETRY_PAUSE_S
 
     for _attempt in range(retries):
+        if _attempt:
+            STATS["wiederholt"] += 1
+            time.sleep(pause)
         port.reset_input_buffer()
         try:
             port.write(frame_bytes)
@@ -148,18 +158,28 @@ def _send_command(
                       f"Versuch {_attempt + 1}/{retries})")
             if code in FATAL_ERRORS:
                 raise RuntimeError(f"denied: cmd=0x{cmd:02X}: {detail}")
-            last_error = detail  # E1/E2/E5 oder unerwartet: Paket nach kurzer Pause erneut senden
-            time.sleep(RETRY_PAUSE_S)
+            if cmd == CMD_UPDATE and code == 0xE2 and unclear:
+                # Der Bootloader zählt die Schreibadresse nur nach erfolgreichem Schreiben um 1 KB weiter und meldet
+                # 0xE2, wenn die Paketnummer nicht dazu passt. Nach einer verlorenen Antwort heißt 0xE2 also:
+                # dieses Paket ist schon geschrieben.
+                STATS["bestaetigung_verloren"] += 1
+                if log:
+                    log(f"  Paket {cmd_args}: Bestätigung war verloren, Paket ist schon geschrieben")
+                return resp_cmd, ACK
+            unclear = code == 0xE1
+            last_error = detail  # E1/E2/E5 oder unerwartet: Paket erneut senden
             continue
         elif kind == "timeout":
             _, saw_bytes = outcome
             if saw_bytes:
                 saw_any_bytes = True
             last_error = "timed out waiting for response"
+            unclear = True
         else:  # "malformed"
             _, msg = outcome
             saw_any_bytes = True
             last_error = msg
+            unclear = True
 
     if tolerate_no_response and not saw_any_bytes:
         print("    (no ACK)")
@@ -204,7 +224,8 @@ def _send_region(port: serial.Serial, label: str, payload: bytes, log=print, pro
         if len(chunk) < CHUNK_SIZE:
             chunk = chunk + bytes(CHUNK_SIZE - len(chunk))
 
-        _send_command(port, CMD_UPDATE, seq & 0xFF, chunk, MAX_RETRIES, False)
+        retries = BLE_DATA_RETRIES if hasattr(port, "describe") else MAX_RETRIES
+        _send_command(port, CMD_UPDATE, seq & 0xFF, chunk, retries, False, log)
         time.sleep(PACKAGE_PAUSE_S)
 
         pct = (seq + 1) * 100 // total_packages
@@ -219,6 +240,7 @@ def _send_region(port: serial.Serial, label: str, payload: bytes, log=print, pro
 
 CMD_PROBE = 0x7F  # gibt es im Bootloader nicht → heil angekommen = Antwort 0xE5, zerschnitten = 0xE1
 BT_TEST_FRAMES = 8
+BT_TEST_MIN_GOOD = 7  # ein zerschnittenes Testpaket ist kein Problem: jedes Datenpaket hat 10 Versuche
 
 
 def bt_link_test(port, log=print, frames: int = BT_TEST_FRAMES) -> tuple[int, int]:
@@ -267,6 +289,8 @@ def bt_flash_test(port_name: str, log=print, baud: int = 115200) -> tuple[int, i
 def flash(bf_path: str, port_name: str, baud: int = 115200, log=print, progress=None) -> None:
     """N8: log/progress erlauben den Einsatz im N8-Flasher (Fenster statt Konsole)."""
     region1, region2 = _parse_bf(bf_path)
+    for k in STATS:
+        STATS[k] = 0
 
     if len(region1) > REGION1_MAX_BYTES:
         raise RuntimeError(
@@ -330,45 +354,71 @@ def flash(bf_path: str, port_name: str, baud: int = 115200, log=print, progress=
             # antwortet der Bootloader 0xE5 (Befehl unbekannt) – geschrieben wird dabei nie etwas.
             port.set_fast(True)
             good, total = bt_link_test(port, log)
-            if good < total:
+            if good < min(total, BT_TEST_MIN_GOOD):
                 raise RuntimeError(
                     f"Bluetooth-Funktest nicht bestanden: {good} von {total} Testpaketen kamen heil an. Es wurde "
                     "nichts geschrieben, das Gerät ist unverändert. Der Bootloader beendet ein Paket nach ~10 ms "
                     "ohne Byte; über diese Bluetooth-Verbindung entstehen längere Pausen. Zum Flashen das "
                     "USB-Kabel nehmen (oder Handbuch 4.9: kürzeres Verbindungsintervall).")
-        log(
-            f"region1 (application, 0x08001000+): declared packages: {region1_packages}"
-        )
-        _send_command(
-            port,
-            CMD_UPDATE_DATA_PACKAGES,
-            0,
-            bytes([region1_packages & 0xFF]),
-            MAX_RETRIES,
-            False,
-        )
-        _send_region(port, "sending region1", region1, log, progress)
+        for transfer in range(TRANSFER_ATTEMPTS):
+            try:
+                if transfer:
+                    # Der Bootloader nimmt die Anmeldung in jedem Zustand an und beginnt mit dem Paketzähler
+                    # wieder bei 0 – ein abgebrochener Durchgang wird so einfach komplett neu geschrieben.
+                    STATS["neustarts"] += 1
+                    log(f"Übertragung neu ab Paket 0 (Durchgang {transfer + 1}/{TRANSFER_ATTEMPTS})...")
+                    time.sleep(1.0)
+                    port.reset_input_buffer()
+                    _send_command(port, CMD_HANDSHAKE, 0, b"BOOTLOADER", MAX_RETRIES, False)
+                log(
+                    f"region1 (application, 0x08001000+): declared packages: {region1_packages}"
+                )
+                _send_command(
+                    port,
+                    CMD_UPDATE_DATA_PACKAGES,
+                    0,
+                    bytes([region1_packages & 0xFF]),
+                    MAX_RETRIES,
+                    False,
+                )
+                _send_region(port, "sending region1", region1, log, progress)
 
-        if region2_packages:
-            log(
-                f"region2 (system bootloader, 0x1FFFE400+): declared packages: {region2_packages}"
-            )
-            _send_command(
-                port,
-                CMD_UPDATE_DATA_PACKAGES2,
-                0,
-                bytes([region2_packages & 0xFF]),
-                MAX_RETRIES,
-                False,
-            )
-            _send_region(port, "sending region2", region2, log, progress)
-        else:
-            log(
-                "region2: empty, skipping CMD_UPDATE_DATA_PACKAGES2 (unverified against real hardware)"
-            )
+                if region2_packages:
+                    log(
+                        f"region2 (system bootloader, 0x1FFFE400+): declared packages: {region2_packages}"
+                    )
+                    _send_command(
+                        port,
+                        CMD_UPDATE_DATA_PACKAGES2,
+                        0,
+                        bytes([region2_packages & 0xFF]),
+                        MAX_RETRIES,
+                        False,
+                    )
+                    _send_region(port, "sending region2", region2, log, progress)
+                else:
+                    log(
+                        "region2: empty, skipping CMD_UPDATE_DATA_PACKAGES2 (unverified against real hardware)"
+                    )
+
+                break
+            except RuntimeError as e:
+                if str(e).startswith("denied"):
+                    raise
+                if transfer == TRANSFER_ATTEMPTS - 1:
+                    if ble:
+                        raise RuntimeError(
+                            f"Flashen per Bluetooth nach {TRANSFER_ATTEMPTS} Durchgängen abgebrochen. Die Firmware "
+                            "ist unvollständig, der Bootloader aber unverändert: Gerät aus, wieder im Flash-Modus "
+                            "einschalten und per USB-Kabel flashen (oder nochmal per Bluetooth). "
+                            f"[{e}]") from e
+                    raise
+                log(f"Paket ging nicht durch ({e}).")
 
         log("finished...")
         _send_command(port, CMD_UPDATE_END, 0, b"", 2, True)
+        log(f"Statistik: {STATS['wiederholt']} Wiederholungen, {STATS['bestaetigung_verloren']} verlorene "
+            f"Bestätigungen, {STATS['neustarts']} Neustarts")
         log("succeed!")
     finally:
         port.close()

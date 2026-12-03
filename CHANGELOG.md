@@ -1,5 +1,24 @@
 # Änderungen
 
+## 0.8.1 – 2026-12-03
+
+**Flashen per Bluetooth stabiler.** Der Flashtest war am TD-BL-1 erfolgreich; jetzt fängt der Flasher auch Störungen
+mitten im Schreiben ab.
+
+- **Verlorene Bestätigung erkannt:** Der KDH-Bootloader zählt die Schreibadresse nur nach erfolgreichem Schreiben um
+  1 KB weiter und antwortet bei falscher Paketnummer `0xE2`. Bisher brach der Flasher ab, wenn nach einer verlorenen
+  Antwort dasselbe Paket noch einmal mit `0xE2` abgelehnt wurde – jetzt weiß er: schon geschrieben, weiter.
+- **Zerschnittene Pakete:** per Bluetooth bis zu 10 Versuche je Paket, vor jedem Versuch 0,3 s warten und Antworten
+  auf Bruchstücke verwerfen.
+- **Neustart statt Abbruch:** Geht ein Paket gar nicht durch, meldet sich der Flasher neu am Bootloader an und
+  schreibt die Firmware noch einmal ab Paket 0 (bis zu 3 Durchgänge). Klappt auch das nicht, sagt er klar, dass der
+  Bootloader unverändert ist und das Kabel hilft.
+- Flashtest: 7 von 8 heilen Testpaketen reichen (ein Ausreißer wird beim Schreiben durch Wiederholen abgefangen).
+- Statistik im Protokoll: Wiederholungen, verlorene Bestätigungen, Neustarts.
+- Tests: Bootloader-Nachbau zählt jetzt die Schreibadresse wie das Original, mit verlorenen Bestätigungen und
+  hängender Verbindung.
+- Firmware unverändert gegenüber 0.8.0. Flashen ist endgültig – USB-Kabel als Rückweg bereithalten.
+
 ## 0.8.0 – 2026-12-03
 
 Firmware fertiggestellt: **echter Doppelempfang**, **neues Einstellungsmenü** und **Sendeleistung in 13 Stufen**.

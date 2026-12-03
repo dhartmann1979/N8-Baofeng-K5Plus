@@ -35,11 +35,14 @@ class FakeBootloader(threading.Thread):
     def __init__(self, fd: int):
         super().__init__(daemon=True)
         self.fd = fd
-        self.regions = {1: bytearray(), 2: bytearray()}
+        self.regions = {1: bytearray(0xF000), 2: bytearray(0x1000)}
+        self.offset = 0  # wie der KDH-Bootloader: Schreibadresse, +1 KB nur nach erfolgreichem Schreiben
         self.declared = {}
         self.current = 1
         self.commands = []
         self.reject = []  # Argument-Fehlercodes für die nächsten Datenpakete (wie am Gerät: Antwort 0x03/0xE2)
+        self.lose_ack = set()  # Paketnummern, deren Bestätigung (einmal) verloren geht – geschrieben wird trotzdem
+        self.stall = 0  # so viele Datenpakete kommen gar nicht an (Verbindung hängt)
 
     def read(self, n: int) -> bytes:
         buf = b""
@@ -62,14 +65,24 @@ class FakeBootloader(threading.Thread):
                 os.write(self.fd, bootloader._pack(cmd, 0xE1 if LINK["pausen"] else 0xE5, b""))
                 continue
             if cmd == bootloader.CMD_UPDATE_DATA_PACKAGES:
-                self.current, self.declared[1] = 1, data[0]
+                self.current, self.declared[1], self.offset = 1, data[0], 0
             elif cmd == bootloader.CMD_UPDATE_DATA_PACKAGES2:
-                self.current, self.declared[2] = 2, data[0]
+                self.current, self.declared[2], self.offset = 2, data[0], 0
             elif cmd == bootloader.CMD_UPDATE:
+                if self.stall:
+                    self.stall -= 1
+                    continue
                 if self.reject:
                     os.write(self.fd, bootloader._pack(cmd, self.reject.pop(0), b""))
                     continue
-                self.regions[self.current] += data
+                if args << 10 != self.offset:
+                    os.write(self.fd, bootloader._pack(cmd, 0xE2, b""))
+                    continue
+                self.regions[self.current][self.offset:self.offset + len(data)] = data
+                self.offset += len(data)
+                if args in self.lose_ack:
+                    self.lose_ack.discard(args)
+                    continue
             os.write(self.fd, bootloader._pack(cmd, bootloader.ACK, b""))
             if cmd == bootloader.CMD_UPDATE_END:
                 return
@@ -96,6 +109,37 @@ def flash_rejects(bf_path: Path) -> None:
     except RuntimeError as e:
         assert "0x03/0xE3" in str(e) and "address" in str(e), e
     print("ok  Bootloader-Ablehnung: 0x03/0xE2 wird wiederholt, 0x03/0xE3 bricht verständlich ab")
+
+
+def flash_lost_acks(bf_path: Path) -> None:
+    """Verlorene Bestätigungen und hängende Verbindung: das Abbild muss trotzdem lückenlos ankommen."""
+    raw = bf_path.read_bytes()
+    _, l1, _ = struct.unpack(">BII", raw[:9])
+    old = bootloader.FRAME_TIMEOUT_S
+    bootloader.FRAME_TIMEOUT_S = 0.3
+    try:
+        master, slave = os.openpty()
+        fake = FakeBootloader(master)
+        fake.lose_ack = {3, 17, 40}
+        fake.start()
+        lines = []
+        bootloader.flash(str(bf_path), os.ttyname(slave), log=lines.append, progress=lambda d, t: None)
+        fake.join(5)
+        assert bytes(fake.regions[1][:l1]) == raw[16:16 + l1], "verlorene Bestätigung: Bereich 1 weicht ab"
+        assert bootloader.STATS["bestaetigung_verloren"] == 3, bootloader.STATS
+
+        master, slave = os.openpty()
+        fake = FakeBootloader(master)
+        fake.stall = bootloader.MAX_RETRIES  # ein Paket kommt 5-mal nicht an → ganze Übertragung neu
+        fake.start()
+        lines = []
+        bootloader.flash(str(bf_path), os.ttyname(slave), log=lines.append, progress=lambda d, t: None)
+        fake.join(5)
+        assert bytes(fake.regions[1][:l1]) == raw[16:16 + l1], "nach Neustart: Bereich 1 weicht ab"
+        assert bootloader.STATS["neustarts"] == 1 and any("neu ab Paket 0" in m for m in lines), lines
+    finally:
+        bootloader.FRAME_TIMEOUT_S = old
+    print("ok  verlorene Bestätigungen (3) erkannt, hängende Verbindung → Übertragung neu, Abbild lückenlos")
 
 
 def flash_via_fake(bf_path: Path) -> None:
@@ -504,6 +548,7 @@ def main() -> int:
               else "    (Werks-Abbild, Prüfung im Flasher per SHA-256)")
         flash_via_fake(f)
     flash_rejects(files[0])
+    flash_lost_acks(files[0])
     test_kanaele()
     install_fake_bleak()
     flash_via_fake_ble(files[0])
