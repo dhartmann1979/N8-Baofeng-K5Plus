@@ -148,7 +148,7 @@ jobs:
           cp dl/firmware/N8-K5Plus.BF dl/firmware/N8-K5Plus-NRF.BF dl/firmware/n8-bootlogo.png "$P/"
           cp dl/firmware/apps/*.app "$P/apps/"
           cp tools/flash.py tools/install_all.py tools/push_app.py tools/push_boot_logo.py \
-             tools/push_sat.py tools/cps_proto.py tools/n8_wrap.py "$P/tools/"
+             tools/push_sat.py tools/cps_proto.py tools/n8_wrap.py tools/n8_ble.py "$P/tools/"
           mkdir -p "$P/tools/flasher/icons"
           cp tools/flasher/n8_flasher.py tools/flasher/requirements.txt tools/flasher/banner.png \
              tools/flasher/n8-flasher-256.png "$P/tools/flasher/"
