@@ -541,7 +541,7 @@ def run_gui(screenshot: str | None = None) -> None:
             hint = "Rückweg zur Werks-Firmware ist noch nicht an einem Gerät erprobt (Handbuch 4.7)."
         ble_block = n8_ble.is_ble(port_var.get()) and os.environ.get("N8_BLE_FLASH") != "1"
         if ble_block:
-            hint = ("Flashen nur mit USB-Kabel – über den TD-BL-1 nimmt der Bootloader die Daten nicht an. "
+            hint = ("Flashen nur mit USB-Kabel – der Bootloader zerschneidet Datenpakete bei Funkpausen. "
                     "Bluetooth geht für Kanalliste, Apps und Verbindung prüfen.")
         btn_bletest.state(["!disabled"] if port_var.get() and not state["busy"] else ["disabled"])
         hint_var.set(hint)

@@ -244,12 +244,14 @@ def flash(bf_path: str, port_name: str, baud: int = 115200, log=print, progress=
         import n8_ble
 
         if os.environ.get("N8_BLE_FLASH") != "1":
-            # Am Gerät (TD-BL-1, 0.6.3): Anmeldung und Paketzahl gehen durch, das erste 1-KB-Datenpaket lehnt
-            # der Bootloader ab – es kommt in 52 BLE-Stücken zu langsam an. Darum gesperrt, bis es bestätigt geht.
+            # KDH-Bootloader (zerlegt, 0x08000DA4): Rahmenende = >10 SysTick-Takte (≈10 ms) ohne Byte. Über BLE
+            # kommen 1032-Byte-Rahmen in 20-Byte-Stücken mit 15–50 ms Pausen → zerschnitten, CRC falsch → 0x03/0xE1.
+            # Am Gerät bestätigt (TD-BL-1, 0.6.5). Kleine Rahmen (Anmeldung, Paketzahl) passen in ein Stück.
             raise RuntimeError(
-                "Flashen per Bluetooth ist gesperrt: Der Bootloader nimmt die 1-KB-Datenpakete über den TD-BL-1 "
-                "nicht an. Es wurde nichts geschrieben. Bitte zum Flashen das USB-Kabel nehmen. Kanalliste, Apps "
-                "und Verbindung prüfen gehen weiter per Bluetooth.")
+                "Flashen per Bluetooth geht nicht: Der Bootloader beendet ein Datenpaket, sobald ~10 ms kein Byte "
+                "kommt – über Bluetooth kommen die 1032 Byte in 20-Byte-Stücken mit Funkpausen an und werden "
+                "zerschnitten (Antwort 0xE1). Es wurde nichts geschrieben. Bitte zum Flashen das USB-Kabel nehmen. "
+                "Kanalliste, Apps und Verbindung prüfen gehen weiter per Bluetooth.")
 
         port = n8_ble.BleSerial(port_name, baudrate=baud, timeout=READ_SLICE_TIMEOUT_S)
     else:

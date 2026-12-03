@@ -1,5 +1,17 @@
 # Änderungen
 
+## 0.6.6 – 2026-12-03
+
+**Flashen per Bluetooth: Ursache geklärt – es geht grundsätzlich nicht, nur per Kabel.**
+
+- Am Gerät (TD-BL-1, 0.6.5) lehnt der Bootloader das erste Datenpaket mit `0x03/0xE1` ab. Der zerlegte
+  KDH-Bootloader zeigt warum: Er beendet einen Rahmen, sobald **etwa 10 ms kein Byte** ankommt. Ein Datenrahmen ist
+  1032 Byte lang; über Bluetooth kommt er in 20-Byte-Stücken mit 15–50 ms Funkpausen an, wird zerschnitten, die
+  Prüfsumme stimmt nicht → `0xE1`. Anmeldung und Paketzahl passen in ein Stück und gehen deshalb durch.
+- Das Gerät bleibt dabei unverändert (nichts geschrieben, Bootloader nie angefasst).
+- Flasher und `flash.py` erklären das jetzt in der Meldung. **Flashen nur mit USB-Kabel**; Kanalliste, Apps und
+  *Verbindung prüfen* gehen weiter per Bluetooth. Flashen ist endgültig.
+
 ## 0.6.5 – 2026-12-03
 
 Flashen: **Ablehnungen des Bootloaders richtig auswerten und wiederholen.**

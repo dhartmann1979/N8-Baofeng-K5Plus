@@ -21,7 +21,8 @@ Handbuch, Anleitung, Bildschirmfotos und Releases wie bei allen N8schicht-System
 | 4f2 | Bluetooth: 20-Byte-Pakete, „Verbindung prüfen“, klare Meldung beim Flashen | ✅ 0.6.1 – am Gerät zu bestätigen |
 | 4f3 | TD-BL-1: Datenkanal automatisch finden und merken | ✅ 0.6.2 |
 | 4f4 | TD-BL-1: Baudrate per AT-Befehl auf 115200, doppelte Meldungen filtern | ✅ 0.6.3 – Sichern am Gerät bestätigt |
-| 4f5 | Flashen: Bootloader-Ablehnung 0x03 (auch mit Kabel) – Fehler im Argument-Feld, Wiederholen | ✅ 0.6.5 – am NRF-Gerät per Kabel zu bestätigen; Bluetooth-Flashen bis dahin gesperrt |
+| 4f5 | Flashen: Bootloader-Ablehnung 0x03 (auch mit Kabel) – Fehler im Argument-Feld, Wiederholen | ✅ 0.6.5 – am NRF-Gerät per Kabel zu bestätigen |
+| 4f6 | Bluetooth-Flashen: Bootloader beendet Rahmen nach ~10 ms Pause → per BLE unmöglich, dauerhaft gesperrt | ✅ 0.6.6 geklärt |
 | 4g | Kanaleditor im Flasher: Vorlagen für Frequenzen/Bänder, Relaislisten laden, N8-Design | geplant |
 | 4b | NRF an echter Hardware prüfen (Testplan Handbuch 4.6), Rückweg zur Werks-Firmware bestätigen | ⏳ offen |
 | 5 | Bereitschaftsanzeige im N8-Funkgerät-Look (Designs wie im N8-Client, soweit 2,9 KB Flash-Rest reichen) | ⏳ |
