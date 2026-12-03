@@ -1,5 +1,19 @@
 # Änderungen
 
+## 0.6.4 – 2026-12-03
+
+Sicherheit: **Flashen per Bluetooth gesperrt** – zum Flashen nur noch das USB-Kabel.
+
+- **Befund am Gerät (TD-BL-1, 0.6.3):** Kanalliste sichern per Bluetooth klappt (95 Kanäle). Beim Flashen gehen
+  Anmeldung und Paketzahl durch, das **erste 1-KB-Datenpaket lehnt der Bootloader aber ab** (Antwort `0x03`). Über
+  Bluetooth kommt es in 52 Stücken zu 20 Byte mit Pausen an – zu langsam für den Bootloader. Geschrieben wurde
+  nichts; das Gerät startete danach normal mit der bisherigen Firmware. Der Bootloader wird nie angefasst.
+- Der N8-Flasher lässt *Flashen* bei einem Bluetooth-Anschluss jetzt gar nicht erst zu und sagt warum; `flash.py`
+  verweigert es ebenso. Kanalliste, Apps und *Verbindung prüfen* gehen weiter per Bluetooth.
+- Fehlermeldungen des Bootloaders zeigen jetzt die vollständige Antwort (z. B. `0x03/0xE1`).
+- Für spätere Versuche (nur mit Kabel als Rückweg): `N8_BLE_FLASH=1` hebt die Sperre auf, `N8_BLE_NORESP=1`
+  schreibt ohne Bestätigung (schneller).
+
 ## 0.6.3 – 2026-12-03
 
 Bluetooth (TIDRADIO TD-BL-1): **Ursache gefunden und behoben** – Sichern, Zurückspielen und Apps gehen jetzt

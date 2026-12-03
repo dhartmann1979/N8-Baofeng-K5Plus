@@ -248,6 +248,15 @@ def flash_via_fake_ble(bf_path: Path) -> None:
     assert mem == bytes(werk_mem)
     install_fake_bleak.Client.DUP = True
     FAKE["factory"] = lambda fd: FakeBootloader(fd)
+    # 4) Flashen per Bluetooth ist gesperrt (am Gerät lehnt der Bootloader die 1-KB-Pakete ab)
+    os.environ.pop("N8_BLE_FLASH", None)
+    try:
+        bootloader.flash(str(bf_path), port, log=lambda m: None, progress=lambda d, t: None)
+        raise AssertionError("hätte gesperrt sein müssen")
+    except RuntimeError as e:
+        assert "gesperrt" in str(e) and "Kabel" in str(e), e
+    print("ok  Flashen per Bluetooth ohne N8_BLE_FLASH=1 gesperrt, nichts gesendet")
+    os.environ["N8_BLE_FLASH"] = "1"
     holder = {}
     orig = n8_ble.BleSerial.__init__
 

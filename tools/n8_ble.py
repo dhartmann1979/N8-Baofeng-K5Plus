@@ -205,7 +205,8 @@ class BleSerial:
                 for c in s.characteristics:
                     if c.uuid.lower() == self._wr:
                         props = set(c.properties)
-            self._with_response = "write" in props
+            # N8_BLE_NORESP=1: ohne Bestätigung schreiben (schneller, mehrere Pakete je Verbindungsintervall)
+            self._with_response = "write" in props and os.environ.get("N8_BLE_NORESP") != "1"
             self.channel = f"Dienst {svc}, Schreiben {self._wr}, Melden {self._nt} ({why})"
             self._lp.run(self._client.start_notify(self._nt, self._on_data), 15)
         except Exception:

@@ -539,13 +539,14 @@ def run_gui(screenshot: str | None = None) -> None:
             hint = "NRF-Fassung ist experimentell. Erster Test nur mit LOW in eine Dummy-Load (Handbuch 4.6)."
         else:
             hint = "Rückweg zur Werks-Firmware ist noch nicht an einem Gerät erprobt (Handbuch 4.7)."
-        if n8_ble.is_ble(port_var.get()):
-            hint = ("Bluetooth (TD-BL-1) ist experimentell und zum Flashen ungeprüft. Bricht es ab, bleibt der "
-                    "Bootloader erhalten – dann mit Kabel neu flashen. " + hint)
+        ble_block = n8_ble.is_ble(port_var.get()) and os.environ.get("N8_BLE_FLASH") != "1"
+        if ble_block:
+            hint = ("Flashen nur mit USB-Kabel – über den TD-BL-1 nimmt der Bootloader die Daten nicht an. "
+                    "Bluetooth geht für Kanalliste, Apps und Verbindung prüfen.")
         btn_bletest.state(["!disabled"] if port_var.get() and not state["busy"] else ["disabled"])
         hint_var.set(hint)
         ready = bool(port_var.get() and v and all(c.get() for c in checks)) and not state["busy"]
-        if src_var.get() == "datei" and not state["file"]:
+        if (src_var.get() == "datei" and not state["file"]) or ble_block:
             ready = False
         btn_flash.state(["!disabled"] if ready else ["disabled"])
         btn_apps.state(["!disabled"] if port_var.get() and rel and not state["busy"] else ["disabled"])

@@ -141,7 +141,7 @@ def _send_command(
             if resp_cmd == 0xE2:
                 last_error = err
                 continue
-            raise RuntimeError(f"denied: cmd=0x{cmd:02X}: {err}")
+            raise RuntimeError(f"denied: cmd=0x{cmd:02X}: {err} (Antwort 0x{resp_cmd:02X}/0x{resp_cmd_args:02X})")
         elif kind == "timeout":
             _, saw_bytes = outcome
             if saw_bytes:
@@ -229,7 +229,17 @@ def flash(bf_path: str, port_name: str, baud: int = 115200, log=print, progress=
         )
 
     if port_name.lower().startswith("ble:"):  # N8: Bluetooth-Adapter (tools/n8_ble.py)
+        import os
+
         import n8_ble
+
+        if os.environ.get("N8_BLE_FLASH") != "1":
+            # Am Gerät (TD-BL-1, 0.6.3): Anmeldung und Paketzahl gehen durch, das erste 1-KB-Datenpaket lehnt
+            # der Bootloader ab – es kommt in 52 BLE-Stücken zu langsam an. Darum gesperrt, bis es bestätigt geht.
+            raise RuntimeError(
+                "Flashen per Bluetooth ist gesperrt: Der Bootloader nimmt die 1-KB-Datenpakete über den TD-BL-1 "
+                "nicht an. Es wurde nichts geschrieben. Bitte zum Flashen das USB-Kabel nehmen. Kanalliste, Apps "
+                "und Verbindung prüfen gehen weiter per Bluetooth.")
 
         port = n8_ble.BleSerial(port_name, baudrate=baud, timeout=READ_SLICE_TIMEOUT_S)
     else:
