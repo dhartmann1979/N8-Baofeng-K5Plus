@@ -2,14 +2,14 @@
 title: "N8-K5Plus"
 subtitle: "Handbuch – offene Firmware im N8-Design für das Baofeng K5Plus"
 lang: de
-version: "0.5.1"
+version: "0.6.0"
 ---
 
 <p align="center"><img src="../../../assets/brand/n8-k5plus-banner.png" width="520" alt="N8 K5Plus"></p>
 
 # N8-K5Plus – Handbuch
 
-Version 0.5.1 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
+Version 0.6.0 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
 
 Dieses Handbuch beschreibt alles vom Prüfen des Geräts bis zum ersten Durchgang. Wer nur schnell
 loslegen will, findet die Kurzfassung in der [Anleitung](../../anleitung/de/README.md). Als PDF liegt
@@ -154,8 +154,8 @@ BK4819-Variante.
 | **NRF: experimentell** | Die NRF-Fassung nutzt die Funkchip-Werte der Werks-Firmware V0.14, ist aber **noch nie auf einem Gerät gelaufen**. Senden, Leistung und Empfang können falsch sein. Für NRF gibt es Werks-Abbilder (V0.13/V0.14), mit denen der Rückweg *wahrscheinlich* klappt (Kapitel 4.7) – erprobt ist er nicht. Flashen bleibt deshalb **endgültig**, bis jemand es bestätigt. |
 | **Falsche Variante** | Die falsche Datei (YP07 ↔ NRF) oder eine BK-/L-Platine: Die Firmware startet ggf., aber Senden/Empfang funktionieren nicht. Die NRF-Fassung sendet nicht, wenn sie den YP07-Chip (`0x4829`) erkennt. |
 | **Abbruch während des Flashens** | Kabel oder Strom weg mitten im Schreiben → Gerät startet nicht. Der Bootloader selbst wird nicht überschrieben; ein neuer Versuch im Flash-Modus ist meist möglich, aber nicht garantiert. |
-| **CHIRP** | CHIRP ist mit N8-K5Plus noch **nicht geprüft**. Kanäle werden am Gerät (App *CHANMGR*) bearbeitet. |
-| **Ungeprüfte N8-Fassung** | Die Grundlage ist an YP07-Geräten erprobt; die N8-Fassung 0.5.1 noch **nicht an echter Hardware**. Rückmeldungen bitte als [Issue](https://github.com/dhartmann1979/N8-Baofeng-K5Plus/issues). |
+| **CHIRP** | CHIRP spricht mit N8-K5Plus **nicht** direkt. Die Kanalliste sichert und spielt der N8-Flasher zurück (Kapitel 4.10) – als CHIRP-Datei, die CHIRP öffnen und bearbeiten kann. |
+| **Ungeprüfte N8-Fassung** | Die Grundlage ist an YP07-Geräten erprobt; die N8-Fassung 0.6.0 noch **nicht an echter Hardware**. Rückmeldungen bitte als [Issue](https://github.com/dhartmann1979/N8-Baofeng-K5Plus/issues). |
 | **Gewährleistung** | Mit fremder Firmware erlischt in der Regel die Gewährleistung des Händlers. |
 
 ---
@@ -169,8 +169,8 @@ BK4819-Variante.
 ### 4.1 Vorbereiten
 
 1. Variante prüfen (Kapitel 2.1). **Nur bei `YP07` oder `NRF` weitermachen** und die passende Datei wählen.
-2. **Kanäle sichern:** Mit [CHIRP](https://chirpmyradio.com) (Modell *Baofeng K5 Plus* bzw. *5RM*)
-   die Kanäle vom Gerät lesen und als `.img` speichern. So bleibt die Kanalliste erhalten.
+2. **Kanäle sichern:** Im N8-Flasher unter *4 · Kanalliste* → **Sichern** (Kapitel 4.10) oder mit
+   [CHIRP](https://chirpmyradio.com) (Modell *Baofeng K5-Plus*). Beides ergibt eine `.img`-Datei.
 3. Python-Pakete installieren:
    ```
    pip install pyserial pillow
@@ -259,7 +259,7 @@ Zurückspielen genauso wie in 4.2/4.3:
 python tools/flash.py 5RH_NRF_Fangti_V0.14_231124.BF COM3
 ```
 
-Danach die Kanäle mit CHIRP wieder einspielen. **Wichtig:** Dieser Rückweg ist bisher **nicht** an einem
+Danach die Kanäle mit dem N8-Flasher (Kapitel 4.10, *Werks-Firmware*) oder mit CHIRP wieder einspielen. **Wichtig:** Dieser Rückweg ist bisher **nicht** an einem
 Gerät mit N8-Firmware ausprobiert. Die Werks-Dateien liegen aus Lizenzgründen nicht in diesem Projekt.
 
 ### 4.8 Der N8-Flasher
@@ -326,6 +326,44 @@ Ohne Fenster geht es auch: `python tools/n8_ble.py scan`, `python tools/n8_ble.p
 > ist noch nicht an einem Gerät bestätigt. Darum: **Zum Flashen das Kabel bevorzugen.** Bricht eine Übertragung
 > per Bluetooth ab, bleibt der Bootloader erhalten – dann im Flash-Modus mit Kabel neu flashen.
 > Bitte das Protokoll von *Bluetooth testen* als Issue schicken; damit lässt sich die Belegung fest eintragen.
+
+### 4.10 Kanalliste sichern und zurückspielen
+
+Der N8-Flasher liest die **Kanalliste** (1000 Speicherplätze) vom Gerät und spielt sie wieder auf – mit der
+**Werks-Firmware** genauso wie mit **N8-K5Plus**. Gespeichert wird eine **CHIRP-Datei** (`.img`, Modell
+*Baofeng K5-Plus*). CHIRP öffnet sie direkt; umgekehrt kann der Flasher auch eine mit CHIRP gespeicherte
+K5-Plus-Datei zurückspielen. Weil ein Kanal in beiden Firmwares gleich aufgebaut ist, passt eine Sicherung zu
+beiden: vor dem Flashen mit der Werks-Firmware sichern, danach auf N8-K5Plus zurückspielen – und auf dem
+Rückweg umgekehrt.
+
+<p align="center"><img src="../../screenshots/flasher.png" width="520" alt="N8-Flasher mit Kanalliste"></p>
+
+1. Gerät **normal** einschalten (nicht im Flash-Modus) und Kabel bzw. Adapter anschließen.
+2. Bei *4 · Kanalliste* wählen, was auf dem Gerät läuft: **Werks-Firmware** oder **N8-K5Plus**.
+3. **Sichern:** Dateinamen wählen (Vorschlag `K5Plus-Kanaele-<Datum>.img`). Der Flasher liest nur – am Gerät
+   ändert sich nichts. Daneben legt er eine Tabelle `….csv` ab (CSV-Format von CHIRP) und zeigt die ersten
+   Kanäle im Protokoll.
+4. **Zurückspielen:** Sicherung wählen. Der Flasher nennt die Zahl der belegten Kanäle und fragt nach.
+   - *Werks-Firmware:* Er liest erst die Einstellungen vom Gerät, bittet dann, das Gerät **aus- und wieder
+     einzuschalten**, und schreibt die Kanalliste zusammen mit den unveränderten Einstellungen zurück –
+     so wie CHIRP.
+   - *N8-K5Plus:* Er schreibt nur die Speicherplätze, die sich unterscheiden. Das Gerät startet danach neu.
+5. **Tabelle (CSV):** macht aus einer beliebigen `.img`-Sicherung eine Tabelle zum Ansehen, Drucken oder zum
+   Import in CHIRP.
+
+| Was | Gesichert | Zurückgespielt |
+|---|---|---|
+| Kanäle 1–1000 (Frequenz, Ablage, CTCSS/DCS, Leistung, Breite, Name, Suchlauf) | ✅ | ✅ |
+| VFO und DTMF-Kennungen | ✅ | – (bleiben im Gerät) |
+| Einstellungen des Geräts | ✅ Werks-Firmware / – N8 | – (bleiben, wie sie sind) |
+
+Ohne Fenster: `python tools/n8_kanaele.py sichern COM3 werk Kanaele.img`,
+`… zurueck COM3 n8 Kanaele.img` und `… csv Kanaele.img Kanaele.csv`.
+
+> **Hinweis.** Das Protokoll der Werks-Firmware ist das von CHIRP für den K5-Plus; der Ablauf ist daraus
+> übernommen. Beides ist im Test mit nachgebauten Geräten Byte für Byte geprüft, aber **noch nicht an einem
+> echten K5Plus**. Darum vor dem ersten Zurückspielen eine Sicherung mit CHIRP aufheben. Bluetooth (TD-BL-1)
+> geht hier wie überall, ist aber ebenso ungeprüft.
 
 ---
 
@@ -557,6 +595,7 @@ und die BAND/SCAN-Taste bei kurzem (`SH`) bzw. langem (`LG`) Drücken tun:
 | Display bleibt nach dem Flashen schwarz | Flashen im Flash-Modus wiederholen. Hilft das nicht: Issue mit der Ausgabe von `flash.py` anlegen. |
 | Kein Empfang/kein Senden, Anzeige läuft | Vermutlich die falsche Datei. `CHIPID` prüfen: `0x4829` → `N8-K5Plus.BF`; anderer Wert auf einer `5RHNRF`-Platine → `N8-K5Plus-NRF.BF`. Hilft beides nicht: Werks-Firmware zurück (4.7, nur NRF) und Issue anlegen. |
 | Flasher: „Release nicht geladen“ / „GitHub nicht erreichbar“ | Netz prüfen, dann **Erneut prüfen**. Bei `CERTIFICATE_VERIFY_FAILED`: Flasher ab 0.5.1 nehmen (bringt eigene Zertifikate mit); unter Linux sonst Paket `ca-certificates` installieren. Eine eigene `.BF`-Datei lässt sich immer flashen. |
+| Kanalliste: „Keine Antwort von der Werks-Firmware“ | Gerät normal eingeschaltet (nicht im Flash-Modus)? Unter *4 · Kanalliste* die richtige Firmware gewählt? Läuft N8-K5Plus, dort *N8-K5Plus* wählen. |
 | **TX PROHIBITED** | Frequenz außerhalb von `FLOCK` oder `TXINH = ON`. |
 | Menü zeigt `EMPTY` | Apps fehlen → `install_all.py` ausführen. |
 | `LDERR` im Menü | App passt nicht zur Firmware-Version → Apps aus demselben Release aufspielen. |
@@ -576,6 +615,10 @@ und die BAND/SCAN-Taste bei kurzem (`SH`) bzw. langem (`LG`) Drücken tun:
   (`tools/flash.py`, 115200 Baud).
 - **Bluetooth:** `tools/n8_ble.py` macht aus einem BLE-Adapter (TD-BL-1) einen Anschluss `ble:<Adresse>` mit
   derselben Schnittstelle wie pyserial; `flash.py` und `cps_proto.py` nutzen ihn unverändert (Bibliothek `bleak`).
+- **Kanalliste:** `tools/n8_kanaele.py` liest und schreibt die 1000 Kanäle (je 32 Byte ab `0x0000`). Werks-Firmware:
+  Klon-Protokoll wie CHIRP (`PROGRAMBFNORMALU`, Blöcke zu 64 Byte, Bereiche `0x0000`/`0x9000`/`0xA000`/`0xD000`).
+  N8-K5Plus: Programmier-Schnittstelle (`cps_proto.py`, Befehle `R`/`W`). Datei: CHIRP-Bild (`.img`, 0x8380 Byte
+  plus Metadaten `BFK5Plus`).
 - **N8-Flasher:** `tools/flasher/n8_flasher.py` (Python, Tk, pyserial). Er nutzt `tools/flash.py` und
   `tools/cps_proto.py` und wird im Release mit PyInstaller zu einem Programm für Windows und Linux gepackt.
   Bilder und Iconset: `tools/flasher/make_art.py`. Test ohne Gerät: `tools/flasher/test_flasher.py`

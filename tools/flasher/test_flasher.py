@@ -175,6 +175,149 @@ def flash_via_fake_ble(bf_path: Path) -> None:
     print(f"ok  {bf_path.name} über Bluetooth-Nachbau: {l1} Byte, Pakete ≤ 20 Byte")
 
 
+# --- Kanalliste: nachgebaute Funkgeräte -----------------------------------------------------------
+import n8_kanaele as K  # noqa: E402
+import cps_proto  # noqa: E402
+
+
+def _fake_channels(seed: int) -> bytearray:
+    import random
+
+    rnd = random.Random(seed)
+    mem = bytearray(b"\xff" * K.CHAN_BYTES)
+    for n in rnd.sample(range(K.CHANNELS), 40):
+        f = rnd.choice([145_500_000, 439_000_000, 446_006_250, 433_500_000]) // 10
+        bcd = bytes(((f // 10 ** (2 * i + 1)) % 10) << 4 | (f // 10 ** (2 * i)) % 10 for i in range(4))
+        raw = bcd + bcd + struct.pack("<HH", 885, rnd.choice([0, 885, 23])) + bytes([0, 0, n % 3, 0x44, 0, 0, 0, 0])
+        raw += f"N8-{n:03d}".encode().ljust(12, b"\xff")
+        mem[n * 32:(n + 1) * 32] = raw
+    return mem
+
+
+class FakeWerk(threading.Thread):
+    """Werks-Firmware: Klon-Protokoll wie CHIRP (Kennung, Magie, R/W-Blöcke, Verschleierung)."""
+
+    def __init__(self, fd: int, mem: bytearray):
+        super().__init__(daemon=True)
+        self.fd, self.mem, self.idents, self.writes = fd, mem, 0, 0
+
+    def read(self, n):
+        buf = b""
+        while len(buf) < n:
+            buf += os.read(self.fd, n - len(buf))
+        return buf
+
+    def run(self):
+        while True:
+            c = self.read(1)
+            if c == b"P":
+                assert b"P" + self.read(15) == K.WERK_IDENT
+                self.idents += 1
+                os.write(self.fd, b"\x06")
+            elif c == b"\x46":
+                os.write(self.fd, b"5RHNRF-V0.14\x00\x00\x00\x00")
+            elif c == b"\x4d":
+                os.write(self.fd, bytes(15))
+            elif c == b"S":
+                self.read(24)
+                os.write(self.fd, b"\x06")
+            elif c in (b"R", b"W"):
+                addr, ln = struct.unpack(">HB", self.read(3))
+                o = K._seg_offset(addr)
+                if c == b"R":
+                    os.write(self.fd, c + struct.pack(">HB", addr, ln) + K.crypt(bytes(self.mem[o:o + ln])))
+                else:
+                    self.mem[o:o + ln] = K.crypt(self.read(ln))
+                    self.writes += 1
+                    os.write(self.fd, b"\x06")
+
+
+class FakeN8(threading.Thread):
+    """N8-K5Plus: Programmier-Schnittstelle (Handshake, A6-Rahmen) mit 1000 Kanälen."""
+
+    def __init__(self, fd: int, chans: bytearray):
+        super().__init__(daemon=True)
+        self.fd, self.chans, self.writes = fd, chans, 0
+
+    def read(self, n):
+        buf = b""
+        while len(buf) < n:
+            buf += os.read(self.fd, n - len(buf))
+        return buf
+
+    def run(self):
+        win = b""
+        while True:
+            win = (win + self.read(1))[-len(cps_proto.HANDSHAKE):]
+            if win != cps_proto.HANDSHAKE:
+                continue
+            win = b""
+            os.write(self.fd, b"\x06")
+            while True:
+                while self.read(1)[0] != cps_proto.HEADER:
+                    pass
+                head = self.read(5)
+                cmd, addr, ln = struct.unpack(">BHH", head)
+                data = self.read(ln)
+                assert struct.unpack(">H", self.read(2))[0] == cps_proto.crc16_xmodem(head + data)
+                if cmd == cps_proto.CMD_READ and addr < 0x8000:
+                    out = bytes(self.chans[addr:addr + 32])
+                elif cmd == cps_proto.CMD_READ and addr == 0x8000:
+                    out = bytes(range(64))
+                elif cmd == cps_proto.CMD_READ:
+                    out = b"DL0N8" + bytes(11)
+                elif cmd == cps_proto.CMD_WRITE:
+                    self.chans[addr:addr + 32] = data
+                    self.writes += 1
+                    out = b""
+                else:
+                    out = b""
+                os.write(self.fd, cps_proto.encode_frame(cmd, addr, out))
+                if cmd == cps_proto.CMD_END:
+                    break
+
+
+def test_kanaele() -> None:
+    werk_mem = bytearray(b"\x00" * K.MEM_TOTAL)
+    werk_mem[:K.CHAN_BYTES] = _fake_channels(1)
+    werk_mem[K.CHAN_BYTES:] = bytes((i * 7) & 0xFF for i in range(K.MEM_TOTAL - K.CHAN_BYTES))
+    m, s = os.openpty()
+    fw = FakeWerk(m, werk_mem)
+    fw.start()
+    port = os.ttyname(s)
+
+    img = K.backup(port, "werk")
+    mem, meta = K.parse_img(img)
+    assert mem == bytes(werk_mem) and meta["model"] == "K5-Plus" and meta["rclass"] == "BFK5Plus"
+    assert K.used(mem) == 40
+    csv_text = K.to_csv(mem)
+    assert csv_text.startswith("Location,Name,Frequency") and csv_text.count("\r\n") == 41
+    assert K.crypt(K.crypt(bytes(range(256)))) == bytes(range(256))
+
+    # Gerät verändern, dann zurückspielen: Kanäle wie gesichert, Einstellungen bleiben die neuen
+    werk_mem[:K.CHAN_BYTES] = _fake_channels(2)
+    werk_mem[K.CHAN_BYTES + 5] ^= 0xFF
+    settings_now = bytes(werk_mem[K.CHAN_BYTES:])
+    K.restore(port, "werk", img, log=lambda t: None, between=lambda: None)
+    assert bytes(werk_mem[:K.CHAN_BYTES]) == mem[:K.CHAN_BYTES], "Werk: Kanäle weichen ab"
+    assert bytes(werk_mem[K.CHAN_BYTES:]) == settings_now, "Werk: Einstellungen verändert"
+    print(f"ok  Kanalliste Werks-Firmware: sichern ({K.used(mem)} Kanäle, CHIRP-Datei) und zurückspielen, "
+          f"{fw.writes} Blöcke")
+
+    # N8: gleiche Sicherung zurückspielen (Werk → N8) und wieder sichern
+    m2, s2 = os.openpty()
+    n8 = FakeN8(m2, _fake_channels(3) + bytearray(0x8000 - K.CHAN_BYTES))
+    n8.start()
+    port2 = os.ttyname(s2)
+    n = K.write_n8(port2, mem, log=lambda t: None)
+    assert bytes(n8.chans[:K.CHAN_BYTES]) == mem[:K.CHAN_BYTES], "N8: Kanäle weichen ab"
+    img2 = K.backup(port2, "n8")
+    mem2, meta2 = K.parse_img(img2)
+    assert mem2[:K.CHAN_BYTES] == mem[:K.CHAN_BYTES] and meta2["n8_quelle"] == "n8"
+    assert K.write_n8(port2, mem2, log=lambda t: None) == 0
+    print(f"ok  Kanalliste N8-K5Plus: zurückspielen ({n} geänderte Plätze), sichern, nichts doppelt geschrieben")
+
+
 def main() -> int:
     files = [Path(p) for p in sys.argv[1:]] or sorted((HERE.parent.parent / "build/out").glob("*.BF"))
     if not files:
@@ -187,6 +330,7 @@ def main() -> int:
         print("    " + F.check_image(bf, kind, variant) if struct.unpack(">B", bf[:1])[0] == 1
               else "    (Werks-Abbild, Prüfung im Flasher per SHA-256)")
         flash_via_fake(f)
+    test_kanaele()
     install_fake_bleak()
     flash_via_fake_ble(files[0])
     return 0

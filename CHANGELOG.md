@@ -1,5 +1,22 @@
 # Änderungen
 
+## 0.6.0 – 2026-12-03
+
+Neu im **N8-Flasher:** **Kanalliste sichern und zurückspielen** – mit Werks-Firmware und mit N8-K5Plus.
+
+- **Karte „4 · Kanalliste“:** wählen, was auf dem Gerät läuft, dann **Sichern**, **Zurückspielen** oder
+  **Tabelle (CSV)**. Gesichert wird eine **CHIRP-Datei** (`.img`, Modell *Baofeng K5-Plus*), daneben eine Tabelle
+  im CSV-Format von CHIRP. Mit CHIRP gespeicherte K5-Plus-Dateien lassen sich ebenso zurückspielen.
+- **Eine Sicherung für beide Firmwares:** Ein Kanal ist in Werks-Firmware und N8-K5Plus gleich aufgebaut. Vor dem
+  Flashen mit der Werks-Firmware sichern, danach auf N8-K5Plus zurückspielen – auf dem Rückweg umgekehrt.
+- **Nur die Kanäle werden ersetzt:** Bei der Werks-Firmware liest der Flasher erst die Einstellungen und schreibt
+  sie unverändert mit (wie CHIRP); bei N8 schreibt er nur Speicherplätze, die sich unterscheiden.
+- **`tools/n8_kanaele.py`:** dasselbe auf der Kommandozeile (`sichern`, `zurueck`, `csv`).
+- **Test ohne Gerät:** nachgebaute Werks-Firmware (Klon-Protokoll mit Verschleierung) und nachgebaute
+  N8-Schnittstelle; Sichern, Zurückspielen und der Weg Werk → N8 werden Byte für Byte verglichen.
+- Neue Icons *Kanalliste*, *Sichern*, *Zurückspielen*, *Tabelle*; Banner passt sich der Bildschirmhöhe an.
+- **Noch nicht an einem echten K5Plus geprüft** – vor dem ersten Zurückspielen zusätzlich mit CHIRP sichern.
+
 ## 0.5.1 – 2026-12-03
 
 Fehlerbehebung im **N8-Flasher**.

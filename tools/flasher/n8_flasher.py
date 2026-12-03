@@ -41,6 +41,7 @@ else:
 
 import flash as bootloader  # noqa: E402  (tools/flash.py)
 import n8_ble  # noqa: E402
+import n8_kanaele as kanaele  # noqa: E402
 import n8_wrap  # noqa: E402
 
 try:
@@ -333,8 +334,13 @@ def run_gui(screenshot: str | None = None) -> None:
     outer.pack(fill="both", expand=True)
 
     try:
-        banner = tk.PhotoImage(file=str(RES / "banner.png"))
-        tk.Label(outer, image=banner, bg=C["bg"], bd=0).pack(pady=(0, 10))
+        # Banner passend zur Bildschirmhöhe, damit alles auch auf Laptops Platz hat
+        sh = root.winfo_screenheight()
+        if sh < 850:
+            raise tk.TclError("kleiner Bildschirm – nur Schriftzug")
+        name = "banner.png" if sh >= 1000 else "banner-klein.png"
+        banner = tk.PhotoImage(file=str(RES / name))
+        tk.Label(outer, image=banner, bg=C["bg"], bd=0).pack(pady=(0, 8))
         icons["banner"] = banner
     except tk.TclError:
         tk.Label(outer, text="N8 Flasher", bg=C["bg"], fg=C["text"], font=(font[0], 22, "bold")).pack()
@@ -422,13 +428,33 @@ def run_gui(screenshot: str | None = None) -> None:
     checks = [tk.BooleanVar() for _ in range(3)]
     texts = [
         "Ich habe mit Taste 8 geprüft: Die Anzeige passt zur gewählten Platine.",
-        "Meine Kanäle sind mit CHIRP gesichert.",
+        "Meine Kanäle sind gesichert (unten bei 4 · Kanalliste oder mit CHIRP).",
         "Ich weiß: Flashen ist endgültig. Senden nur mit Amateurfunk-Zulassung (FLOCK = CE HAM).",
     ]
     for var, text in zip(checks, texts):
         ttk.Checkbutton(b3, text=text, variable=var, command=lambda: update()).pack(anchor="w")
     hint_var = tk.StringVar()
     ttk.Label(b3, textvariable=hint_var, style="Warn.TLabel", wraplength=760).pack(anchor="w", pady=(6, 0))
+
+    # 4 · Kanalliste ---------------------------------------------------------------------------
+    c4, b4 = card(outer, "kanaele", "4 · Kanalliste",
+                  "Sichern und zurückspielen – als CHIRP-Datei (.img), Gerät normal eingeschaltet")
+    c4.pack(fill="x", pady=(0, 10))
+    fw_var = tk.StringVar(value="werk")
+    krow = ttk.Frame(b4, style="Card.TFrame")
+    krow.pack(fill="x")
+    ttk.Label(krow, text="Auf dem Gerät läuft:", style="Dim.TLabel").pack(side="left")
+    ttk.Radiobutton(krow, text="Werks-Firmware", value="werk", variable=fw_var).pack(side="left", padx=(8, 0))
+    ttk.Radiobutton(krow, text="N8-K5Plus", value="n8", variable=fw_var).pack(side="left", padx=(8, 0))
+    btn_csv = ttk.Button(krow, text=" Tabelle (CSV)", image=ico("tabelle"), compound="left",
+                         command=lambda: start_csv())
+    btn_csv.pack(side="right")
+    btn_restore = ttk.Button(krow, text=" Zurückspielen", image=ico("zurueck"), compound="left",
+                             command=lambda: start_restore())
+    btn_restore.pack(side="right", padx=(0, 8))
+    btn_backup = ttk.Button(krow, text=" Sichern", image=ico("sichern"), compound="left",
+                            command=lambda: start_backup())
+    btn_backup.pack(side="right", padx=(0, 8))
 
     # Knöpfe, Fortschritt, Protokoll ----------------------------------------------------------
     bar = ttk.Frame(outer, style="Bg.TFrame")
@@ -450,7 +476,7 @@ def run_gui(screenshot: str | None = None) -> None:
     status_icon = ttk.Label(status_row, image=ico("info"), style="Status.TLabel")
     status_icon.pack(side="left")
     ttk.Label(status_row, textvariable=status_var, style="Status.TLabel").pack(side="left", padx=(6, 0))
-    logbox = tk.Text(outer, height=7, bg=C["navy"], fg=C["dim"], insertbackground=C["text"], bd=0,
+    logbox = tk.Text(outer, height=5 if root.winfo_screenheight() >= 1000 else 3, bg=C["navy"], fg=C["dim"], insertbackground=C["text"], bd=0,
                      highlightthickness=1, highlightbackground=C["line"], font=("Consolas", 9)
                      if sys.platform == "win32" else ("DejaVu Sans Mono", 9), wrap="word")
     logbox.pack(fill="both", expand=True, pady=(6, 0))
@@ -525,6 +551,9 @@ def run_gui(screenshot: str | None = None) -> None:
             ready = False
         btn_flash.state(["!disabled"] if ready else ["disabled"])
         btn_apps.state(["!disabled"] if port_var.get() and rel and not state["busy"] else ["disabled"])
+        for b in (btn_backup, btn_restore):
+            b.state(["!disabled"] if port_var.get() and not state["busy"] else ["disabled"])
+        btn_csv.state(["disabled"] if state["busy"] else ["!disabled"])
 
     def refresh_ports() -> None:
         try:
@@ -703,11 +732,109 @@ def run_gui(screenshot: str | None = None) -> None:
             set_status("Schreibe Firmware … nicht berühren!", "flashen")
             bootloader.flash(str(tmp), port, log=log, progress=progress)
             if werk:
-                set_status("Werks-Firmware ist drauf. Kanäle mit CHIRP zurückspielen.", "ok")
+                set_status("Werks-Firmware ist drauf. Kanäle unter 4 · Kanalliste zurückspielen.", "ok")
             else:
                 set_status("Firmware ist drauf. Gerät normal starten, dann „Apps + Startbild aufspielen“.", "ok")
 
         worker(step2)
+
+    def ask_main(title: str, text: str) -> bool:
+        """Rückfrage aus dem Hintergrund-Ablauf im Fenster stellen und auf die Antwort warten."""
+        answer = {}
+        done = threading.Event()
+
+        def ask():
+            answer["ok"] = messagebox.askokcancel(title, text, parent=root)
+            done.set()
+
+        events.put(("call", ask))
+        done.wait()
+        return answer["ok"]
+
+    def fw_text() -> str:
+        return "Werks-Firmware" if fw_var.get() == "werk" else "N8-K5Plus"
+
+    def start_backup() -> None:
+        port, fw = port_name(), fw_var.get()
+        stamp = time.strftime("%Y%m%d-%H%M")
+        path = filedialog.asksaveasfilename(
+            parent=root, title="Kanalliste sichern als …", defaultextension=".img",
+            initialfile=f"K5Plus-Kanaele-{stamp}.img", initialdir=str(Path.home()),
+            filetypes=[("CHIRP-Datei", "*.img"), ("Alle Dateien", "*")])
+        if not path:
+            return
+        if not messagebox.askokcancel(
+                "Kanalliste sichern",
+                f"Gerät mit {fw_text()} normal einschalten (nicht im Flash-Modus), Kabel bzw. Adapter "
+                "anschließen. Dann OK.\n\nDas Sichern liest nur – am Gerät wird nichts verändert.", parent=root):
+            return
+        prog["value"] = 0
+
+        def work():
+            set_status(f"Kanalliste wird gelesen ({fw_text()}) …", "sichern")
+            img = kanaele.backup(port, fw, progress)
+            Path(path).write_bytes(img)
+            mem, _ = kanaele.parse_img(img)
+            csv_path = Path(path).with_suffix(".csv")
+            csv_path.write_text(kanaele.to_csv(mem), encoding="utf-8")
+            log(f"Gesichert: {path} ({kanaele.used(mem)} belegte Kanäle), Tabelle: {csv_path.name}")
+            for line in kanaele.summary(mem):
+                log(line)
+            set_status(f"Kanalliste gesichert: {kanaele.used(mem)} Kanäle in {Path(path).name}", "ok")
+
+        worker(work)
+
+    def start_restore() -> None:
+        port, fw = port_name(), fw_var.get()
+        path = filedialog.askopenfilename(
+            parent=root, title="Sicherung zum Zurückspielen wählen", initialdir=str(Path.home()),
+            filetypes=[("CHIRP-Datei", "*.img"), ("Alle Dateien", "*")])
+        if not path:
+            return
+        try:
+            mem, meta = kanaele.parse_img(Path(path).read_bytes())
+        except (OSError, kanaele.KanalFehler) as e:
+            messagebox.showerror("Kanalliste", str(e), parent=root)
+            return
+        n = kanaele.used(mem)
+        herkunft = {"werk": "Werks-Firmware", "n8": "N8-K5Plus"}.get(meta.get("n8_quelle"), "CHIRP")
+        if not messagebox.askyesno(
+                "Kanalliste zurückspielen?",
+                f"{Path(path).name}\n{n} belegte Kanäle (gesichert mit {herkunft})\n\n"
+                f"Alle 1000 Speicherplätze im Gerät ({fw_text()}) werden durch die Sicherung ersetzt. "
+                "Einstellungen des Geräts bleiben, wie sie sind.\n\n"
+                "Gerät normal einschalten (nicht im Flash-Modus). Weiter?", icon="warning", parent=root):
+            return
+        prog["value"] = 0
+
+        def between():
+            if not ask_main("Gerät neu starten",
+                            "Einstellungen sind gelesen.\n\nGerät jetzt aus- und wieder einschalten "
+                            "(normal, nicht im Flash-Modus), dann OK – danach wird die Kanalliste geschrieben."):
+                raise kanaele.KanalFehler("Abgebrochen – nichts geschrieben.")
+
+        def work():
+            set_status(f"Kanalliste wird zurückgespielt ({fw_text()}) …", "zurueck")
+            kanaele.restore(port, fw, Path(path).read_bytes(), progress, log, between)
+            set_status(f"Kanalliste ist zurück: {n} Kanäle.", "ok")
+
+        worker(work)
+
+    def start_csv() -> None:
+        path = filedialog.askopenfilename(
+            parent=root, title="CHIRP-Datei als Tabelle speichern", initialdir=str(Path.home()),
+            filetypes=[("CHIRP-Datei", "*.img"), ("Alle Dateien", "*")])
+        if not path:
+            return
+        try:
+            mem, _ = kanaele.parse_img(Path(path).read_bytes())
+            out = Path(path).with_suffix(".csv")
+            out.write_text(kanaele.to_csv(mem), encoding="utf-8")
+        except (OSError, kanaele.KanalFehler) as e:
+            messagebox.showerror("Kanalliste", str(e), parent=root)
+            return
+        log(f"Tabelle geschrieben: {out} ({kanaele.used(mem)} Kanäle, CSV-Format von CHIRP)")
+        set_status(f"Tabelle {out.name} geschrieben.", "tabelle")
 
     def start_apps() -> None:
         port = port_name()

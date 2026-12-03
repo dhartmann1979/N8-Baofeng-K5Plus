@@ -8,7 +8,7 @@
 /apps/*/*/target
 /sgp4mini/target
 /tools/mkrecord/target
-/tools/__pycache__
+__pycache__/
 
 /build/
 /sim/target

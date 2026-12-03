@@ -53,6 +53,14 @@ ICONS = {
     "achtung": f'<path d="M24 9 L40 37 H8 Z" fill="url(#moon)" stroke="#ff9f0a" stroke-width="2" stroke-linejoin="round"/><path d="M24 19 v9" stroke="#0c1230" {S}/><circle cx="24" cy="32.5" r="2.2" fill="#0c1230"/>',
     # Bluetooth-Adapter (TIDRADIO TD-BL-1)
     "bluetooth": f'<circle cx="24" cy="24" r="15" fill="#0a84ff"/><path d="M18 18 L30 29 L24 35 V13 L30 19 L18 30" stroke="#ffffff" {S}/>',
+    # Kanalliste (Liste mit Frequenz-Punkten)
+    "kanaele": f'<rect x="11" y="10" width="26" height="28" rx="4" fill="url(#pill)"/><circle cx="17" cy="18" r="2" fill="#ffd60a"/><circle cx="17" cy="24" r="2" fill="#30d158"/><circle cx="17" cy="30" r="2" fill="#5ac8fa"/><path d="M22 18 h10 M22 24 h10 M22 30 h7" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>',
+    # Kanäle sichern (vom Gerät in die Datei)
+    "sichern": f'<rect x="12" y="27" width="24" height="10" rx="3" fill="url(#blue)"/><circle cx="31" cy="32" r="1.8" fill="#0c1230"/><path d="M24 9 v14 M18 17 l6 6 6 -6" stroke="url(#moon)" {S}/>',
+    # Kanäle zurückspielen (aus der Datei aufs Gerät)
+    "zurueck": f'<rect x="12" y="27" width="24" height="10" rx="3" fill="url(#pill)"/><circle cx="31" cy="32" r="1.8" fill="#0c1230"/><path d="M24 23 v-14 M18 15 l6 -6 6 6" stroke="#30d158" {S}/>',
+    # Tabelle (CSV)
+    "tabelle": '<rect x="10" y="12" width="28" height="24" rx="3" fill="#c9dcff"/><rect x="10" y="12" width="28" height="7" rx="3" fill="#0a84ff"/><path d="M10 25.5 h28 M10 31 h28 M19.5 19 v17 M29 19 v17" stroke="#2a1260" stroke-width="1.8"/>',
     # Hilfe / Info
     "info": f'<circle cx="24" cy="24" r="13" fill="url(#pill)"/><path d="M24 22 v9" stroke="#ffffff" {S}/><circle cx="24" cy="16.5" r="2.3" fill="#ffffff"/>',
 }
@@ -77,7 +85,8 @@ def main() -> None:
     (BRAND / "flasher-logo.svg").write_text(L.wide(), encoding="utf-8")
     (BRAND / "flasher.svg").write_text(L.square(), encoding="utf-8")
     cairosvg.svg2png(url=str(BRAND / "flasher-logo.svg"), write_to=str(BRAND / "n8-flasher-banner.png"), output_width=1200)
-    cairosvg.svg2png(url=str(BRAND / "flasher-logo.svg"), write_to=str(HERE / "banner.png"), output_width=720)
+    cairosvg.svg2png(url=str(BRAND / "flasher-logo.svg"), write_to=str(HERE / "banner.png"), output_width=540)
+    cairosvg.svg2png(url=str(BRAND / "flasher-logo.svg"), write_to=str(HERE / "banner-klein.png"), output_width=380)
     cairosvg.svg2png(url=str(BRAND / "flasher.svg"), write_to=str(BRAND / "n8-flasher-512.png"), output_width=512)
     big = Image.open(io.BytesIO(cairosvg.svg2png(url=str(BRAND / "flasher.svg"), output_width=256)))
     big.save(HERE / "n8-flasher-256.png")
