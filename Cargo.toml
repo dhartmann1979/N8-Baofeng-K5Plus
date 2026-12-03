@@ -13,6 +13,8 @@ bench = false
 
 [features]
 default = []
+# N8: Variante für Platine 5RH10W-V05 („5RHNRF“) mit Funkchip FD6818
+nrf = []
 
 [dependencies]
 cortex-m = "0.7"

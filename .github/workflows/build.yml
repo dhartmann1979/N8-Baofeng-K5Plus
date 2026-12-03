@@ -41,9 +41,11 @@ jobs:
         run: sh tools/build.sh "$N8_VERSION"
       - name: Größe prüfen (60 KB Anwendungsbereich)
         run: |
-          S=$(stat -c %s build/out/N8-K5Plus.bin)
-          echo "Firmware: $S von 61440 Byte"
-          [ "$S" -le 61440 ]
+          for f in N8-K5Plus N8-K5Plus-NRF; do
+            S=$(stat -c %s build/out/$f.bin)
+            echo "$f: $S von 61440 Byte"
+            [ "$S" -le 61440 ]
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: firmware
@@ -103,13 +105,14 @@ jobs:
         run: |
           mkdir -p out pkg/N8-K5Plus-$TAG/tools pkg/N8-K5Plus-$TAG/apps
           P=pkg/N8-K5Plus-$TAG
-          cp dl/firmware/N8-K5Plus.BF dl/firmware/n8-bootlogo.png "$P/"
+          cp dl/firmware/N8-K5Plus.BF dl/firmware/N8-K5Plus-NRF.BF dl/firmware/n8-bootlogo.png "$P/"
           cp dl/firmware/apps/*.app "$P/apps/"
           cp tools/flash.py tools/install_all.py tools/push_app.py tools/push_boot_logo.py \
              tools/push_sat.py tools/cps_proto.py tools/n8_wrap.py "$P/tools/"
           cp dl/handbuch/*.pdf LICENSE THIRD_PARTY_NOTICES.md IMPRESSUM.md "$P/"
           (cd pkg && zip -qr ../out/N8-K5Plus-$TAG.zip N8-K5Plus-$TAG)
           cp dl/firmware/N8-K5Plus.BF out/N8-K5Plus-$TAG.BF
+          cp dl/firmware/N8-K5Plus-NRF.BF out/N8-K5Plus-NRF-$TAG.BF
           cp dl/handbuch/*.pdf out/
           (cd dl/screenshots && zip -q ../../out/N8-K5Plus-Bilder.zip *.png)
           cp assets/brand/n8-k5plus-banner.png out/
@@ -125,12 +128,14 @@ jobs:
           | Datei | Inhalt |
           |---|---|
           | `N8-K5Plus-<version>.zip` | **alles zum Aufspielen:** Firmware `.BF`, Apps, Startbild, Werkzeuge (`tools/flash.py`, `tools/install_all.py`), Handbuch und Anleitung |
-          | `N8-K5Plus-<version>.BF` | nur die Firmware für den Baofeng-Bootloader |
+          | `N8-K5Plus-<version>.BF` | nur die Firmware für Platine **YP07** (`5RHNRFB-YP07`) |
+          | `N8-K5Plus-NRF-<version>.BF` | nur die Firmware für Platine **5RH10W-V05** (`5RHNRF`) – **experimentell** |
           | `N8-K5Plus-Handbuch.pdf` | Handbuch |
           | `N8-K5Plus-Anleitung.pdf` | Kurzanleitung |
           | `N8-K5Plus-Bilder.zip` | Bildschirmfotos und Startbild |
 
-          > ⚠️ Nur für Platine **YP07** (Taste 8 beim Einschalten zeigt `5RHNRFB-YP07`). Flashen ist endgültig.
+          > ⚠️ Passende Datei wählen: Taste 8 beim Einschalten zeigt `5RHNRFB-YP07` → `N8-K5Plus.BF`,
+          > `5RHNRF` → `N8-K5Plus-NRF.BF` (experimentell). Andere Anzeigen: nicht flashen. Flashen ist endgültig.
           > Senden nur mit Amateurfunk-Zulassung. Noch nicht an echter Hardware geprüft – Rückmeldungen bitte als Issue.
           TXT
           cat notes.md

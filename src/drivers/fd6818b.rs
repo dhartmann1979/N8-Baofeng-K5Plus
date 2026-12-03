@@ -39,12 +39,29 @@ const REG_RXAGC_4: u8 = 0x10;
 const REG_RXAGC_5: u8 = 0x14;
 const REG_RXAGC_6: u8 = 0x49;
 
+#[cfg_attr(feature = "nrf", allow(dead_code))]
 const REG_AGC_MODE: u8 = 0x7E;
+#[cfg_attr(feature = "nrf", allow(dead_code))]
 const AGC_INDEX_BY_RANK: [u16; 8] = [3, 2, 1, 0, 7, 6, 5, 4];
+#[cfg(not(feature = "nrf"))]
 const RXAGC_5_FM: u16 = 0x0210;
+#[cfg(not(feature = "nrf"))]
 const RXAGC_6_FM: u16 = 0x2AB2;
+#[cfg(not(feature = "nrf"))]
 const RXAGC_5_AM: u16 = RXAGC_5_FM;
+#[cfg(not(feature = "nrf"))]
 const RXAGC_6_AM: u16 = RXAGC_6_FM;
+// N8 NRF-Variante (Platine 5RH10W-V05, Funkchip FD6818): Werte wie in der
+// Werks-Firmware 5RH NRF V0.14 (@0x8009dxx) und im FD6818-Treiber von
+// bf-k61-firmware-aura – beide identisch.
+#[cfg(feature = "nrf")]
+const RXAGC_5_FM: u16 = 0x0019;
+#[cfg(feature = "nrf")]
+const RXAGC_6_FM: u16 = 0x2A38;
+#[cfg(feature = "nrf")]
+const RXAGC_5_AM: u16 = 0x0000;
+#[cfg(feature = "nrf")]
+const RXAGC_6_AM: u16 = 0x1920; // (50 << 7) | 32
 const REG_RSSI_TABLE_LO: u8 = 0x7B;
 /// PA bias output voltage: [3:0] pabias_out, 0000=1.3V .. 1111=2.8V.
 const REG_PA_BIAS: u8 = 0x19;
@@ -231,10 +248,21 @@ const GPIO6: u16 = 0x40; // RX switch, high bands (>=300MHz)
 const REG_PA: u8 = 0x36;
 /// PACTL disabled, gain forced to the UHF word (don't-care while gated
 /// off).
+#[cfg(not(feature = "nrf"))]
 const PA_OFF_VALUE: u16 = 0x0022;
+/// N8 NRF: Baofeng-SDK-Linie wie in der Werks-Firmware 5RH NRF V0.14
+/// (`Rfic_SetPA`, Tabelle `0x0800e0e0`): aus 0x7F, Verstärkung High/Mid 0xFF, Low 0xD7.
+#[cfg(feature = "nrf")]
+const PA_OFF_VALUE: u16 = 0x007F;
+#[cfg(feature = "nrf")]
+const PA_GAIN_HIGH: u16 = 0x00FF;
+#[cfg(feature = "nrf")]
+const PA_GAIN_LOW: u16 = 0x00D7;
 /// PACTL on (bit7) + BK4829's UHF driver gain (bit[5:0] = 0x22).
+#[cfg_attr(feature = "nrf", allow(dead_code))]
 const PA_GAIN_UHF: u16 = 0x00A2;
 /// PACTL on (bit7) + BK4829's VHF driver gain (bit[5:0] = 0x08).
+#[cfg_attr(feature = "nrf", allow(dead_code))]
 const PA_GAIN_VHF: u16 = 0x0088;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -357,12 +385,14 @@ const REG_AF_RX_300_D2: u8 = 0x55;
 /// |  2  | AF Tx 300 Hz high-pass  |
 /// |  1  | AF Tx LPF1              |
 /// |  0  | AF Tx pre-emphasis      |
+#[cfg_attr(feature = "nrf", allow(dead_code))]
 const REG_AF_FILTER: u8 = 0x2B;
 
 /// 0x0000 = stock (all filters + de-emphasis on)
 /// 0x0300 = disable Rx de-emphasis + Rx 3kHz LPF
 /// 0x0500 = disable Rx de-emphasis + Rx 300Hz HPF
 /// 0x0400 = disable Rx 300Hz HPF only
+#[cfg_attr(feature = "nrf", allow(dead_code))]
 const AF_FILTER_RX_VALUE: u16 = 0x0300;
 
 /// REG 0x47: audio-out routing. Base value 0x6040 ORed with one of the
@@ -494,15 +524,30 @@ const XTAL_ADJUST_ZERO_POINT: u8 = 8;
 
 /// BK4829's init-time REG_37 words. Both bit15+bit4 set relative to
 /// BK4819's `0x1D0F`/`0x1F0F`.
+#[cfg(not(feature = "nrf"))]
 const POWER_UP_VALUE: u16 = 0x9D1F;
+#[cfg(not(feature = "nrf"))]
 const POWER_RX_VALUE: u16 = 0x9F1F;
+#[cfg(feature = "nrf")]
+const POWER_UP_VALUE: u16 = 0x1D0F;
+#[cfg(feature = "nrf")]
+const POWER_RX_VALUE: u16 = 0x1F0F;
 /// REG_POWER (0x37) value for RX duty-cycle power-save: same base as
 /// `POWER_UP_VALUE` but with the low nibble (xtal-osc enable + bandgap-ref
 /// enable) cleared
 const POWER_SLEEP_VALUE: u16 = POWER_UP_VALUE & 0xFFF0;
 
+#[cfg(not(feature = "nrf"))]
 const DEVIATION_VALUE: u16 = 0x3516;
+#[cfg(not(feature = "nrf"))]
 const MIC_SENS_VALUE: u16 = 0xE920;
+/// N8 NRF: REG 0x40 low 12 bits (top nibble wird gelesen und behalten).
+#[cfg(feature = "nrf")]
+const DEVIATION_VALUE: u16 = 0x04E0;
+#[cfg(feature = "nrf")]
+const MIC_SENS_VALUE: u16 = 0xE952;
+#[cfg(feature = "nrf")]
+const VOL_GAIN: u16 = 59;
 const DAC_GAIN: u16 = 15;
 
 pub struct Fd6818<'a> {
@@ -605,10 +650,16 @@ impl<'a> Fd6818<'a> {
     /// Enables the PA stage at the calibrated APC target, paired with
     /// BK4829's fixed band-dependent driver gain.
     pub fn pa_enable(&mut self, syst: &mut SYST, _power: Power) {
+        #[cfg(not(feature = "nrf"))]
         let gain = if self.band_uhf {
             PA_GAIN_UHF
         } else {
             PA_GAIN_VHF
+        };
+        #[cfg(feature = "nrf")]
+        let gain = match _power {
+            Power::Low => PA_GAIN_LOW,
+            Power::Mid | Power::High => PA_GAIN_HIGH,
         };
         let value = ((self.pa_target as u16) << 8) | gain;
         self.write_reg(syst, REG_PA, value);
@@ -802,7 +853,7 @@ impl<'a> Fd6818<'a> {
         let scramble_reg = self.read_reg(syst, REG_SCRAMBLE);
         if group == 0 {
             self.write_reg(syst, REG_SCRAMBLE, scramble_reg & !0x0002);
-            self.write_reg(syst, REG_DEVIATION, DEVIATION_VALUE);
+            self.write_deviation(syst);
         } else {
             let idx = (group.min(3) - 1) as usize;
             self.write_reg(syst, REG_SCRAMBLE, scramble_reg | 0x0002);
@@ -1570,6 +1621,21 @@ impl<'a> Fd6818<'a> {
         (self.read_reg(syst, REG_RSSI) & 0x01FF) >> 1
     }
 
+    /// REG 0x40: auf YP07 ganz, auf NRF nur die unteren 12 Bit (wie die Werks-Firmware).
+    fn write_deviation(&mut self, syst: &mut SYST) {
+        #[cfg(feature = "nrf")]
+        let value = (self.read_reg(syst, REG_DEVIATION) & 0xF000) | DEVIATION_VALUE;
+        #[cfg(not(feature = "nrf"))]
+        let value = DEVIATION_VALUE;
+        self.write_reg(syst, REG_DEVIATION, value);
+    }
+
+    /// N8 NRF: der FD6818 hat kein AGC-Modusregister 0x7E wie der FD6818B –
+    /// die Werks-Firmware fasst es nie an, daher hier ohne Wirkung.
+    #[cfg(feature = "nrf")]
+    pub fn set_agc_fix(&mut self, _syst: &mut SYST, _rank: Option<u8>) {}
+
+    #[cfg(not(feature = "nrf"))]
     pub fn set_agc_fix(&mut self, syst: &mut SYST, rank: Option<u8>) {
         let cur = self.read_reg(syst, REG_AGC_MODE);
         let base = cur & 0x0FFF;
@@ -1616,11 +1682,19 @@ impl<'a> Fd6818<'a> {
         let prefix = self.state_on_prefix();
         self.write_reg(syst, REG_STATE, prefix);
         self.write_reg(syst, REG_STATE, STATE_RX_ON);
+        #[cfg(not(feature = "nrf"))]
         self.write_reg(syst, REG_AF_FILTER, AF_FILTER_RX_VALUE);
         self.select_band(syst);
     }
 
     pub fn tx_on(&mut self, syst: &mut SYST) {
+        // N8: Die NRF-Variante darf auf einer YP07-Platine (FD6818B, 0x4829) nie senden,
+        // weil dort andere Registerwerte (PA, Filter) gelten.
+        #[cfg(feature = "nrf")]
+        if self.chip_id(syst) == 0x4829 {
+            self.idle(syst);
+            return;
+        }
         let prefix = self.state_on_prefix();
         self.write_reg(syst, REG_STATE, prefix);
         self.write_reg(syst, REG_STATE, STATE_TX_ON);
@@ -1634,6 +1708,7 @@ impl<'a> Fd6818<'a> {
         self.read_reg(syst, REG_SOFT_RESET)
     }
 
+    #[cfg(not(feature = "nrf"))]
     pub fn init(&mut self, syst: &mut SYST) {
         // soft reset
         self.write_reg(syst, REG_SOFT_RESET, 0x8000);
@@ -1701,5 +1776,50 @@ impl<'a> Fd6818<'a> {
         // GPIO initial state
         self.write_reg(syst, REG_GPIO, 0x9000);
         self.write_reg(syst, REG_WORK_MODE, 0x0000);
+    }
+
+    /// N8 NRF: Startfolge wie die Werks-Firmware 5RH NRF V0.14 bzw. der
+    /// FD6818-Treiber aus bf-k61-firmware-aura (Werte Register für Register gleich).
+    #[cfg(feature = "nrf")]
+    pub fn init(&mut self, syst: &mut SYST) {
+        self.write_reg(syst, REG_SOFT_RESET, 0x8000);
+        self.write_reg(syst, REG_SOFT_RESET, 0x0000);
+        self.write_reg(syst, REG_POWER, POWER_UP_VALUE);
+        self.write_reg(syst, REG_PA, PA_OFF_VALUE);
+
+        self.write_reg(syst, REG_RXAGC_1, 0x03BE);
+        self.write_reg(syst, REG_RXAGC_2, 0x037B);
+        self.write_reg(syst, REG_RXAGC_3, 0x027B);
+        self.write_reg(syst, REG_RXAGC_4, 0x007A);
+        self.write_reg(syst, REG_RXAGC_5, RXAGC_5_FM);
+        self.write_reg(syst, REG_RXAGC_6, RXAGC_6_FM);
+        self.write_reg(syst, REG_RSSI_TABLE_LO, 0x8420);
+
+        self.write_reg(syst, REG_PA_BIAS, 0x1041);
+        self.write_reg(syst, REG_2A, 0x4F18);
+
+        for &value in DTMF_COEF_TABLE.iter() {
+            self.write_reg(syst, REG_DTMF_COEF, value);
+        }
+
+        self.write_reg(syst, 0x21, 0x06D8);
+
+        self.write_reg(syst, REG_FSK_BAUD, FSK_BAUD_1200);
+        self.write_reg(syst, REG_FSK_5C, FSK_5C_VALUE);
+        self.write_reg(syst, REG_FSK_5D, FSK_5D_VALUE);
+
+        self.write_deviation(syst);
+
+        let scramble = self.read_reg(syst, REG_SCRAMBLE) & !0x0002;
+        self.write_reg(syst, REG_SCRAMBLE, scramble);
+
+        self.write_reg(syst, REG_MIC_SENS, MIC_SENS_VALUE);
+        self.write_reg(syst, REG_VOLUME, 0xB000 | (VOL_GAIN << 4) | DAC_GAIN);
+
+        self.write_reg(syst, REG_PLL_VCO_BIAS, 0x5454);
+        self.write_reg(syst, REG_FIXED_3E, 0xA037);
+        self.write_reg(syst, REG_ANTI_SPUR, 0x88EF);
+        self.write_reg(syst, REG_OOB_NOISE, 0x3732);
+        self.write_reg(syst, REG_DISTORTION, 0x13A0);
     }
 }

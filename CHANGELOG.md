@@ -1,5 +1,20 @@
 # Änderungen
 
+## 0.2.0 – 2026-12-03
+
+Experimentelle Unterstützung für Platine **NRF** (5RH10W-V05, Anzeige `5RHNRF`, Funkchip FD6818).
+
+- **Neue Datei `N8-K5Plus-NRF.BF`** (Bau mit `cargo build --features nrf`), 58 368 Byte. YP07 bleibt `N8-K5Plus.BF`.
+- **FD6818-Werte aus der Werks-Firmware NRF V0.14** übernommen und mit dem FD6818-Treiber der K61-Firmware abgeglichen:
+  Start-Register (`0x10`–`0x13`, `0x7B`, `0x19`, `0x2A`, `0x1F`, `0x3E`, `0x77`, `0x4F`, `0x26`), AGC-Tabellen für FM und AM,
+  Hub `0x04E0`, Mikrofon `0xE952`, Lautstärke, Ein/Aus-Werte und PA-Verstärkung nach Leistungsstufe
+  (LOW `0xD7`, MID/HIGH `0xFF`). Pins, Tasten, Display und Bandumschaltung sind wie bei YP07.
+- **Schutz:** Die NRF-Fassung sendet nicht, wenn sie den YP07-Chip (`0x4829`) erkennt.
+- **Build und Release:** `tools/build.sh` baut beide Varianten; CI prüft beide auf 61 440 Byte; das Release enthält
+  `N8-K5Plus-NRF-<version>.BF` und beide Dateien im Zip.
+- **Doku:** Variantentabelle, Testplan für den ersten NRF-Start (Handbuch 4.6) und Rückweg zur Werks-Firmware
+  V0.13/V0.14 (Handbuch 4.7). Noch nicht an echter Hardware geprüft.
+
 ## 0.1.0 – 2026-12-03
 
 Erste Fassung der N8-Firmware für das Baofeng K5Plus (UV-5RM, Platine YP07).

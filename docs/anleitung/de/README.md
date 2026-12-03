@@ -5,14 +5,19 @@
 Die Kurzfassung: in 6 Schritten von der Werks-Firmware zur N8-Firmware.
 Alle Einzelheiten stehen im [Handbuch](../../handbuch/de/Handbuch.md).
 
-> **⚠️ Flashen ist endgültig.** Für die passende Platine YP07 ist keine Werks-Firmware zum Zurückspielen
-> bekannt. Senden nur mit Amateurfunk-Zulassung und nur auf 144–146 MHz und 430–440 MHz.
+> **⚠️ Flashen ist endgültig.** Für Platine YP07 ist keine Werks-Firmware zum Zurückspielen bekannt.
+> Die NRF-Fassung ist **experimentell** und noch nie auf einem Gerät gelaufen. Senden nur mit Amateurfunk-Zulassung und nur auf 144–146 MHz und 430–440 MHz.
 
 ## 1. Passt mein Gerät?
 
 1. Funkgerät ausschalten.
 2. Taste **8** gedrückt halten und einschalten.
-3. Steht auf dem Display **`5RHNRFB-YP07`**? → weiter. **Alles andere: nicht flashen.**
+3. Was steht auf dem Display?
+   - **`5RHNRFB-YP07`** → Datei **`N8-K5Plus.BF`**
+   - **`5RHNRF`** ohne `YP07` → Datei **`N8-K5Plus-NRF.BF`** (experimentell – erst
+     [Testplan und Rückweg](../../handbuch/de/Handbuch.md#46-nrf-erster-test-schritt-für-schritt) lesen
+     und die Werks-Firmware herunterladen)
+   - **alles andere: nicht flashen.**
 4. Ausschalten, ohne eine andere Taste zu drücken.
 
 ## 2. Was man braucht
@@ -32,7 +37,8 @@ Mit [CHIRP](https://chirpmyradio.com) (Modell *Baofeng K5 Plus*) die Kanäle les
 2. **Beide kleinen Seitentasten** halten und einschalten – das Display bleibt dunkel.
 3. Im entpackten Ordner:
    ```
-   python tools/flash.py N8-K5Plus.BF COM3
+   python tools/flash.py N8-K5Plus.BF COM3        # YP07
+   python tools/flash.py N8-K5Plus-NRF.BF COM3    # NRF
    ```
 4. Die Sicherheitsfrage mit `ja` beantworten und warten bis `succeed!`. Kabel und Gerät dabei nicht berühren.
 
@@ -51,7 +57,7 @@ python tools/install_all.py COM3 --logo n8-bootlogo.png
 ## 6. Prüfen
 
 - **MENU** → *SETTINGS* → *SYSTEM* → `FLOCK` = **`CE HAM`**
-- `CHIPID` = `0x4829`
+- `CHIPID` = `0x4829` bei YP07; bei NRF ein anderer Wert (bitte notieren)
 - kurzer Test mit **LOW** auf einem bekannten Relais oder in eine Dummy-Load
 
 ## Die wichtigsten Tasten

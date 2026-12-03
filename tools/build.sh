@@ -1,6 +1,6 @@
 #!/bin/sh
 # N8-K5Plus komplett bauen: Firmware (.bin + .BF), alle Apps, Startbild.
-#   tools/build.sh [Version]      z. B. tools/build.sh v0.1.0
+#   tools/build.sh [Version]      z. B. tools/build.sh v0.2.0
 # Ergebnis in build/out/. Braucht Rust (stable, Ziel thumbv7em-none-eabi),
 # llvm-objcopy (rustup component add llvm-tools) und Python 3.
 set -e
@@ -19,6 +19,11 @@ echo "== Firmware ${VER:-(Git-Stand)}"
 N8_VERSION="$VER" cargo build --release
 "$OBJCOPY" -O binary target/thumbv7em-none-eabi/release/n8-k5plus-fw "$OUT/N8-K5Plus.bin"
 python3 tools/n8_wrap.py wrap "$OUT/N8-K5Plus.bin" "$OUT/N8-K5Plus.BF"
+
+echo "== Firmware NRF (Platine 5RH10W-V05, Anzeige 5RHNRF)"
+N8_VERSION="$VER" cargo build --release --features nrf --target-dir target/nrf
+"$OBJCOPY" -O binary target/nrf/thumbv7em-none-eabi/release/n8-k5plus-fw "$OUT/N8-K5Plus-NRF.bin"
+python3 tools/n8_wrap.py wrap "$OUT/N8-K5Plus-NRF.bin" "$OUT/N8-K5Plus-NRF.BF"
 
 echo "== Apps"
 PATH="$(dirname "$OBJCOPY"):$PATH"; export PATH

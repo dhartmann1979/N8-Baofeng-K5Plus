@@ -2,14 +2,14 @@
 title: "N8-K5Plus"
 subtitle: "Handbuch – offene Firmware im N8-Design für das Baofeng K5Plus"
 lang: de
-version: "0.1.0"
+version: "0.2.0"
 ---
 
 <p align="center"><img src="../../../assets/brand/n8-k5plus-banner.png" width="520" alt="N8 K5Plus"></p>
 
 # N8-K5Plus – Handbuch
 
-Version 0.1.0 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07**
+Version 0.2.0 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
 
 Dieses Handbuch beschreibt alles vom Prüfen des Geräts bis zum ersten Durchgang. Wer nur schnell
 loslegen will, findet die Kurzfassung in der [Anleitung](../../anleitung/de/README.md). Als PDF liegt
@@ -88,8 +88,8 @@ werden.**
 
 | Anzeige | Funkchip | Was tun |
 |---|---|---|
-| **`5RHNRFB-YP07`** (z. B. mit `Ver: V0.13`) | FD6818B | ✅ passt – weiter mit Kapitel 4 |
-| `…NRF` ohne `YP07` | FD6818 | ❌ **nicht flashen** – startet, aber Senden und Empfang gehen nicht |
+| **`5RHNRFB-YP07`** (z. B. mit `Ver: V0.13`) | FD6818B | ✅ passt – Datei **`N8-K5Plus.BF`**, weiter mit Kapitel 4 |
+| **`5RHNRF`** ohne `YP07` (z. B. `Ver: V0.14`, Platine 5RH10W-V05) | FD6818 | ⚠️ **experimentell** – Datei **`N8-K5Plus-NRF.BF`**, vorher Kapitel 4.6 und 4.7 lesen |
 | `…BK`, `…FK` | BK4819 | ❌ **nicht flashen** |
 | `…L`, Version v0.06/v0.07 | AT1846S | ❌ **nicht flashen** |
 
@@ -102,7 +102,7 @@ BK4819-Variante.
 |---|---|
 | Prozessor | Artery **AT32F421C8T7** (Aufdruck `SYN2A-000`), Cortex-M4, 120 MHz, 64 KB Flash, 16 KB RAM |
 | Aufteilung Flash | 4 KB Bootloader (bleibt unverändert) + **60 KB Firmware** ab `0x08001000` |
-| Funkchip | Fudan **FD6818B** (Kennung `0x4829`) auf YP07, sonst BK4819/FD6818/AT1846S |
+| Funkchip | Fudan **FD6818B** (Kennung `0x4829`) auf YP07, **FD6818** auf NRF (26-MHz-Quarz), sonst BK4819/AT1846S |
 | UKW-Radio | RDA5807 |
 | Speicher | 2 MB SPI-Flash (Kanäle, Einstellungen, Startbild, Apps) |
 | Display | 1,77" Farbdisplay, **160×128**, ST7735 |
@@ -150,11 +150,12 @@ BK4819-Variante.
 
 | Risiko | Was es bedeutet |
 |---|---|
-| **Kein Weg zurück** | Für Platine YP07 ist keine Werks-Firmware zum Zurückspielen bekannt. Wer flasht, bleibt bei offener Firmware. |
-| **Falsche Variante** | Auf NRF-, BK- oder L-Platinen startet die Firmware ggf., aber Senden/Empfang funktionieren nicht. |
+| **Kein Weg zurück (YP07)** | Für Platine YP07 ist keine Werks-Firmware zum Zurückspielen bekannt. Wer flasht, bleibt bei offener Firmware. |
+| **NRF: experimentell** | Die NRF-Fassung nutzt die Funkchip-Werte der Werks-Firmware V0.14, ist aber **noch nie auf einem Gerät gelaufen**. Senden, Leistung und Empfang können falsch sein. Für NRF gibt es Werks-Abbilder (V0.13/V0.14), mit denen der Rückweg *wahrscheinlich* klappt (Kapitel 4.7) – erprobt ist er nicht. Flashen bleibt deshalb **endgültig**, bis jemand es bestätigt. |
+| **Falsche Variante** | Die falsche Datei (YP07 ↔ NRF) oder eine BK-/L-Platine: Die Firmware startet ggf., aber Senden/Empfang funktionieren nicht. Die NRF-Fassung sendet nicht, wenn sie den YP07-Chip (`0x4829`) erkennt. |
 | **Abbruch während des Flashens** | Kabel oder Strom weg mitten im Schreiben → Gerät startet nicht. Der Bootloader selbst wird nicht überschrieben; ein neuer Versuch im Flash-Modus ist meist möglich, aber nicht garantiert. |
 | **CHIRP** | CHIRP ist mit N8-K5Plus noch **nicht geprüft**. Kanäle werden am Gerät (App *CHANMGR*) bearbeitet. |
-| **Ungeprüfte N8-Fassung** | Die Grundlage ist an YP07-Geräten erprobt; die N8-Fassung 0.1.0 noch **nicht an echter Hardware**. Rückmeldungen bitte als [Issue](https://github.com/dhartmann1979/N8-Baofeng-K5Plus/issues). |
+| **Ungeprüfte N8-Fassung** | Die Grundlage ist an YP07-Geräten erprobt; die N8-Fassung 0.2.0 noch **nicht an echter Hardware**. Rückmeldungen bitte als [Issue](https://github.com/dhartmann1979/N8-Baofeng-K5Plus/issues). |
 | **Gewährleistung** | Mit fremder Firmware erlischt in der Regel die Gewährleistung des Händlers. |
 
 ---
@@ -163,14 +164,15 @@ BK4819-Variante.
 
 ### 4.1 Vorbereiten
 
-1. Variante prüfen (Kapitel 2.1). **Nur bei `YP07` weitermachen.**
+1. Variante prüfen (Kapitel 2.1). **Nur bei `YP07` oder `NRF` weitermachen** und die passende Datei wählen.
 2. **Kanäle sichern:** Mit [CHIRP](https://chirpmyradio.com) (Modell *Baofeng K5 Plus* bzw. *5RM*)
    die Kanäle vom Gerät lesen und als `.img` speichern. So bleibt die Kanalliste erhalten.
 3. Python-Pakete installieren:
    ```
    pip install pyserial pillow
    ```
-4. Das Release-Paket `N8-K5Plus-<version>.zip` entpacken. Darin liegen `N8-K5Plus.BF`, der Ordner `apps/`,
+4. Das Release-Paket `N8-K5Plus-<version>.zip` entpacken. Darin liegen `N8-K5Plus.BF` (YP07),
+   `N8-K5Plus-NRF.BF` (NRF), der Ordner `apps/`,
    der Ordner `tools/` und das Startbild `n8-bootlogo.png`.
 5. Kabel anschließen und den Anschluss herausfinden: Windows → Geräte-Manager → *Anschlüsse (COM & LPT)*,
    z. B. `COM3`; Linux → `/dev/ttyUSB0`.
@@ -184,7 +186,8 @@ BK4819-Variante.
 ### 4.3 Firmware schreiben
 
 ```
-python tools/flash.py N8-K5Plus.BF COM3
+python tools/flash.py N8-K5Plus.BF COM3          # Platine YP07
+python tools/flash.py N8-K5Plus-NRF.BF COM3      # Platine NRF (experimentell)
 ```
 
 Vorher fragt `flash.py` nach, ob die Platine geprüft ist – mit `ja` bestätigen.
@@ -211,9 +214,49 @@ zurückgelesen und verglichen.
 ### 4.5 Nach dem Flashen prüfen
 
 - *N8 MENU* → *SETTINGS* → *SYSTEM* → **`FLOCK` muss `CE HAM` zeigen.**
-- *SYSTEM* → `VER` zeigt `K5PLUS` / `N8-K5PLUS`, `CHIPID` sollte `0x4829` sein.
+- *SYSTEM* → `VER` zeigt `K5PLUS` / `N8-K5PLUS`. `CHIPID` ist auf YP07 `0x4829`, auf NRF ein anderer Wert
+  (bitte notieren und melden).
 - Kurz auf einer freien Frequenz mit **LOW** in eine Dummy-Load oder auf ein bekanntes Relais senden und
   den Empfang prüfen.
+
+### 4.6 NRF: erster Test Schritt für Schritt
+
+Die NRF-Fassung ist neu. Bitte in dieser Reihenfolge prüfen und **beim ersten Fehler aufhören**:
+
+1. **Werks-Firmware sichern:** Die passende Werks-Datei (siehe 4.7) herunterladen und aufheben,
+   bevor geflasht wird. Kanäle vorher mit CHIRP sichern.
+2. **Startet das Gerät?** Startbildschirm *K5PLUS · N8*, danach Bereitschaft mit Frequenz.
+3. **`CHIPID` notieren** (*N8 MENU* → *SETTINGS* → *SYSTEM*). Steht dort `0x4829`, ist es doch eine
+   YP07-Platine → `N8-K5Plus.BF` aufspielen.
+4. **Empfang 2 m und 70 cm:** ein bekanntes Relais oder eine Bake hören, S-Meter beobachten.
+   Danach UKW-Radio (App *FM*) und Flugfunk (AM).
+5. **Erst Sendesperre testen:** `TXINH = ON` setzen, PTT drücken → *TX PROHIBITED*. Wieder `OFF`.
+6. **Senden nur mit LOW in eine Dummy-Load** (am besten mit Leistungsmesser), erst 145,500 MHz, dann
+   433,500 MHz, je nur wenige Sekunden. Zu erwarten: rund 1 W. Ein zweites Gerät hört mit:
+   Ton klar, Hub normal?
+7. Erst wenn LOW stimmt: MID und HIGH kurz prüfen, dann ein Durchgang über ein Relais.
+8. Ergebnis (auch „geht nicht“) bitte als [Issue](https://github.com/dhartmann1979/N8-Baofeng-K5Plus/issues)
+   mit `CHIPID` und Beobachtungen melden.
+
+### 4.7 NRF: zurück zur Werks-Firmware
+
+Der Bootloader bleibt beim Flashen unverändert. Er nimmt jede `.BF`-Datei an – also auch die
+Werks-Firmware. Für NRF-Platinen hat [Amo Xu BD4VOW](https://github.com/amoxu/Baofeng-UV-5RM-5RH-RE)
+die Werks-Abbilder gesammelt (Ordner `factory_firmware/NRF_FD6818`):
+
+| Datei | passt für |
+|---|---|
+| `5RH_NRF_Fangti_V0.14_231124.BF` | Geräte, die ab Werk `V0.14` zeigten |
+| `5RH_NRF_V0.13_231121.BF` | Geräte, die ab Werk `V0.13` zeigten |
+
+Zurückspielen genauso wie in 4.2/4.3:
+
+```
+python tools/flash.py 5RH_NRF_Fangti_V0.14_231124.BF COM3
+```
+
+Danach die Kanäle mit CHIRP wieder einspielen. **Wichtig:** Dieser Rückweg ist bisher **nicht** an einem
+Gerät mit N8-Firmware ausprobiert. Die Werks-Dateien liegen aus Lizenzgründen nicht in diesem Projekt.
 
 ---
 
@@ -433,7 +476,7 @@ und die BAND/SCAN-Taste bei kurzem (`SH`) bzw. langem (`LG`) Drücken tun:
 | `flash.py` meldet Zeitüberschreitung beim `handshake` | Flash-Modus wirklich aktiv? Gerät aus, beide Seitentasten halten, einschalten – Display muss dunkel bleiben. Richtiger COM-Anschluss? Kabel fest eingesteckt (K-Stecker sitzt oft stramm)? |
 | `install_all.py` findet das Gerät nicht | Gerät **normal** einschalten (nicht im Flash-Modus) und warten, bis die Bereitschaft erscheint. Ggf. aus- und einschalten. |
 | Display bleibt nach dem Flashen schwarz | Flashen im Flash-Modus wiederholen. Hilft das nicht: Issue mit der Ausgabe von `flash.py` anlegen. |
-| Kein Empfang/kein Senden, Anzeige läuft | Vermutlich keine YP07-Platine. `CHIPID` prüfen: `0x4829` passt, alles andere nicht. |
+| Kein Empfang/kein Senden, Anzeige läuft | Vermutlich die falsche Datei. `CHIPID` prüfen: `0x4829` → `N8-K5Plus.BF`; anderer Wert auf einer `5RHNRF`-Platine → `N8-K5Plus-NRF.BF`. Hilft beides nicht: Werks-Firmware zurück (4.7, nur NRF) und Issue anlegen. |
 | **TX PROHIBITED** | Frequenz außerhalb von `FLOCK` oder `TXINH = ON`. |
 | Menü zeigt `EMPTY` | Apps fehlen → `install_all.py` ausführen. |
 | `LDERR` im Menü | App passt nicht zur Firmware-Version → Apps aus demselben Release aufspielen. |
@@ -443,6 +486,10 @@ und die BAND/SCAN-Taste bei kurzem (`SH`) bzw. langem (`LG`) Drücken tun:
 ## 11. Technik
 
 - **Firmware:** Rust (`no_std`), Ziel `thumbv7em-none-eabi`, ca. 58 KB von 60 KB. Bauen mit `tools/build.sh`.
+- **Zwei Varianten aus einem Quelltext:** `N8-K5Plus.BF` (YP07, FD6818B) und `N8-K5Plus-NRF.BF`
+  (`cargo build --features nrf`). Platine, Tasten, Display und Bandumschaltung sind gleich; die NRF-Fassung
+  setzt im Funkchip-Treiber (`src/drivers/fd6818b.rs`) die Werte der Werks-Firmware V0.14: Start-Register,
+  AGC, Hub, Mikrofon, Lautstärke und PA-Verstärkung nach Leistungsstufe. Die Apps sind für beide gleich.
 - **Update-Format `.BF`:** 16 Byte Kopf, dann die Firmware in 1-KB-Paketen; die mittleren Pakete sind
   mit den Schlüsseln `KDHT`/`RBGI` per XOR verschleiert. `tools/n8_wrap.py` packt und entpackt.
 - **Bootloader:** Der KDH-Bootloader (4 KB) bleibt unangetastet; er nimmt das `.BF` über das Kabel an
@@ -466,5 +513,6 @@ und die BAND/SCAN-Taste bei kurzem (`SH`) bzw. langem (`LG`) Drücken tun:
 | **DWR / TDR** | Zweikanal-Überwachung |
 | **VOX** | Senden per Sprache statt PTT |
 | **S-Meter** | Anzeige der Empfangsstärke (S1–S9, darüber in dB) |
-| **YP07** | Platinenvariante mit FD6818B-Funkchip – die einzige, auf der N8-K5Plus läuft |
+| **YP07** | Platinenvariante mit FD6818B-Funkchip – Hauptziel von N8-K5Plus |
+| **NRF** | Platinenvariante 5RH10W-V05 mit FD6818-Funkchip – experimentell unterstützt |
 | **.BF** | verschleiertes Update-Abbild für den Baofeng-Bootloader |

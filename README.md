@@ -20,13 +20,15 @@ Ein Projekt von <a href="https://github.com/dhartmann1979/n8schicht">Die N8schic
   <img src="docs/screenshots/menue.png" width="240" alt="N8-Menü mit Icons">
 </p>
 
-> **⚠️ Erst lesen, dann flashen.** Die Firmware läuft nur auf der Platinenvariante **`YP07`**
-> (Funkchip FD6818B). Ob dein Gerät passt, zeigt es beim Einschalten mit gedrückter Taste **8**
-> ([Anleitung](docs/anleitung/de/README.md#1-passt-mein-gerät)). Eine Werks-Firmware zum Zurückspielen
-> ist für YP07 nicht bekannt – **Flashen ist endgültig**. Die N8-Fassung ist noch nicht an echter
-> Hardware geprüft; Rückmeldungen bitte als Issue.
+> **⚠️ Erst lesen, dann flashen.** Die Firmware läuft auf der Platinenvariante **`YP07`**
+> (Funkchip FD6818B, Datei `N8-K5Plus.BF`) und **experimentell** auf **`NRF`** (Platine 5RH10W-V05,
+> Funkchip FD6818, Datei `N8-K5Plus-NRF.BF`). Welche Platine dein Gerät hat, zeigt es beim Einschalten
+> mit gedrückter Taste **8** ([Anleitung](docs/anleitung/de/README.md#1-passt-mein-gerät)).
+> **Flashen ist endgültig:** Für YP07 ist keine Werks-Firmware bekannt; für NRF gibt es Werks-Abbilder,
+> der Rückweg ist aber nicht erprobt. Die N8-Fassung ist noch nicht an echter Hardware geprüft;
+> Rückmeldungen bitte als Issue.
 
-> **Stand 0.1.0:** N8-Design (Startbild, Farben, Menü mit eigenem Iconset, Logosatz), Build mit
+> **Stand 0.2.0:** neu ist die NRF-Variante (`N8-K5Plus-NRF.BF`, experimentell). Dazu N8-Design (Startbild, Farben, Menü mit eigenem Iconset, Logosatz), Build mit
 > fertigem `.BF`-Abbild, alle 8 Apps, PC-Simulator für Bildschirmfotos, Handbuch und Anleitung
 > auch als PDF. Fertige Dateien gibt es unter [Releases](https://github.com/dhartmann1979/N8-Baofeng-K5Plus/releases).
 
@@ -51,12 +53,12 @@ Ein Projekt von <a href="https://github.com/dhartmann1979/n8schicht">Die N8schic
 
 Das **Baofeng K5Plus** ist technisch ein **UV-5RM** (gleiche FCC-ID `2AJGM-5RM`, in CHIRP ein Ableger
 des 5RM-Treibers). Innen arbeiten ein **Artery AT32F421** (Cortex-M4, 64 KB Flash), ein Funkchip
-**FD6818B** bzw. **BK4819**, 2 MB SPI-Flash und ein Farbdisplay **160×128**.
+**FD6818B**, **FD6818** bzw. **BK4819**, 2 MB SPI-Flash und ein Farbdisplay **160×128**.
 
 | Variante (Taste 8 beim Einschalten) | Funkchip | N8-K5Plus |
 |---|---|---|
-| **`5RHNRFB-YP07`** | FD6818B | ✅ Ziel dieser Firmware |
-| `…NRF` | FD6818 | ❌ startet, aber Senden/Empfang gehen nicht |
+| **`5RHNRFB-YP07`** | FD6818B | ✅ Ziel dieser Firmware – `N8-K5Plus.BF` |
+| **`5RHNRF`** (Platine 5RH10W-V05) | FD6818 | ⚠️ experimentell – `N8-K5Plus-NRF.BF` ([Testplan](docs/handbuch/de/Handbuch.md#46-nrf-erster-test-schritt-für-schritt)) |
 | `…BK` / `…FK` | BK4819 | ❌ nicht unterstützt |
 | `…L` / v0.06/v0.07 | AT1846S | ❌ nicht unterstützt |
 
@@ -65,7 +67,7 @@ des 5RM-Treibers). Innen arbeiten ein **Artery AT32F421** (Cortex-M4, 64 KB Flas
 ```bash
 rustup target add thumbv7em-none-eabi && rustup component add llvm-tools
 pip install pyserial pillow
-tools/build.sh v0.1.0          # Firmware (.bin + .BF) und alle Apps nach build/out/
+tools/build.sh v0.2.0          # Firmware YP07 + NRF (.bin + .BF) und alle Apps nach build/out/
 tools/make_screenshots.sh      # Bildschirmfotos aus dem Simulator nach docs/screenshots/
 tools/make_handbuch.sh         # Handbuch und Anleitung als PDF (pandoc + WeasyPrint)
 ```
@@ -73,7 +75,8 @@ tools/make_handbuch.sh         # Handbuch und Anleitung als PDF (pandoc + WeasyP
 Aufspielen (nach der Prüfung in der [Anleitung](docs/anleitung/de/README.md)):
 
 ```bash
-python3 tools/flash.py build/out/N8-K5Plus.BF COM3                       # Firmware
+python3 tools/flash.py build/out/N8-K5Plus.BF COM3                       # Firmware YP07
+python3 tools/flash.py build/out/N8-K5Plus-NRF.BF COM3                   # Firmware NRF (experimentell)
 python3 tools/install_all.py COM3 --logo assets/brand/n8-bootlogo.png    # Apps + Startbild
 ```
 
@@ -86,7 +89,7 @@ ein Versions-Tag `v*` erstellt ein Release.
 src/                Firmware (Rust, no_std, AT32F421)
   ui/               Oberfläche: boot.rs (Start), standby.rs (Bereitschaft), list.rs (Listen),
                     launcher.rs (Menü), n8icons.rs (N8-Iconset)
-  drivers/          FD6818B-Funkchip, ST7735-Display, RDA5807-UKW, SPI-Flash
+  drivers/          FD6818B-/FD6818-Funkchip (NRF per Feature `nrf`), ST7735-Display, RDA5807-UKW, SPI-Flash
   app/, device/     Bedienlogik, Kanäle, Suchlauf, Senden
   cps/              Programmier-Schnittstelle über das Kabel (Apps, Startbild)
 apps/               Apps, die aus dem SPI-Flash geladen werden

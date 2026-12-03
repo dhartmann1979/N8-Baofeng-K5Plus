@@ -13,6 +13,8 @@ Handbuch, Anleitung, Bildschirmfotos und Releases wie bei allen N8schicht-System
 | 2 | N8-Design: Startschirm, Farben, Listen/Menü, eigenes Iconset, Logosatz, Startbild | ✅ 0.1.0 |
 | 3 | Werkzeuge: `.BF`-Packer, Build-Skript, Simulator für Bildschirmfotos, PDFs, GitHub-Release | ✅ 0.1.0 |
 | 4 | Test an echter Hardware (YP07): Flashen, Senden/Empfang, Apps, Leistung | ⏳ offen – braucht ein Gerät |
+| 4a | NRF-Variante (5RH10W-V05, FD6818): Treiber mit Werten der Werks-Firmware V0.14 | ✅ 0.2.0 (experimentell) |
+| 4b | NRF an echter Hardware prüfen (Testplan Handbuch 4.6), Rückweg zur Werks-Firmware bestätigen | ⏳ offen |
 | 5 | Bereitschaftsanzeige im N8-Funkgerät-Look (Designs wie im N8-Client, soweit 2,9 KB Flash-Rest reichen) | ⏳ |
 | 6 | Deutsche Menütexte (Einstellungen, Hinweise) | ⏳ |
 | 7 | Kanalliste für die N8schicht (Relais, FRN-Gateways, Simplex) als Vorlage zum Aufspielen | ⏳ |
@@ -22,8 +24,8 @@ Handbuch, Anleitung, Bildschirmfotos und Releases wie bei allen N8schicht-System
 ## Grenzen
 
 - **Flash:** 60 KB für die Firmware, belegt sind ca. 58 KB. Größere Funktionen gehören in Apps (SPI-Flash).
-- **Varianten:** Nur YP07 (FD6818B). NRF (FD6818) wird upstream portiert; BK4819 und AT1846S sind nicht geplant.
-- **Kein Zurück:** Keine Werks-Firmware für YP07 bekannt.
+- **Varianten:** YP07 (FD6818B) und experimentell NRF (FD6818, `--features nrf`); BK4819 und AT1846S sind nicht geplant.
+- **Kein Zurück:** Keine Werks-Firmware für YP07 bekannt. Für NRF gibt es Werks-Abbilder V0.13/V0.14 (Rückweg unerprobt).
 
 ## Upstream
 
