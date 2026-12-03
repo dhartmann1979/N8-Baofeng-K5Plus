@@ -10,6 +10,10 @@
   Kanalfrequenzen und simplex, automatisch schmal, höchstens 0,5 W (aus der Kalibrierung geschätzt) und höchstens
   180 s am Stück. Die Allgemeinzuteilungen verlangen eine fest angebrachte Antenne – das K5Plus ist dafür nicht
   zugelassen, Nutzung auf eigene Verantwortung.
+- **Kanal-Editor: PMR446 und Freenet als Simplex-Kanäle** (schmal, Leistung *Niedrig*) statt *Nur Empfang* –
+  passend zum neuen `FLOCK = CE+PMR/FN`. *Prüfen* meldet, wenn Senden dort diese Einstellung braucht, und warnt bei
+  Sendefrequenzen neben dem Kanalraster oder mit Ablage (auch mit `CE+PMR/FN` gesperrt). Die Allgemeinzuteilung
+  verlangt eine fest angebrachte Antenne.
 - **APRS-Empfang noch nicht:** Soweit bekannt (Firmware nutzt nur Mikrofon und Akku am ADC) führt das Empfangs-Audio
   nicht zu einem Analogeingang des
   Prozessors, eine Software-Dekodierung von AFSK 1200 ist so nicht möglich. Der FD6818 hat zwar ein eigenes

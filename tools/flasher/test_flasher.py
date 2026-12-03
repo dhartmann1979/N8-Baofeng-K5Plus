@@ -571,7 +571,16 @@ def test_cps() -> None:
         n += len(cp.place(P.template(key)))
     assert cp.used() == n and n > 150
     assert {c.rx for c in P.template("pmr446")} == {446_006_250 + i * 12_500 for i in range(16)}
-    assert all(c.tx is None for c in P.template("freenet"))
+    assert all(c.tx == c.rx and c.narrow and c.power == "L" for c in P.template("freenet") + P.template("pmr446"))
+    assert all(c.tx is None for c in P.template("seefunk"))
+    pmr = P.template("pmr446")[3]
+    assert any("CE+PMR/FN" in t for t in P.check(pmr))
+    off = pmr.copy()
+    off.rx += 6_250
+    assert any("nicht auf einem PMR" in t for t in P.check(off))
+    dup = pmr.copy()
+    dup.duplex, dup.offset = "+", 12_500
+    assert any("nur simplex" in t for t in P.check(dup))
     assert P.template("relais70")[0].tx == 431_050_000
     cp.channels[0].power = "M"
     img = cp.to_img()
