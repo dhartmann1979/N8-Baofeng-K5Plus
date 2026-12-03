@@ -1,6 +1,6 @@
 # Änderungen
 
-## 0.8.2 – 2026-12-03
+## 0.9.1 – 2026-12-03
 
 Rückmeldung vom Gerät: **Empfang sehr gut**, aber Menü leer, Kurztasten ohne Funktion, S-Meter mit Resten.
 
@@ -12,7 +12,34 @@ Rückmeldung vom Gerät: **Empfang sehr gut**, aber Menü leer, Kurztasten ohne 
   Beide sind auch unter *TASTEN* wählbar.
 - **S-Meter ruhiger:** steigt sofort, fällt sanft ab; nach einem DW-Seitenwechsel startet es neu statt zu mitteln.
 - **S-Meter ohne Reste:** wird regelmäßig ganz neu gezeichnet (ohne Flackern), auch die Lücken zwischen den Balken.
-- Firmware 60 752 Byte (YP07) bzw. 60 632 Byte (NRF), Grenze 61 440. Flashen ist endgültig.
+- Enthält den Kanal-Editor aus 0.9.0. Firmware 60 752 Byte (YP07) bzw. 60 632 Byte (NRF), Grenze 61 440.
+  Flashen ist endgültig.
+
+## 0.9.0 – 2026-12-03
+
+Neu: **Kanal-Editor (N8-CPS)** im N8-Flasher – Kanalliste bearbeiten wie mit einer Programmiersoftware, mit
+Frequenzlisten, Bandlisten und analogen Relaislisten.
+
+- **Kanaltabelle** mit allen 1000 Plätzen: Name, RX/TX, Ablage (Simplex, ±, getrennt, *Nur Empfang*), Subton
+  senden/empfangen (50 CTCSS, 105 DCS normal und invertiert), Leistung, Breite, Suchlauf, Sperre bei belegt,
+  PTT-ID, Verschlüsselung (Werk) und ein Kommentar in der Datei. Suchen, Verschieben, Kopieren/Einfügen,
+  Sortieren, Lücken schließen, Doppelte finden, **mehrere Kanäle auf einmal ändern**, Rückgängig/Wieder.
+- **Frequenzlisten:** Anruf & Satelliten, 2 m Simplex V16–V46, 70 cm Simplex U272–U288, 2 m Relaisraster
+  RV48–RV63, 70 cm Relaisraster RU692–RU754 (−7,6 MHz), PMR446, Freenet, LPD 433, Seefunk, Flugfunk
+  (alles außerhalb des Amateurfunks als *Nur Empfang*).
+- **Bandlisten:** Bänder mit Sendefreigabe, Bandplan 2 m/70 cm (IARU Region 1, vereinfacht) und
+  **Raster-Erzeuger** (von/bis, Schritt 2,5–100 kHz und 8,33 kHz, Ablage, Nur Empfang, Schmal).
+- **Relais (analog FM):** Suche rund um den eigenen QTH-Locator oder Breite/Länge im Umkreis, sortiert nach
+  Entfernung – aus **OpenStreetMap** (frei), **repeatermap.de** (mit Zugangsschlüssel) oder einer
+  **CSV-Tabelle**. Digitale Relais werden ausgelassen; Name als Rufzeichen, Rufzeichen + Ort oder Ort.
+- **Prüfen:** Frequenzen außerhalb des Geräts, Senden außerhalb von `FLOCK = CE HAM`, ungewöhnliches Raster,
+  doppelte Kanäle.
+- **Vom Gerät lesen / Aufs Gerät schreiben** direkt im Editor (Kabel oder TD-BL-1), Werks-Firmware und N8.
+- **Leistung Werk ↔ N8 umgerechnet:** Die Werks-Firmware kodiert 1 = Niedrig, 2 = Mittel, N8 umgekehrt. Der
+  Editor rechnet beim Wechsel der Firmware um, und *Zurückspielen* (4 · Kanalliste) tut das jetzt auch –
+  bisher wurden dabei Niedrig und Mittel vertauscht.
+- Ohne Fenster: `tools/n8_cps.py` (Vorlagen, Relais, Prüfen, CSV-Import/-Export).
+- Firmware unverändert gegenüber 0.8.1. Flashen ist endgültig.
 
 ## 0.8.1 – 2026-12-03
 
