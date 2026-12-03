@@ -31,8 +31,8 @@ Handbuch, Anleitung, Bildschirmfotos und Releases wie bei allen N8schicht-System
 | 4b | NRF an echter Hardware prüfen (Testplan Handbuch 4.6), Rückweg zur Werks-Firmware bestätigen | ⏳ offen |
 | 5 | Bereitschaftsanzeige im N8-Funkgerät-Look (Designs wie im N8-Client, soweit 2,9 KB Flash-Rest reichen) | ⏳ |
 | 6 | Deutsche Menütexte (Einstellungen, Hinweise) | ⏳ |
-| 7 | Kanalliste für die N8schicht (Relais, FRN-Gateways, Simplex) als Vorlage zum Aufspielen | ⏳ |
-| 8 | CHIRP mit der N8-Firmware prüfen bzw. eigenes Programmier-Werkzeug im Browser (Web Serial) | ⏳ |
+| 7 | Kanalliste für die N8schicht (Relais, FRN-Gateways, Simplex) als Vorlage zum Aufspielen | 🔶 0.9.0: Kanal-Editor mit Frequenz-/Bandlisten und Relais aus OpenStreetMap; N8schicht-eigene Liste fehlt noch |
+| 8 | CHIRP mit der N8-Firmware prüfen bzw. eigenes Programmier-Werkzeug im Browser (Web Serial) | 🔶 0.9.0: eigenes CPS im N8-Flasher (Werk + N8); Browser-Fassung offen |
 | 9 | Ankündigung im N8-Portal bei jedem Release | ⏳ |
 
 ## Grenzen

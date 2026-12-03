@@ -468,8 +468,25 @@ def merge_channels(base: bytes, backup_mem: bytes) -> bytes:
     return backup_mem[:CHAN_BYTES] + base[CHAN_BYTES:]
 
 
+def convert_layout(mem: bytes, src: str, dst: str) -> bytes:
+    """Kanäle von einer Firmware auf die andere umschreiben – unterscheidet sich nur in der Leistung
+    (Werk: 1 = Niedrig, 2 = Mittel; N8: 1 = Mittel, 2 = Niedrig)."""
+    if src == dst:
+        return mem
+    import n8_cps
+
+    cp = n8_cps.Codeplug(mem, src)
+    cp.set_layout(dst)
+    return cp.to_mem()
+
+
 def restore(port: str, firmware: str, img: bytes, progress=None, log=print, between=None) -> None:
-    mem, _meta = parse_img(img)
+    mem, meta = parse_img(img)
+    src = meta.get("n8_layout") or meta.get("n8_quelle") or "werk"
+    if src in ("werk", "n8") and src != firmware:
+        log(f"Sicherung stammt von {'der Werks-Firmware' if src == 'werk' else 'N8-K5Plus'} – "
+            "Leistungsstufen werden umgerechnet.")
+        mem = convert_layout(mem, src, firmware)
     if firmware == "n8":
         write_n8(port, mem, progress, log)
         return

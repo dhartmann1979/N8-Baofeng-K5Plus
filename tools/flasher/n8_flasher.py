@@ -273,7 +273,7 @@ def install_apps(port: str, zip_bytes: bytes, log, progress) -> None:
 # ------------------------------------------------------------------------------------------------
 # Fenster
 # ------------------------------------------------------------------------------------------------
-def run_gui(screenshot: str | None = None) -> None:
+def run_gui(screenshot: str | None = None, editor: bool = False, editor_shot: str | None = None) -> None:
     import tkinter as tk
     import webbrowser
     from tkinter import filedialog, messagebox, ttk
@@ -458,6 +458,9 @@ def run_gui(screenshot: str | None = None) -> None:
     btn_backup = ttk.Button(krow, text=" Sichern", image=ico("sichern"), compound="left",
                             command=lambda: start_backup())
     btn_backup.pack(side="right", padx=(0, 8))
+    btn_editor = ttk.Button(krow, text=" Kanal-Editor …", image=ico("kanaele"), compound="left",
+                            command=lambda: open_cps())
+    btn_editor.pack(side="right", padx=(0, 8))
 
     # Knöpfe, Fortschritt, Protokoll ----------------------------------------------------------
     bar = ttk.Frame(outer, style="Bg.TFrame")
@@ -890,6 +893,12 @@ def run_gui(screenshot: str | None = None) -> None:
         log(f"Tabelle geschrieben: {out} ({kanaele.used(mem)} Kanäle, CSV-Format von CHIRP)")
         set_status(f"Tabelle {out.name} geschrieben.", "tabelle")
 
+    def open_cps(demo: bool = False, shot: str | None = None) -> None:
+        import cps_editor
+
+        cps_editor.open_editor(root, C, ico, font=font, get_port=lambda: (port_var.get().split() or [""])[0], fw_var=fw_var, ssl_ctx=ssl_context,
+                               cache=CACHE, log=log, demo=demo, screenshot=shot)
+
     def start_apps() -> None:
         port = port_name()
         if not messagebox.askokcancel(
@@ -916,6 +925,9 @@ def run_gui(screenshot: str | None = None) -> None:
         load_release()
     update()
     pump()
+
+    if editor or editor_shot:
+        root.after(300, lambda: open_cps(bool(editor_shot), editor_shot))
 
     if screenshot:
         def shot():
@@ -950,6 +962,8 @@ def main() -> int:
 
     ap = argparse.ArgumentParser(description="N8-Flasher für das Baofeng K5Plus")
     ap.add_argument("--screenshot", help=argparse.SUPPRESS)
+    ap.add_argument("--screenshot-editor", help=argparse.SUPPRESS)
+    ap.add_argument("--editor", action="store_true", help="gleich den Kanal-Editor öffnen")
     ap.add_argument("--pruefen", metavar="DATEI.BF", help="nur eine .BF-Datei prüfen (ohne Fenster)")
     ap.add_argument("--platine", choices=list(VARIANTS), default="YP07")
     args = ap.parse_args()
@@ -961,7 +975,7 @@ def main() -> int:
             print(f"passt nicht: {e}")
             return 1
         return 0
-    run_gui(args.screenshot)
+    run_gui(args.screenshot, args.editor, args.screenshot_editor)
     return 0
 
 

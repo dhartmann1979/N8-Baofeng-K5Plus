@@ -28,7 +28,7 @@ Ein Projekt von <a href="https://github.com/dhartmann1979/n8schicht">Die N8schic
 > der Rückweg ist aber nicht erprobt. Die N8-Fassung ist noch nicht an echter Hardware geprüft;
 > Rückmeldungen bitte als Issue.
 
-> **Stand 0.8.1:** Flashen per Bluetooth stabiler (verlorene Bestätigungen erkannt, Neustart statt Abbruch). Seit 0.8.0: Echter **Doppelempfang** (hält 3 s nach dem Signal, `TDR-AB`), **Einstellungsmenü in Gruppen** mit N8-Symbolen, Nummern und deutscher Hilfezeile, **Sendeleistung in 13 Stufen** (0,25–8 W, geschätzt), ab Werk **0,5 W**. Seit 0.7.0: **Bluetooth-Flashtest**: prüft gefahrlos, ob der TD-BL-1 ganze Datenpakete ohne Funkpause durchbringt, und gibt Flashen per Bluetooth nur dann frei. Seit 0.6.3 geht der TD-BL-1 für Kanalliste und Apps. Seit 0.6.5 wiederholt der Flasher abgelehnte Pakete. Seit 0.6.0: der N8-Flasher **sichert die Kanalliste und spielt sie zurück** – mit Werks-Firmware und N8-K5Plus, als CHIRP-Datei. Seit 0.5.1 lädt der Flasher das Release jetzt auch unter Linux-Verteilungen ohne Zertifikatsfehler und hat den Knopf *Erneut prüfen*. Seit 0.5.0 spricht der N8-Flasher experimentell auch den Bluetooth-Adapter **TIDRADIO TD-BL-1**. Seit 0.4.0: neuer Einschaltbildschirm im Stil des N8-Funkdisplays (Modell, Akku-Volt, Version). Seit 0.3.0 gibt es den **N8-Flasher** für Windows und Linux. Seit 0.2.0 gibt es die NRF-Variante (`N8-K5Plus-NRF.BF`, experimentell). Dazu N8-Design (Startbild, Farben, Menü mit eigenem Iconset, Logosatz), Build mit
+> **Stand 0.9.0:** Neuer **Kanal-Editor (N8-CPS)** im Flasher: Kanaltabelle mit allen Feldern, Frequenzlisten (Anruf, Simplex, Relaisraster, PMR, Freenet …), Bandlisten mit Bandplan und Raster, **analoge Relais rund um den eigenen Locator** aus OpenStreetMap, repeatermap.de oder CSV. Seit 0.8.1: Flashen per Bluetooth stabiler. Seit 0.8.0: Echter **Doppelempfang** (hält 3 s nach dem Signal, `TDR-AB`), **Einstellungsmenü in Gruppen** mit N8-Symbolen, Nummern und deutscher Hilfezeile, **Sendeleistung in 13 Stufen** (0,25–8 W, geschätzt), ab Werk **0,5 W**. Seit 0.7.0: **Bluetooth-Flashtest**: prüft gefahrlos, ob der TD-BL-1 ganze Datenpakete ohne Funkpause durchbringt, und gibt Flashen per Bluetooth nur dann frei. Seit 0.6.3 geht der TD-BL-1 für Kanalliste und Apps. Seit 0.6.5 wiederholt der Flasher abgelehnte Pakete. Seit 0.6.0: der N8-Flasher **sichert die Kanalliste und spielt sie zurück** – mit Werks-Firmware und N8-K5Plus, als CHIRP-Datei. Seit 0.5.1 lädt der Flasher das Release jetzt auch unter Linux-Verteilungen ohne Zertifikatsfehler und hat den Knopf *Erneut prüfen*. Seit 0.5.0 spricht der N8-Flasher experimentell auch den Bluetooth-Adapter **TIDRADIO TD-BL-1**. Seit 0.4.0: neuer Einschaltbildschirm im Stil des N8-Funkdisplays (Modell, Akku-Volt, Version). Seit 0.3.0 gibt es den **N8-Flasher** für Windows und Linux. Seit 0.2.0 gibt es die NRF-Variante (`N8-K5Plus-NRF.BF`, experimentell). Dazu N8-Design (Startbild, Farben, Menü mit eigenem Iconset, Logosatz), Build mit
 > fertigem `.BF`-Abbild, alle 8 Apps, PC-Simulator für Bildschirmfotos, Handbuch und Anleitung
 > auch als PDF. Fertige Dateien gibt es unter [Releases](https://github.com/dhartmann1979/N8-Baofeng-K5Plus/releases).
 
@@ -61,6 +61,13 @@ experimentell auch der Bluetooth-Adapter **TIDRADIO TD-BL-1**.
 
 <p align="center"><img src="docs/screenshots/flasher.png" width="520" alt="N8-Flasher"></p>
 
+**Kanal-Editor (N8-CPS):** Über *Kanal-Editor …* bearbeitet der Flasher die Kanalliste wie ein CPS – für
+Werks-Firmware und N8-K5Plus, als CHIRP-Datei. Fertige Frequenzlisten, Bandplan mit Raster-Erzeuger, analoge
+FM-Relais im Umkreis des eigenen QTH-Locators (OpenStreetMap, repeatermap.de mit Zugangsschlüssel, CSV),
+Mehrfach-Bearbeitung, Rückgängig, Prüfung und CSV-Austausch ([Handbuch 4.11](docs/handbuch/de/Handbuch.md#411-der-kanal-editor-n8-cps)).
+
+<p align="center"><img src="docs/screenshots/editor-relais.png" width="640" alt="Kanal-Editor mit Relaisliste"></p>
+
 Download: `N8-K5Plus-Flasher-<version>-Windows.exe` bzw. `…-Linux` unter
 [Releases](https://github.com/dhartmann1979/N8-Baofeng-K5Plus/releases). Aus dem Quelltext:
 `pip install pyserial pillow` und `python3 tools/flasher/n8_flasher.py`. Mehr im
@@ -84,7 +91,7 @@ des 5RM-Treibers). Innen arbeiten ein **Artery AT32F421** (Cortex-M4, 64 KB Flas
 ```bash
 rustup target add thumbv7em-none-eabi && rustup component add llvm-tools
 pip install pyserial pillow
-tools/build.sh v0.8.1          # Firmware YP07 + NRF (.bin + .BF) und alle Apps nach build/out/
+tools/build.sh v0.9.0          # Firmware YP07 + NRF (.bin + .BF) und alle Apps nach build/out/
 tools/make_screenshots.sh      # Bildschirmfotos aus dem Simulator nach docs/screenshots/
 tools/make_handbuch.sh         # Handbuch und Anleitung als PDF (pandoc + WeasyPrint)
 ```

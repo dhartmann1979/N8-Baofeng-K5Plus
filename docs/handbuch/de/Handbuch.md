@@ -2,14 +2,14 @@
 title: "N8-K5Plus"
 subtitle: "Handbuch – offene Firmware im N8-Design für das Baofeng K5Plus"
 lang: de
-version: "0.8.1"
+version: "0.9.0"
 ---
 
 <p align="center"><img src="../../../assets/brand/n8-k5plus-banner.png" width="520" alt="N8 K5Plus"></p>
 
 # N8-K5Plus – Handbuch
 
-Version 0.8.1 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
+Version 0.9.0 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
 
 Dieses Handbuch beschreibt alles vom Prüfen des Geräts bis zum ersten Durchgang. Wer nur schnell
 loslegen will, findet die Kurzfassung in der [Anleitung](../../anleitung/de/README.md). Als PDF liegt
@@ -386,7 +386,8 @@ Der N8-Flasher liest die **Kanalliste** (1000 Speicherplätze) vom Gerät und sp
 *Baofeng K5-Plus*). CHIRP öffnet sie direkt; umgekehrt kann der Flasher auch eine mit CHIRP gespeicherte
 K5-Plus-Datei zurückspielen. Weil ein Kanal in beiden Firmwares gleich aufgebaut ist, passt eine Sicherung zu
 beiden: vor dem Flashen mit der Werks-Firmware sichern, danach auf N8-K5Plus zurückspielen – und auf dem
-Rückweg umgekehrt.
+Rückweg umgekehrt. Nur die Leistungsstufe ist verschieden kodiert (Werks-Firmware: 1 = Niedrig, 2 = Mittel; N8: umgekehrt) –
+das rechnet der Flasher seit 0.9.0 beim Zurückspielen selbst um.
 
 <p align="center"><img src="../../screenshots/flasher.png" width="520" alt="N8-Flasher mit Kanalliste"></p>
 
@@ -416,6 +417,60 @@ Ohne Fenster: `python tools/n8_kanaele.py sichern COM3 werk Kanaele.img`,
 > übernommen. Beides ist im Test mit nachgebauten Geräten Byte für Byte geprüft, aber **noch nicht an einem
 > echten K5Plus**. Darum vor dem ersten Zurückspielen eine Sicherung mit CHIRP aufheben. Bluetooth (TD-BL-1)
 > geht hier wie überall; die Baudrate des Adapters stellt der Flasher dabei selbst (Kapitel 4.9).
+
+### 4.11 Der Kanal-Editor (N8-CPS)
+
+Seit 0.9.0 hat der N8-Flasher einen eigenen **Kanal-Editor** – ein CPS (Programmiersoftware) für die
+Kanalliste. Er öffnet sich über **Kanal-Editor …** bei *4 · Kanalliste* (oder direkt mit
+`N8-K5Plus-Flasher --editor`). Er bearbeitet dieselbe CHIRP-Datei (`.img`) wie das Sichern und Zurückspielen,
+für **Werks-Firmware** und **N8-K5Plus**.
+
+<p align="center"><img src="../../screenshots/editor-relais.png" width="640" alt="Kanal-Editor mit Relaisliste"></p>
+
+**Oben:** *Neu*, *Öffnen* (`.img` oder CSV-Tabelle), *Speichern*, *CSV* (Export im CHIRP-Format, Import aus
+Tabellen, Speichern unter), **Vom Gerät lesen**, **Aufs Gerät schreiben**, *Zurück*/*Wieder* (bis zu 60
+Schritte). Rechts daneben die **Firmware**, für die geschrieben wird – sie bestimmt nur, wie die
+Leistungsstufe kodiert wird; beim Wechsel bleibt die Liste gleich.
+
+**Links – die Kanaltabelle:** alle belegten Plätze (auf Wunsch auch die leeren) mit Name, RX- und
+TX-Frequenz, Ablage, Subton senden/empfangen, Leistung (H/M/L), Breite (W/N, AM bei Flugfunk), Suchlauf, Band
+und Hinweis. Blau = *Nur Empfang*, Orange = Hinweis (siehe *Prüfen*). Das Suchfeld filtert nach Name,
+Frequenz, Band und Kommentar.
+
+- *Neu* springt auf den nächsten freien Platz, *Löschen* (Entf), *▲ ▼* verschieben, *Kopieren*/*Einfügen*
+  (Strg+C/V, in freie Plätze ab der Auswahl), *Sortieren …* nach Frequenz, Name oder Subton (bei Auswahl
+  mehrerer Plätze nur diese), *Lücken schließen*, *Doppelte* markiert gleiche Kanäle.
+- **Bearbeiten:** einen Kanal wählen, Felder ändern, **Übernehmen**. Ablage *Simplex*, *+ Ablage*,
+  *− Ablage*, *Getrennt* (eigene TX-Frequenz) oder **Nur Empfang** (Senden aus). Subtöne: alle 50 CTCSS-Töne
+  sowie 105 DCS-Codes normal (`D023N`) und invertiert (`D023I`). Dazu Breite, Suchlauf, Sperre bei belegtem
+  Kanal, PTT-ID, bei der Werks-Firmware die Verschlüsselung, und ein **Kommentar**, der nur in der Datei
+  steht. Sind **mehrere Kanäle** gewählt, ändert *Übernehmen* nur die ausgefüllten Felder – so bekommen z. B.
+  20 Kanäle auf einmal Leistung *Niedrig*.
+- Namen haben höchstens 12 Zeichen; Umlaute werden umschrieben (ä → ae).
+
+**Rechts – vier Seiten:**
+
+| Seite | Was sie kann |
+|---|---|
+| **Frequenzlisten** | Fertige Listen zum Einfügen: Anruf & Satelliten (145,500 / 433,500, APRS, ISS), 2 m Simplex V16–V46, 70 cm Simplex U272–U288, 2 m Relaisraster RV48–RV63 (−600 kHz), 70 cm Relaisraster RU692–RU754 (−7,6 MHz), PMR446 (16), Freenet (6), LPD 433 (69), Seefunk, Flugfunk. PMR, Freenet, LPD, See- und Flugfunk sind *Nur Empfang* – das K5Plus ist dafür nicht zugelassen. |
+| **Bandlisten** | Alle Bänder mit Bereich und ob gesendet werden darf, dazu der Bandplan (IARU Region 1, vereinfacht) für 2 m und 70 cm. **Raster erzeugen:** von/bis, Schritt (2,5 bis 100 kHz, auch 8,33 kHz für Flugfunk), Namensvorsatz, Ablage, Nur Empfang, Schmal – ergibt bis zu 1000 Kanäle. |
+| **Relais** | Analoge FM-Relais für 2 m und 70 cm **rund um den eigenen Standort** (QTH-Locator wie `JO31OK` oder Breite, Länge) im gewählten Umkreis, sortiert nach Entfernung. Quellen: **OpenStreetMap** (frei, ohne Anmeldung), **repeatermap.de** (braucht einen Zugangsschlüssel vom Betreiber) oder eine **Tabelle (CSV)**, z. B. eine Relaisliste aus dem Netz. Digitale Relais (DMR, D-Star, C4FM …) werden ausgelassen. Name des Kanals: Rufzeichen, Rufzeichen + Ort oder Ort; Subton senden, auf Wunsch auch beim Empfang. Im Kommentar stehen Ort, Locator und Entfernung. Die Liste lässt sich als CSV speichern. |
+| **Prüfen** | Findet Frequenzen außerhalb des Geräts, Senden außerhalb der Amateurfunkbänder (mit `FLOCK = CE HAM` gesperrt), Frequenzen neben dem üblichen Raster, zu lange Namen und doppelte Kanäle. Doppelklick springt zum Kanal. |
+
+<p align="center"><img src="../../screenshots/editor-baender.png" width="640" alt="Kanal-Editor mit Bandliste und Bandplan"></p>
+
+**Ans Gerät:** *Vom Gerät lesen* und *Aufs Gerät schreiben* nutzen den Anschluss aus *1 · Gerät* und laufen wie
+Sichern und Zurückspielen (4.10): Gerät **normal** einschalten; bei der Werks-Firmware fragt der Editor
+zwischendurch nach einem Neustart. Geschrieben werden alle 1000 Plätze, Einstellungen bleiben. Vorher die
+alte Liste sichern.
+
+Ohne Fenster: `python tools/n8_cps.py vorlagen`, `… vorlage Liste.img pmr446`, `… relais Liste.img JO31OK 40`,
+`… pruefen Liste.img`, `… csv Liste.img Liste.csv`, `… import Liste.img Tabelle.csv`.
+
+> **Wichtig.** Senden nur mit Amateurfunk-Zulassung und nur, wo es erlaubt ist – ab Werk lässt N8-K5Plus
+> nur 144–146 und 430–440 MHz zu (`FLOCK = CE HAM`). Relaisdaten aus OpenStreetMap und anderen Quellen
+> können veraltet sein: Frequenz, Ablage und Subton vor dem ersten Durchgang prüfen. Daten OpenStreetMap:
+> © OpenStreetMap-Mitwirkende, Lizenz ODbL.
 
 ---
 
@@ -702,6 +757,8 @@ und die BAND/SCAN-Taste bei kurzem (`SH`) bzw. langem (`LG`) Drücken tun:
 | Flashen: „denied: cmd=0x03 … Antwort 0x03/0xE…“ | Der Bootloader hat ein Paket abgelehnt; es wurde nichts übernommen. Ab 0.6.5 wiederholt der Flasher das Paket selbst. Kommt die Meldung trotzdem, Protokoll als Issue schicken (die Antwort `0x03/0x..` nennt den Grund). Gerät normal einschalten – es läuft mit der bisherigen Firmware. |
 | Flashen per Bluetooth: „Funktest nicht bestanden“ / `0x03/0xE1` | Funkpausen über 10 ms zerschneiden die Datenpakete; es wurde nichts geschrieben. Gerät aus- und einschalten. Unter Linux kürzeres Verbindungsintervall (4.9) und Flashtest wiederholen, sonst das USB-Kabel nehmen. |
 | Flashen per Bluetooth: „Bootloader antwortet nicht über Bluetooth“ | Es wurde nichts geschrieben, das Gerät ist unverändert. Flash-Modus prüfen (Display dunkel). Mit *Verbindung prüfen* im Normalbetrieb testen, ob der Adapter durchreicht. Zum Flashen das Kabel nehmen. |
+| Kanal-Editor: „OpenStreetMap nicht erreichbar“ | Netz prüfen; der Editor fragt zwei Overpass-Server nacheinander. Bei großem Umkreis dauert die Antwort bis zu einer Minute – Umkreis verkleinern. |
+| Kanal-Editor: repeatermap.de schickt keine Liste | Zugangsschlüssel (Token) fehlt oder ist falsch – er wird beim Betreiber von repeatermap.de beantragt. Sonst OpenStreetMap oder eine CSV-Tabelle nehmen. |
 | **TX PROHIBITED** | Frequenz außerhalb von `FLOCK` oder `TXINH = ON`. |
 | Menü zeigt `EMPTY` | Apps fehlen → `install_all.py` ausführen. |
 | `LDERR` im Menü | App passt nicht zur Firmware-Version → Apps aus demselben Release aufspielen. |
@@ -728,6 +785,11 @@ und die BAND/SCAN-Taste bei kurzem (`SH`) bzw. langem (`LG`) Drücken tun:
   Klon-Protokoll wie CHIRP (`PROGRAMBFNORMALU`, Blöcke zu 64 Byte, Bereiche `0x0000`/`0x9000`/`0xA000`/`0xD000`).
   N8-K5Plus: Programmier-Schnittstelle (`cps_proto.py`, Befehle `R`/`W`). Datei: CHIRP-Bild (`.img`, 0x8380 Byte
   plus Metadaten `BFK5Plus`).
+- **Kanal-Editor (N8-CPS):** Logik in `tools/n8_cps.py` (Kanal kodieren und dekodieren, unbekannte Bits bleiben
+  erhalten; Vorlagen, Bandplan, Raster, Relais aus Overpass/OpenStreetMap, repeatermap.de und CSV; Prüfung),
+  Fenster in `tools/flasher/cps_editor.py`. Leistung im Byte 14: Werk 0/1/2 = Hoch/Niedrig/Mittel,
+  N8 0/1/2 = Hoch/Mittel/Niedrig. Kommentare stehen in den Metadaten der `.img` (`n8_kommentare`), CHIRP
+  übergeht sie.
 - **N8-Flasher:** `tools/flasher/n8_flasher.py` (Python, Tk, pyserial). Er nutzt `tools/flash.py` und
   `tools/cps_proto.py` und wird im Release mit PyInstaller zu einem Programm für Windows und Linux gepackt.
   Bilder und Iconset: `tools/flasher/make_art.py`. Test ohne Gerät: `tools/flasher/test_flasher.py`

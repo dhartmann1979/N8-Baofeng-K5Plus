@@ -4,6 +4,7 @@ Pseudo-Schnittstelle (Linux/macOS) nimmt das Abbild an, danach wird verglichen.
 
   python3 tools/flasher/test_flasher.py [N8-K5Plus.BF ...]
 """
+import json
 import os
 import struct
 import sys
@@ -535,6 +536,110 @@ def test_kanaele() -> None:
     print("ok  Verbindung prüfen: Werks-Firmware, N8-K5Plus und „keine Antwort“ werden erkannt")
 
 
+def test_cps() -> None:
+    """Kanallisten-Editor (n8_cps): Kodierung, Vorlagen, Raster, Relais, CSV – ohne Gerät."""
+    import n8_cps as P
+
+    # Jeder Subton hin und zurück, Schreibweisen
+    for t in P.TONES:
+        assert P.tone_decode(P.tone_encode(t)) == t, t
+    assert P.norm_tone("88,5 Hz") == "88.5" and P.norm_tone("D23") == "D023N" and P.norm_tone("023I") == "D023I"
+    assert P.parse_mhz("145,5") == 145_500_000 and P.parse_mhz("446006250") == 446_006_250
+
+    # Leistung: Werk 0/1/2 = H/L/M, N8 0/1/2 = H/M/L; unbekannte Bits bleiben
+    c = P.Channel(rx=145_500_000, power="L", scramble=2)
+    assert c.encode("werk")[14] == 0x21 and c.encode("n8")[14] == 2
+    raw = bytearray(c.encode("werk"))
+    raw[15] |= 0x81
+    raw[16:20] = b"\x12\x34\x56\x78"
+    d = P.Channel.decode(bytes(raw), "werk")
+    assert d.power == "L" and d.scramble == 2 and d.encode("werk") == bytes(raw)
+
+    # Bytes passen zur bisherigen Kanalsicherung (n8_kanaele.decode_channel)
+    rep = P.Channel(rx=439_087_500, name="DB0TST")
+    rep.set_tx(431_487_500)
+    rep.tone_tx = "67.0"
+    m = K.decode_channel(rep.encode("werk"))
+    assert (m["freq"], m["duplex"], m["offset"], m["tmode"], m["rtone"], m["name"]) == \
+        (439_087_500, "-", 7_600_000, "Tone", 67.0, "DB0TST")
+    assert K.decode_channel(P.Channel(rx=446_006_250, duplex="off").encode())["duplex"] == "off"
+
+    # Vorlagen, Datei, Ziel-Firmware wechseln, CSV
+    cp = P.Codeplug(layout="werk")
+    n = 0
+    for key in P.TEMPLATES:
+        n += len(cp.place(P.template(key)))
+    assert cp.used() == n and n > 150
+    assert {c.rx for c in P.template("pmr446")} == {446_006_250 + i * 12_500 for i in range(16)}
+    assert all(c.tx is None for c in P.template("freenet"))
+    assert P.template("relais70")[0].tx == 431_050_000
+    cp.channels[0].power = "M"
+    img = cp.to_img()
+    back = P.Codeplug.from_img(img)
+    assert back.layout == "werk" and back.to_mem() == cp.to_mem() and back.channels[0].power == "M"
+    assert img[:K.MEM_TOTAL][K.CHAN_BYTES:] == cp.mem[K.CHAN_BYTES:], "Einstellungen verändert"
+    conv = K.convert_layout(cp.to_mem(), "werk", "n8")
+    assert conv[14] == 1 and K.convert_layout(conv, "n8", "werk") == cp.to_mem()
+    back.set_layout("n8")
+    assert back.to_mem()[14] == 1 and P.Codeplug.from_img(back.to_img()).channels[0].power == "M"
+    rows = P.csv_to_channels(cp.to_csv())
+    assert len(rows) == n
+    for (slot, a), b in zip(rows, [c for c in cp.channels if c]):
+        assert (a.rx, a.tx, a.tone_tx, a.tone_rx, a.name, a.narrow, a.scan, a.power) == \
+            (b.rx, b.tx, b.tone_tx, b.tone_rx, b.name, b.narrow, b.scan, b.power), (a, b)
+
+    # Sortieren, Lücken, Doppelte, Prüfung
+    cp.channels[300] = cp.channels[0].copy()
+    assert any(0 in g and 300 in g for g in cp.duplicates())
+    cp.compact()
+    assert cp.channels[cp.used() - 1] and cp.channels[cp.used()] is None
+    cp.sort("freq")
+    fs = [c.rx for c in cp.channels if c]
+    assert fs == sorted(fs)
+    bad = P.Channel(rx=156_800_000)
+    assert any("gesperrt" in t for t in P.check(bad)) and not P.check(P.template("relais2m")[0])
+
+    # Raster und Bandplan
+    r = P.raster(144_000_000, 146_000_000, 25_000, "R", "-", 600_000)
+    assert len(r) == 81 and r[-1].rx == 146_000_000 and r[0].tx == 143_400_000 and r[0].name == "R1"
+    assert len(P.raster(118_000_000, 118_100_000, 8_333)) == 13
+
+    # Relais: Locator, Entfernung, OpenStreetMap, repeatermap.de, Tabelle
+    lat, lon = P.locator_to_latlon("JO31OK")
+    assert P.latlon_to_locator(lat, lon) == "JO31OK"
+    assert abs(P.distance_km((52.52, 13.405), (48.137, 11.575)) - 504) < 3
+    osm = {"elements": [
+        {"type": "node", "lat": 51.45, "lon": 7.25, "tags": {
+            "communication:amateur_radio:repeater": "yes", "communication:amateur_radio:callsign": "DB0TA",
+            "communication:amateur_radio:repeater:frequency_out": "145712500",
+            "communication:amateur_radio:repeater:shift": "-600000",
+            "communication:amateur_radio:repeater:ctcss": "71.9"}},
+        {"type": "way", "center": {"lat": 51.6, "lon": 7.1}, "tags": {
+            "communication:amateur_radio:callsign": "DB0TB",
+            "communication:amateur_radio:repeater:frequency_out": "439.1875 MHz"}},
+        {"type": "node", "lat": 51.4, "lon": 7.2, "tags": {
+            "communication:amateur_radio:callsign": "DB0TC", "communication:amateur_radio:dmr": "yes",
+            "communication:amateur_radio:repeater:frequency_out": "439.4"}},
+        {"type": "node", "lat": 53.5, "lon": 10.0, "tags": {
+            "communication:amateur_radio:callsign": "DB0TD",
+            "communication:amateur_radio:repeater:frequency_out": "145.6"}}]}
+    reps = P.filter_repeaters(P.parse_osm(json.dumps(osm)), (lat, lon), 50)
+    assert [x.call for x in reps] == ["DB0TA", "DB0TB"], reps
+    ch = reps[1].to_channel()
+    assert ch.rx == 439_187_500 and ch.tx == 431_587_500 and "DB0TB" in ch.comment
+    ch = reps[0].to_channel("call", tone_rx=True)
+    assert ch.tx == 145_112_500 and ch.tone_tx == ch.tone_rx == "71.9"
+    rm = P.parse_repeatermap({"relais": [{"call": "db0rm", "rx": "145.0875", "tx": "145.6875", "mode": "FM",
+                                          "locator": "JO31OK", "ctcss": "88.5"},
+                                         {"call": "DB0DM", "tx": "439.1", "rx": "431.5", "mode": "DMR"}]})
+    assert len(rm) == 1 and rm[0].out == 145_687_500 and rm[0].shift == -600_000 and rm[0].lat
+    tab = P.parse_repeater_csv("Rufzeichen;QRG;Ablage;CTCSS;Ort;Locator\nDB0CSV;439,2125;-7,6;123,0;Ort;JO31OK\n")
+    assert tab[0].input == 431_612_500 and tab[0].ctcss == "123.0"
+    assert P.parse_repeater_csv(P.repeater_csv(reps))[0].call == "DB0TA"
+    print(f"ok  Kanal-Editor: {len(P.TONES)} Subtöne, {len(P.TEMPLATES)} Frequenzlisten ({n} Kanäle), "
+          f"{len(P.BANDLIST)} Bänder, Relais aus OSM/repeatermap.de/CSV, Werk↔N8-Leistung")
+
+
 def main() -> int:
     files = [Path(p) for p in sys.argv[1:]] or sorted((HERE.parent.parent / "build/out").glob("*.BF"))
     if not files:
@@ -550,6 +655,7 @@ def main() -> int:
     flash_rejects(files[0])
     flash_lost_acks(files[0])
     test_kanaele()
+    test_cps()
     install_fake_bleak()
     flash_via_fake_ble(files[0])
     return 0
