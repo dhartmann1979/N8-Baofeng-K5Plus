@@ -103,6 +103,11 @@ jobs:
             cp -r build/linux/x64/release/bundle/* "$GITHUB_WORKSPACE/dist/N8-Flasher/"
           fi
           cp README.md "$GITHUB_WORKSPACE/dist/N8-Flasher/LIESMICH.md"
+      - name: USB-Weg mit echter libserialport an Pseudo-Terminals (Öffnen/Schließen, Lesen, Schreiben, Apps)
+        if: runner.os == 'Linux'
+        run: |
+          python3 -m pip install pyserial || python3 -m pip install --break-system-packages pyserial
+          N8_BF_DIR="$GITHUB_WORKSPACE/build/out" sh test/pty/run.sh
       - name: Prüfen ohne Fenster
         if: runner.os == 'Linux'
         working-directory: .

@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../core/applog.dart';
 import '../core/bootloader.dart';
 import '../core/codeplug.dart' show Codeplug, CpsFehler, parseImg;
 import '../core/firmware.dart';
@@ -91,6 +92,7 @@ class _FlasherPageState extends State<FlasherPage> {
   }
 
   void log(String msg) {
+    AppLog.line(msg);
     if (!mounted) return;
     setState(() => logLines.add(msg));
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -103,6 +105,7 @@ class _FlasherPageState extends State<FlasherPage> {
   }
 
   void setStatus(String text, [String icon = 'info']) {
+    AppLog.line('Status: $text');
     if (mounted) {
       setState(() {
         status = text;
@@ -123,7 +126,8 @@ class _FlasherPageState extends State<FlasherPage> {
       log('Anschluss-Fehler: $e');
       setStatus('Anschluss nicht nutzbar – richtiger Anschluss? Kabel fest?', 'achtung');
       await dev.dropBle();
-    } catch (e) {
+    } catch (e, st) {
+      AppLog.error(e, st, 'Flasher');
       log('$e');
       setStatus('Fehler: $e', 'achtung');
       await dev.dropBle();
@@ -725,6 +729,12 @@ class _FlasherPageState extends State<FlasherPage> {
               const Spacer(),
               TextButton(onPressed: () => launchUrl(Uri.parse(releasesUrl)), child: const Text('Releases')),
               TextButton(onPressed: () => launchUrl(Uri.parse(handbuchUrl)), child: const Text('Handbuch')),
+              Tooltip(
+                message: 'Protokolldatei mit allen Schritten und Fehlern:\n${AppLog.path}',
+                child: TextButton(
+                    onPressed: AppLog.path.isEmpty ? null : () => launchUrl(Uri.file(File(AppLog.path).parent.path)),
+                    child: const Text('Protokoll')),
+              ),
             ]),
             const SizedBox(height: 10),
             ClipRRect(

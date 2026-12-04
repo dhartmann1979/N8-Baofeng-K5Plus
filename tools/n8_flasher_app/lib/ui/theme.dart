@@ -200,7 +200,8 @@ Future<void> inform(BuildContext context, String title, String text, {String ico
     builder: (c) => AlertDialog(
       icon: N8Icon(icon, size: 44),
       title: Text(title),
-      content: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 560), child: Text(text)),
+      content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560), child: SingleChildScrollView(child: SelectableText(text))),
       actions: [FilledButton(onPressed: () => Navigator.pop(c), child: const Text('OK'))],
     ),
   );

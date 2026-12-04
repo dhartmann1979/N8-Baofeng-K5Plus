@@ -1,5 +1,21 @@
 # Änderungen
 
+## 0.10.3 – 2026-12-04
+
+- **N8-Flasher stürzt nicht mehr ab:** In 0.10.0 schloss sich das Programm bei Abläufen über das USB-Kabel
+  (z. B. *Vom Gerät lesen* im Kanal-Editor, Sichern, Zurückspielen), weil beim Schließen des Anschlusses
+  ein Speicherbereich doppelt freigegeben wurde. Behoben; außerdem hält der Lese-Ablauf jetzt sicher an,
+  bevor der Anschluss geschlossen wird, und mehrfaches Schließen ist harmlos.
+- **Fehler beenden das Programm nicht mehr:** Unerwartete Fehler erscheinen als Meldung unten im Fenster,
+  der Ablauf bricht ab, das Programm läuft weiter.
+- **Protokolldatei:** Jeder Schritt und jeder Fehler (mit Aufrufstapel) steht sofort in
+  `~/.n8-k5plus-flasher/protokoll.log` (Windows: `%USERPROFILE%\.n8-k5plus-flasher`). Knopf *Protokoll*
+  öffnet den Ordner. Wurde das Programm unerwartet beendet, zeigt es beim nächsten Start die letzten
+  Schritte – bitte die Datei bei Rückmeldungen anhängen.
+- Geprüft mit der echten Schnittstellen-Bibliothek an nachgebauten Geräten (Öffnen/Schließen, Lesen,
+  Schreiben, Flashen, Apps); der Test läuft jetzt bei jedem Build mit.
+- Firmware unverändert zu 0.10.2. Flashen ist endgültig. Senden ab Werk nur mit `FLOCK = CE HAM`.
+
 ## 0.10.2 – 2026-12-04
 
 - **SPECTRUM butterweich:** Die Kurve läuft jetzt während der Messung mit statt nur einmal je Durchlauf

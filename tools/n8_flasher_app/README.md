@@ -9,7 +9,9 @@ Flasher und Kanal-Editor (N8-CPS) für das Baofeng K5Plus in einem Programm – 
 - `lib/ui/` – Oberfläche im N8-Design (Farben wie `src/ui/n8icons.rs`, Iconset und Banner aus
   `tools/flasher/make_art.py`).
 - `test/` – Tests mit nachgebautem Bootloader und nachgebautem N8-Gerät; der Codeplug wird byte-genau gegen
-  die Python-Werkzeuge (`tools/n8_cps.py`) geprüft (`test/fixtures`).
+  die Python-Werkzeuge (`tools/n8_cps.py`) geprüft (`test/fixtures`). `sh test/pty/run.sh` (Linux, root
+  bzw. sudo) prüft den echten USB-Weg mit libserialport an Pseudo-Terminals.
+- Protokoll: `~/.n8-k5plus-flasher/protokoll.log` – jeder Schritt und jeder Fehler mit Aufrufstapel.
 
 ```sh
 flutter test                       # Tests

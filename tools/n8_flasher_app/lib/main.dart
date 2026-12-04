@@ -13,6 +13,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
+import 'core/applog.dart';
 import 'core/firmware.dart';
 import 'ui/device.dart';
 import 'ui/editor_page.dart';
@@ -32,8 +33,33 @@ Future<void> main(List<String> args) async {
       exit(1);
     }
   }
-  WidgetsFlutterBinding.ensureInitialized();
-  runApp(N8App(startEditor: args.contains('--editor')));
+  runZonedGuarded(() {
+    WidgetsFlutterBinding.ensureInitialized();
+    AppLog.init(appVersion);
+    // Kein Fehler soll das Fenster schließen: alles ins Protokoll und als Meldung unten im Fenster.
+    FlutterError.onError = (d) {
+      AppLog.error(d.exception, d.stack, 'Oberfläche');
+      FlutterError.presentError(d);
+    };
+    ui.PlatformDispatcher.instance.onError = (e, st) {
+      reportError(e, st);
+      return true;
+    };
+    runApp(N8App(startEditor: args.contains('--editor')));
+  }, reportError);
+}
+
+final messengerKey = GlobalKey<ScaffoldMessengerState>();
+
+/// Unerwarteten Fehler protokollieren und anzeigen – das Programm läuft weiter.
+void reportError(Object e, StackTrace st) {
+  AppLog.error(e, st, 'unbehandelt');
+  messengerKey.currentState?.showSnackBar(SnackBar(
+    backgroundColor: N8.card,
+    duration: const Duration(seconds: 10),
+    content: Text('Fehler: $e\nDer Ablauf wurde abgebrochen, das Programm läuft weiter. Einzelheiten: ${AppLog.path}',
+        style: const TextStyle(color: N8.text)),
+  ));
 }
 
 class N8App extends StatelessWidget {
@@ -45,6 +71,7 @@ class N8App extends StatelessWidget {
     return MaterialApp(
       title: 'N8-Flasher $appVersion – Baofeng K5Plus',
       debugShowCheckedModeBanner: false,
+      scaffoldMessengerKey: messengerKey,
       theme: n8Theme(),
       home: HomePage(startEditor: startEditor),
     );
@@ -63,6 +90,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
   final Devices devices = Devices();
   final GlobalKey shotKey = GlobalKey();
   late TabController tabs;
+  late final AppLifecycleListener _life;
   final env = Platform.environment;
   String? get demo => env['N8_FLASHER_DEMO']?.isNotEmpty == true ? env['N8_FLASHER_DEMO'] : null;
 
@@ -77,10 +105,34 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         ..serial = const [PortEntry('COM3', 'USB-SERIAL CH340')]
         ..selected = 'COM3';
     }
+    _life = AppLifecycleListener(onExitRequested: () async {
+      AppLog.cleanExit();
+      return ui.AppExitResponse.exit;
+    });
+    if (AppLog.lastRunCrashed && demo == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _crashNotice());
+    }
     final shot = env['N8_SCREENSHOT'];
     if (shot != null && shot.isNotEmpty) {
       Timer(const Duration(milliseconds: 2500), () => _capture(shot));
     }
+  }
+
+  @override
+  void dispose() {
+    _life.dispose();
+    super.dispose();
+  }
+
+  Future<void> _crashNotice() async {
+    final last = AppLog.tail();
+    await inform(
+        context,
+        'Programm wurde unerwartet beendet',
+        'Beim letzten Mal hat sich der N8-Flasher unerwartet geschlossen. Das Protokoll liegt in\n${AppLog.path}\n\n'
+            'Bitte bei einer Rückmeldung (Issue auf GitHub) diese Datei anhängen.'
+            '${last.isEmpty ? '' : '\n\nLetzte Schritte:\n$last'}',
+        icon: 'achtung');
   }
 
   Future<void> _capture(String path) async {

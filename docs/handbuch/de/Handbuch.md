@@ -2,14 +2,14 @@
 title: "N8-K5Plus"
 subtitle: "Handbuch – offene Firmware im N8-Design für das Baofeng K5Plus"
 lang: de
-version: "0.10.2"
+version: "0.10.3"
 ---
 
 <p align="center"><img src="../../../assets/brand/n8-k5plus-banner.png" width="520" alt="N8 K5Plus"></p>
 
 # N8-K5Plus – Handbuch
 
-Version 0.10.2 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
+Version 0.10.3 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
 
 Dieses Handbuch beschreibt alles vom Prüfen des Geräts bis zum ersten Durchgang. Wer nur schnell
 loslegen will, findet die Kurzfassung in der [Anleitung](../../anleitung/de/README.md). Als PDF liegt
@@ -300,7 +300,11 @@ Flasher und Kanal-Editor sind zwei Reiter in einem Fenster.
 
 Statt des Kabels kann der Flasher auch den Bluetooth-Adapter **TIDRADIO TD-BL-1** nutzen (Kapitel 4.9).
 
-Die Dateien merkt sich der Flasher im Ordner `.n8-k5plus-flasher` im Benutzerordner.
+Die Dateien merkt sich der Flasher im Ordner `.n8-k5plus-flasher` im Benutzerordner. Dort schreibt er auch
+die **Protokolldatei** `protokoll.log` mit jedem Schritt und jedem Fehler (Knopf *Protokoll* öffnet den Ordner).
+Unerwartete Fehler erscheinen als Meldung unten im Fenster, das Programm läuft weiter. Hat es sich doch einmal
+unerwartet geschlossen, zeigt es beim nächsten Start die letzten Schritte – die Datei bitte an eine
+Rückmeldung (Issue) anhängen.
 Windows warnt beim ersten Start („Der Computer wurde durch Windows geschützt“), weil das Programm nicht
 signiert ist: *Weitere Informationen* → *Trotzdem ausführen*. Unter Linux braucht der Benutzer Zugriff auf
 die Schnittstelle (Gruppe `dialout`), für Bluetooth BlueZ. Selbst bauen: Flutter installieren, dann in
@@ -807,6 +811,7 @@ das N8-Menü mit Hinweis.
 | Flashen per Bluetooth: „Bootloader antwortet nicht über Bluetooth“ | Es wurde nichts geschrieben, das Gerät ist unverändert. Flash-Modus prüfen (Display dunkel). Mit *Verbindung prüfen* im Normalbetrieb testen, ob der Adapter durchreicht. Zum Flashen das Kabel nehmen. |
 | Kanal-Editor: „OpenStreetMap nicht erreichbar“ | Netz prüfen; der Editor fragt zwei Overpass-Server nacheinander. Bei großem Umkreis dauert die Antwort bis zu einer Minute – Umkreis verkleinern. |
 | Kanal-Editor: repeatermap.de schickt keine Liste | Zugangsschlüssel (Token) fehlt oder ist falsch – er wird beim Betreiber von repeatermap.de beantragt. Sonst OpenStreetMap oder eine CSV-Tabelle nehmen. |
+| N8-Flasher 0.10.0 schließt sich beim Lesen/Sichern/Zurückspielen über USB | Fehler in 0.10.0 – Flasher ab 0.10.3 nehmen. Zeigt ein neuerer Flasher so etwas, `protokoll.log` (Knopf *Protokoll*) an ein Issue anhängen. |
 | **TX PROHIBITED** | Frequenz außerhalb von `FLOCK` oder `TXINH = ON`. |
 | Menü zeigt `EMPTY` (unten *Apps im Flasher aufspielen*) | Apps fehlen → Gerät normal einschalten, im N8-Flasher *Apps + Startbild aufspielen* (oder `install_all.py`). |
 | `LDERR` im Menü | App passt nicht zur Firmware-Version → Apps aus demselben Release aufspielen. |

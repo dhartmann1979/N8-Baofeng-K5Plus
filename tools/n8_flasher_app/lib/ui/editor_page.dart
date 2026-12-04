@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/ble_link.dart' show cacheDir;
+import '../core/applog.dart';
 import '../core/codeplug.dart';
 import '../core/kanaele.dart' as kanaele;
 import '../core/link.dart';
@@ -142,10 +143,14 @@ class _EditorPageState extends State<EditorPage> with SingleTickerProviderStateM
   }
 
   // --- Zustand ---------------------------------------------------------------------------------
-  void setStatus(String t, [String icon = 'info']) => setState(() {
-        status = t;
-        statusIcon = icon;
-      });
+  void setStatus(String t, [String icon = 'info']) {
+    AppLog.line('Editor: $t');
+    if (!mounted) return;
+    setState(() {
+      status = t;
+      statusIcon = icon;
+    });
+  }
 
   void snapshot() {
     undoStack.add([for (final c in cp.channels) c?.copy()]);
@@ -620,7 +625,8 @@ class _EditorPageState extends State<EditorPage> with SingleTickerProviderStateM
     });
     try {
       await fn();
-    } catch (e) {
+    } catch (e, st) {
+      AppLog.error(e, st, 'Kanal-Editor');
       setStatus('Fehler: $e', 'achtung');
       await dev.dropBle();
     } finally {
