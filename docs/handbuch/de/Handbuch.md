@@ -2,14 +2,14 @@
 title: "N8-K5Plus"
 subtitle: "Handbuch – offene Firmware im N8-Design für das Baofeng K5Plus"
 lang: de
-version: "0.10.4"
+version: "0.10.5"
 ---
 
 <p align="center"><img src="../../../assets/brand/n8-k5plus-banner.png" width="520" alt="N8 K5Plus"></p>
 
 # N8-K5Plus – Handbuch
 
-Version 0.10.4 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
+Version 0.10.5 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
 
 Dieses Handbuch beschreibt alles vom Prüfen des Geräts bis zum ersten Durchgang. Wer nur schnell
 loslegen will, findet die Kurzfassung in der [Anleitung](../../anleitung/de/README.md). Als PDF liegt
@@ -278,7 +278,7 @@ Flasher und Kanal-Editor sind zwei Reiter in einem Fenster.
 1. **Gerät:** Anschluss wählen (↻ sucht neu) und die Platine angeben – so, wie Taste 8 beim Einschalten
    sie anzeigt (*Wie prüfe ich das?* erklärt es).
 2. **Was aufspielen?**
-   - *Neueste N8-Firmware*: Der Flasher fragt GitHub nach dem neuesten Release und nimmt die Datei für die
+   - *Neueste N8-Firmware*: Der Flasher fragt GitHub nach dem Release mit der höchsten Versionsnummer und nimmt die Datei für die
      gewählte Platine (`N8-K5Plus-…BF` für YP07, `N8-K5Plus-NRF-…BF` für NRF). Klappt das nicht (z. B. kein
      Netz beim Start), fragt **Erneut prüfen** GitHub noch einmal.
    - *Werks-Firmware NRF V0.14 / V0.13*: der Rückweg aus Kapitel 4.7, nur bei NRF wählbar.

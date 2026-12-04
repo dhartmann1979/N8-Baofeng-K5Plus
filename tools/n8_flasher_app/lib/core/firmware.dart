@@ -16,7 +16,7 @@ import 'link.dart';
 
 const String appVersion = String.fromEnvironment('N8_VERSION', defaultValue: 'dev');
 const String repo = 'dhartmann1979/N8-Baofeng-K5Plus';
-const String apiLatest = 'https://api.github.com/repos/$repo/releases/latest';
+const String apiReleases = 'https://api.github.com/repos/$repo/releases?per_page=30';
 const String releasesUrl = 'https://github.com/$repo/releases';
 const String handbuchUrl = 'https://github.com/$repo/blob/main/docs/handbuch/de/Handbuch.md';
 const String ua = 'N8-K5Plus-Flasher';
@@ -83,13 +83,42 @@ Future<Uint8List> httpGet(String url, {ProgressFn? progress, String accept = 'ap
   }
 }
 
-Future<Release> latestRelease() async {
-  final data = jsonDecode(utf8.decode(await httpGet(apiLatest, accept: 'application/vnd.github+json'))) as Map;
-  final assets = <String, String>{
-    for (final a in (data['assets'] as List? ?? const [])) '${a['name']}': '${a['browser_download_url']}'
-  };
-  return Release('${data['tag_name']}', '${data['html_url']}', assets);
+/// Versionsnummer aus einem Tag wie v0.10.5 (sonst null).
+List<int>? versionOf(String tag) {
+  final m = RegExp(r'^v?(\d+)\.(\d+)\.(\d+)$').firstMatch(tag.trim());
+  return m == null ? null : [for (var i = 1; i <= 3; i++) int.parse(m.group(i)!)];
 }
+
+int compareVersions(List<int> a, List<int> b) {
+  for (var i = 0; i < 3; i++) {
+    if (a[i] != b[i]) return a[i].compareTo(b[i]);
+  }
+  return 0;
+}
+
+/// Das Release mit der höchsten Versionsnummer (ohne Vorabversionen und Entwürfe). Nicht „Latest“ von GitHub:
+/// das ist einfach das zuletzt fertig gewordene Release und kann eine ältere Nummer tragen.
+Release newestOf(List data) {
+  Map? best;
+  List<int>? bestV;
+  for (final r in data.whereType<Map>()) {
+    if (r['draft'] == true || r['prerelease'] == true) continue;
+    final v = versionOf('${r['tag_name']}');
+    if (v == null) continue;
+    if (bestV == null || compareVersions(v, bestV) > 0) {
+      best = r;
+      bestV = v;
+    }
+  }
+  if (best == null) throw PruefFehler('Kein Release mit Versionsnummer gefunden.');
+  final assets = <String, String>{
+    for (final a in (best['assets'] as List? ?? const [])) '${a['name']}': '${a['browser_download_url']}'
+  };
+  return Release('${best['tag_name']}', '${best['html_url']}', assets);
+}
+
+Future<Release> latestRelease() async =>
+    newestOf(jsonDecode(utf8.decode(await httpGet(apiReleases, accept: 'application/vnd.github+json'))) as List);
 
 // --- .BF (KDH-Verschlüsselung, n8_wrap.py) -------------------------------------------------------
 const int _pkg = 1024;

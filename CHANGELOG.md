@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.10.5 – 2026-12-04
+
+- **N8-Flasher nimmt immer die höchste Version:** Er fragt nicht mehr GitHubs „Latest“ ab (das ist nur das
+  zuletzt fertig gewordene Release und war kurz 0.10.3 statt 0.10.4), sondern sucht unter den Releases die
+  höchste Versionsnummer, ohne Vorabversionen.
+- Enthält alles aus 0.10.3 (Flasher stürzt beim USB-Anschluss nicht mehr ab, Protokolldatei
+  `protokoll.log`) und 0.10.4 (Firmware: LAST mit Seite A/B). Firmware unverändert zu 0.10.4.
+- Flashen ist endgültig. Senden ab Werk nur mit `FLOCK = CE HAM`.
+
 ## 0.10.4 – 2026-12-04
 
 - **Letztes Signal mit Seite:** Die Fußzeile zeigt nach dem Empfang immer die Seite und den Pegel des
