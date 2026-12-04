@@ -113,6 +113,9 @@ pub enum ChannelDisplayMode {
     NameFreq,
 }
 
+/// LAST-Markierung blendet in 60 s aus.
+const LAST_FADE_10MS: u16 = 6000;
+
 pub struct App<'a> {
     pub radio: Radio<'a>,
     chip_id: u16,
@@ -131,6 +134,8 @@ pub struct App<'a> {
     last_signal_side: Option<usize>,
 
     last_signal_peak: Option<(u8, u8)>,
+    /// N8: Zeit seit dem letzten Signal in 10 ms (für das Ausblenden der LAST-Markierung)
+    last_signal_age: u16,
     signal_held: bool,
 
     input: DigitInput<VFO_INPUT_DIGITS>,
@@ -317,6 +322,7 @@ impl<'a> App<'a> {
             watching: 0,
             last_signal_side: None,
             last_signal_peak: None,
+            last_signal_age: 0,
             signal_held: false,
             input: DigitInput::new(),
             key_lock: false,
@@ -393,6 +399,16 @@ impl<'a> App<'a> {
 
     /// `ticks` is 10ms units, same cadence as `poll_tot`. An unset clock stays
     /// unset rather than counting up from the epoch.
+    /// N8: Alter des letzten Signals weiterzählen (10-ms-Schritte, bleibt bei 60 s stehen).
+    pub fn poll_signal_age(&mut self, ticks: u16) {
+        self.last_signal_age = self.last_signal_age.saturating_add(ticks).min(LAST_FADE_10MS);
+    }
+
+    /// N8: 0 = Markierung voll, 16 = ganz ausgeblendet (nach 60 s).
+    pub fn last_signal_fade(&self) -> u8 {
+        (self.last_signal_age as u32 * 16 / LAST_FADE_10MS as u32) as u8
+    }
+
     pub fn poll_clock(&mut self, ticks: u16) {
         if self.utc_secs == bf5rh_abi::UTC_NOT_SET {
             return;
@@ -430,6 +446,7 @@ impl<'a> App<'a> {
                 _ => self.rssi_raw,
             };
             self.last_signal_peak = Some((self.watching as u8, peak));
+            self.last_signal_age = 0;
             self.signal_held = true;
         } else {
             self.signal_held = false;

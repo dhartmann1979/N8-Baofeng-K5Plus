@@ -33,6 +33,7 @@ Handbuch, Anleitung, Bildschirmfotos und Releases wie bei allen N8schicht-System
 | 4g7 | Kachelmenü (4×2, Icons 24 px) für N8-Menü und Einstellungsgruppen | ✅ 0.9.5 |
 | 4g8 | Kachelmenü-Fehler am Gerät behoben (Fenster der Einstellungs-App, Wechsel Liste↔Kacheln), Farben ans Display angepasst | ✅ 0.10.1 |
 | 4g9 | SPECTRUM flüssig: Live-Kurve, Glättung, Teil-Neuzeichnen, Apps zeichnen öfter | ✅ 0.10.2 – am Gerät zu prüfen |
+| 4g10 | LAST mit Seite A/B und Pegel, Markierung im Pegelbalken verblasst über 60 s | ✅ 0.10.4 – am Gerät zu prüfen |
 | 4g4 | APRS-Empfang: kein RX-Audio am ADC; FD6818-FSK-Modem (1200 Bd, Sync-Wort) für AX.25 untersuchen, braucht Firmware-Platz | 🔬 Forschung |
 | 4f8 | Idee: N8-eigener Updater (Firmware per CPS in den SPI-Flash laden, dann aus dem RAM umkopieren) – Bluetooth ohne Zeitgrenze | 💡 geplant, falls der Flashtest nicht reicht |
 | 4g | Kanaleditor im Flasher: Vorlagen für Frequenzen/Bänder, Relaislisten laden, N8-Design | ✅ 0.9.0 |

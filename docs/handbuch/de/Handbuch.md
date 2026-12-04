@@ -2,14 +2,14 @@
 title: "N8-K5Plus"
 subtitle: "Handbuch – offene Firmware im N8-Design für das Baofeng K5Plus"
 lang: de
-version: "0.10.3"
+version: "0.10.4"
 ---
 
 <p align="center"><img src="../../../assets/brand/n8-k5plus-banner.png" width="520" alt="N8 K5Plus"></p>
 
 # N8-K5Plus – Handbuch
 
-Version 0.10.3 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
+Version 0.10.4 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
 
 Dieses Handbuch beschreibt alles vom Prüfen des Geräts bis zum ersten Durchgang. Wer nur schnell
 loslegen will, findet die Kurzfassung in der [Anleitung](../../anleitung/de/README.md). Als PDF liegt
@@ -527,7 +527,7 @@ Mit `BOOTSCR` (Kapitel 9.8) lässt sich stattdessen das N8-Startbild oder gar ni
 | Zeile 1 | `VFO` oder Kanalnummer `M001`, beim Empfang `RX` grün, beim Senden `TX` rot |
 | Zeile 2 | Frequenz bzw. Kanalname und Frequenz (je nach `CHDISP`) |
 | Zeile 3 | Farbige **Chips** (seit 0.9.3): Betriebsart (`FM`/`AM`), Leistung (`LOW` grün, `MID` gelb, `HIGH` rot, feste Leistung wie `0.5W` blau), Ton (`Tone`, `TSQL`, `DTCS` …), Ablage (`+`/`−`), Bandbreite (`NAR`/`WIDE`), `R` bei Umkehr |
-| Fußzeile | S-Meter mit dBm und S-Stufe beim Empfang, Mikrofonpegel (`MIC`) beim Senden, sonst `LAST --` mit dem letzten Signal |
+| Fußzeile | S-Meter mit dBm und S-Stufe beim Empfang, Mikrofonpegel (`MIC`) beim Senden, sonst `LAST A -28dBm` mit Seite und Pegel des letzten Signals (`LAST --`, solange noch keins da war) |
 
 ### 5.3 Empfangen und Senden
 
@@ -539,6 +539,13 @@ Mit `BOOTSCR` (Kapitel 9.8) lässt sich stattdessen das N8-Startbild oder gar ni
 Beim **Empfang** erscheint `RX` in Grün, das S-Meter zeigt Pegel in dBm und S-Stufen (`+12` heißt
 12 dB über S9). Beim **Senden** wird der Streifen rot, oben links läuft die Sendezeit, unten zeigt
 `MIC` den Mikrofonpegel – rote Balken bis etwa zur Mitte sind ideal. Das S-Meter steigt sofort und fällt sanft ab (geglättet), damit es nicht springt.
+
+<p align="center"><img src="../../screenshots/letztes-signal.png" width="320" alt="Letztes Signal mit verblassender Markierung"></p>
+
+Ist das Signal weg, zeigt die Fußzeile das **letzte Signal**: `LAST`, die Seite (`A` oder `B`) und den
+höchsten Pegel, z. B. `LAST B -28dBm`. Im Pegelbalken bleibt das Segment dieses Pegels farbig
+markiert und **verblasst langsam über 60 Sekunden**, bis es wie die leeren Segmente aussieht – so
+sieht man auf einen Blick, wie lange das Signal her ist. Ein neues Signal setzt Anzeige und Markierung neu.
 
 ### 5.4 Zweikanal-Überwachung und Flugfunk
 

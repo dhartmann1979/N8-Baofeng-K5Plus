@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.10.4 – 2026-12-04
+
+- **Letztes Signal mit Seite:** Die Fußzeile zeigt nach dem Empfang immer die Seite und den Pegel des
+  letzten Signals, z. B. `LAST B -28dBm` (bisher stand `A`/`B` nur bei Zweikanal-Überwachung).
+- **Markierung verblasst:** Das markierte Segment im Pegelbalken verblasst über 60 Sekunden langsam
+  bis zur Farbe der leeren Segmente – man sieht, wie lange das Signal her ist.
+
 ## 0.10.3 – 2026-12-04
 
 - **N8-Flasher stürzt nicht mehr ab:** In 0.10.0 schloss sich das Programm bei Abläufen über das USB-Kabel

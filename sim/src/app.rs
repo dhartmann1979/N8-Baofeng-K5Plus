@@ -105,6 +105,9 @@ pub struct App<'a> {
     pub volt_cv: u16,
     /// feste Sendeleistung (N8), `None` = Kanal L/M/H
     pub fixed_power: Option<&'static str>,
+    /// letztes Signal (Seite, dBm) und Ausblendstufe 0…16
+    pub last_peak: Option<(usize, i32)>,
+    pub fade: u8,
 }
 
 impl<'a> App<'a> {
@@ -137,6 +140,8 @@ impl<'a> App<'a> {
             bars: 4,
             volt_cv: 812,
             fixed_power: None,
+            last_peak: None,
+            fade: 0,
         }
     }
 
@@ -156,8 +161,9 @@ impl<'a> App<'a> {
     pub fn is_key_locked(&self) -> bool { self.locked }
     pub fn is_monitor(&self) -> bool { false }
     pub fn is_transmitting(&self) -> bool { self.tx }
-    pub fn last_signal_peak(&self) -> Option<(usize, i32)> { None }
+    pub fn last_signal_peak(&self) -> Option<(usize, i32)> { self.last_peak }
     pub fn last_signal_side(&self) -> Option<usize> { None }
+    pub fn last_signal_fade(&self) -> u8 { self.fade }
     pub fn master_index(&self) -> usize { self.master }
     pub fn mic_level(&self) -> u8 { self.mic }
     pub fn no_channels_notice(&self) -> bool { false }
@@ -247,6 +253,12 @@ pub fn scenes() -> Vec<(&'static str, App<'static>)> {
     a.bars = 2;
     a.volt_cv = 742;
     v.push(("sendesperre", a));
+
+    // Letztes Signal auf Seite B, Markierung halb ausgeblendet (nach 30 s)
+    let mut a = App::base();
+    a.last_peak = Some((1, -28));
+    a.fade = 8;
+    v.push(("letztes-signal", a));
 
     v
 }

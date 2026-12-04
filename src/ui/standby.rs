@@ -108,6 +108,8 @@ struct MeterState {
     s_number: u8,
     over_s9: i32,
     side: Option<u8>,
+    /// N8: Ausblenden der LAST-Markierung, 0 (voll) … 16 (weg)
+    fade: u8,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -911,18 +913,22 @@ const S_METER_BAR_X: i32 =
 const MIC_BAR_X: i32 = MARGIN + 22;
 const METER_REFRESH_EVERY: u8 = 32;
 
-fn draw_seg<D>(lcd: &mut D, x: i32, base_y: i32, i: u8, fixed: Option<Rgb565>)
-where
-    D: DrawTarget<Color = Rgb565>,
-{
-    let h = (i as i32 + 1).min(SEG_MAX_H);
-    let color = fixed.unwrap_or(if i < 9 {
+fn seg_color(i: u8) -> Rgb565 {
+    if i < 9 {
         GREEN
     } else if i < 12 {
         AMBER
     } else {
         ALERT
-    });
+    }
+}
+
+fn draw_seg<D>(lcd: &mut D, x: i32, base_y: i32, i: u8, fixed: Option<Rgb565>)
+where
+    D: DrawTarget<Color = Rgb565>,
+{
+    let h = (i as i32 + 1).min(SEG_MAX_H);
+    let color = fixed.unwrap_or(seg_color(i));
     fill(
         lcd,
         x + i as i32 * SEG_PITCH,
@@ -972,6 +978,7 @@ fn meter_state(app: &app::App) -> MeterState {
             s_number: 0,
             over_s9: 0,
             side: None,
+            fade: 0,
         };
     }
 
@@ -986,6 +993,7 @@ fn meter_state(app: &app::App) -> MeterState {
             s_number: app.s_meter_s_number(),
             over_s9: app.s_meter_over_s9_dbm(),
             side: dual.then(|| app.watching_index() as u8),
+            fade: 0,
         }
     } else {
         match app.last_signal_peak() {
@@ -996,7 +1004,9 @@ fn meter_state(app: &app::App) -> MeterState {
                 dbm: Some(dbm),
                 s_number: 0,
                 over_s9: 0,
-                side: dual.then_some(side as u8),
+                // N8: immer sagen, auf welcher Seite (A/B) das letzte Signal war
+                side: Some(side as u8),
+                fade: app.last_signal_fade(),
             },
             None => MeterState {
                 tx: false,
@@ -1006,6 +1016,7 @@ fn meter_state(app: &app::App) -> MeterState {
                 s_number: 0,
                 over_s9: 0,
                 side: None,
+                fade: 0,
             },
         }
     }
@@ -1059,7 +1070,7 @@ fn draw_meter<D>(
         });
     let level_changed = mode_changed
         || prev
-            .map_or(true, |p| (p.level, p.live) != (state.level, state.live));
+            .map_or(true, |p| (p.level, p.live, p.fade) != (state.level, state.live, state.fade));
 
     if mode_changed {
         fill(lcd, 0, METER_TOP, SCREEN_W, METER_H, BG);
@@ -1133,8 +1144,14 @@ fn draw_meter<D>(
             );
         } else {
             draw_bar(lcd, S_METER_BAR_X, base_y, 0, S_METER_SEGS, None);
-            if state.level > 0 {
-                draw_seg(lcd, S_METER_BAR_X, base_y, state.level - 1, None);
+            if state.level > 0 && state.fade < 16 {
+                // N8: Markierung blendet in 60 s langsam zur leeren Segmentfarbe aus
+                let i = state.level - 1;
+                let c = seg_color(i);
+                let k = state.fade as i32;
+                let mix = |a: u8, b: u8| (a as i32 + (b as i32 - a as i32) * k / 16) as u8;
+                let faded = Rgb565::new(mix(c.r(), HAIR.r()), mix(c.g(), HAIR.g()), mix(c.b(), HAIR.b()));
+                draw_seg(lcd, S_METER_BAR_X, base_y, i, Some(faded));
             }
         }
     }
