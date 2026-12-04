@@ -13,7 +13,7 @@ if command -v flutter >/dev/null 2>&1 && command -v xvfb-run >/dev/null 2>&1; th
   flutter build linux --release --dart-define=N8_VERSION=${N8_VERSION:-dev} >/dev/null
   APP=build/linux/x64/release/bundle/n8-flasher
   shot() { # Datei Bildschirm [Seite]
-    N8_SCREENSHOT="$OUT/$1" N8_SCREEN=$2 N8_CPS_SEITE=${3:-0} N8_FLASHER_DEMO=${N8_VERSION:-v0.10.1} \
+    N8_SCREENSHOT="$OUT/$1" N8_SCREEN=$2 N8_CPS_SEITE=${3:-0} N8_FLASHER_DEMO=${N8_VERSION:-v0.10.2} \
       N8_FLASHER_CACHE=$(mktemp -d) xvfb-run -a -s "-screen 0 1600x1100x24" "$APP" >/dev/null 2>&1 && echo "$OUT/$1"
   }
   shot flasher.png flasher

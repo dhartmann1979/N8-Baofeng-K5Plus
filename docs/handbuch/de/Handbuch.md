@@ -2,14 +2,14 @@
 title: "N8-K5Plus"
 subtitle: "Handbuch – offene Firmware im N8-Design für das Baofeng K5Plus"
 lang: de
-version: "0.10.1"
+version: "0.10.2"
 ---
 
 <p align="center"><img src="../../../assets/brand/n8-k5plus-banner.png" width="520" alt="N8 K5Plus"></p>
 
 # N8-K5Plus – Handbuch
 
-Version 0.10.1 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
+Version 0.10.2 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
 
 Dieses Handbuch beschreibt alles vom Prüfen des Geräts bis zum ersten Durchgang. Wer nur schnell
 loslegen will, findet die Kurzfassung in der [Anleitung](../../anleitung/de/README.md). Als PDF liegt
@@ -642,7 +642,7 @@ Platz ist nur als Rahmen zu sehen.
 | ∿ grün | **SCANQT** | CTCSS-/DCS-Ton eines empfangenen Signals finden und übernehmen |
 | 🔍 hellblau | **SEARCH** | Frequenz eines Senders in der Nähe finden |
 | ⚙ orange | **SETTINGS** | alle Einstellungen (Kapitel 9) |
-| ▮ blau | **SPECTRUM** | Spektrumanzeige über einen Frequenzbereich |
+| ▮ blau | **SPECTRUM** | Spektrumanzeige über einen Frequenzbereich mit Wasserfall. Seit 0.10.2 **flüssig**: Die Kurve läuft während der Messung mit, steigt schnell und fällt sanft, und es werden nur die Spalten neu gezeichnet, die sich ändern |
 
 Ein leerer Rahmen (Name `EMPTY`) ist ein freier Platz. Fehlt eine App, wurde `install_all.py` nicht ausgeführt
 (Kapitel 4.4). **Steht überall `EMPTY`** (dann als Liste statt Kacheln), sind nach dem Flashen noch keine Apps drauf – dann steht unten

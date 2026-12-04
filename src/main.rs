@@ -472,7 +472,8 @@ fn main() -> ! {
             );
         }
 
-        if fast_tick % 15 == 0 {
+        // N8: Apps (z. B. SPECTRUM) dreimal so oft zeichnen lassen – flüssige Anzeige
+        if (!running_app && fast_tick % 15 == 0) || (running_app && fast_tick % 5 == 1) {
             if !app.is_transmitting()
                 && !app.power_save_is_asleep()
                 && !running_app

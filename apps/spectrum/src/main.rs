@@ -87,7 +87,8 @@ const DEFAULT_DWELL_100US: u16 = 30;
 const DWELL_MIN_100US: u16 = 2;
 const DWELL_MAX_100US: u16 = 120;
 
-const TICK_BUDGET_100US: u32 = 500;
+// N8: kurze Messhäppchen, damit zwischendurch oft gezeichnet wird (flüssige Anzeige)
+const TICK_BUDGET_100US: u32 = 120;
 
 const FREQ_INPUT_DIGITS: usize = 6;
 
@@ -136,6 +137,11 @@ struct State {
 
     trace_y: [u8; SCREEN_W],
     peak_y: [u8; SCREEN_W],
+    // N8: trace_y/peak_y sind zugleich das, was auf dem Display steht
+    drawn_trig: i16,
+    drawn_marker: i32,
+    live: bool,
+    wf_dirty: bool,
 
     wf_head: u8,
     wf_fill: u8,
@@ -184,6 +190,10 @@ static mut STATE: State = State {
     input_len: 0,
     trace_y: [GRAPH_BOTTOM as u8; SCREEN_W],
     peak_y: [GRAPH_BOTTOM as u8; SCREEN_W],
+    drawn_trig: -1,
+    drawn_marker: -2,
+    live: false,
+    wf_dirty: true,
     wf_head: 0,
     wf_fill: 0,
     dirty: true,
@@ -193,6 +203,7 @@ static mut STATE: State = State {
 };
 
 static mut ROW: [u16; SCREEN_W] = [0; SCREEN_W];
+static mut COL: [u16; (GRAPH_BOTTOM - GRAPH_TOP + 1) as usize] = [0; (GRAPH_BOTTOM - GRAPH_TOP + 1) as usize];
 
 static mut WF: [u8; WF_POOL] = [0; WF_POOL];
 
@@ -432,6 +443,7 @@ fn tick(api: &Api, _dt_100us: u32) -> AppResult {
     }
     if st.listening {
         poll_listen(api, st);
+        st.live = true;
         return AppResult::Continue;
     }
 
@@ -448,6 +460,7 @@ fn tick(api: &Api, _dt_100us: u32) -> AppResult {
         }
     }
 
+    st.live = true; // laufende Messung sofort zeigen, nicht erst nach dem ganzen Durchlauf
     let now = (api.uptime_100us)();
     if swept {
         st.sweep_start_100us = now;
@@ -455,7 +468,8 @@ fn tick(api: &Api, _dt_100us: u32) -> AppResult {
         st.noise_top_raw = st.percentile(NOISE_TOP_PERCENT, st.noise_top_raw);
         st.apply_trigger();
         st.wf_push();
-        st.dirty = true;
+        st.wf_dirty = true;
+        st.status_dirty = true;
 
         let over = st.sweep_max >= st.trigger_level;
         let latch = st.auto_listen && !st.listen_inhibit && over;
@@ -813,54 +827,95 @@ fn fill_color(y: i16) -> u16 {
     (g << 5) | b
 }
 
-fn recompute_trace(st: &mut State) {
-    for x in 0..SCREEN_W {
-        let y = rssi_to_y(st.column_value(x), st.rssi_ceiling);
-        st.trace_y[x] = y as u8;
-        if y <= st.peak_y[x] as i16 {
-            st.peak_y[x] = y as u8;
-        } else if st.peak_y[x] < GRAPH_BOTTOM as u8 {
-            st.peak_y[x] += 1;
-        }
+/// Eine Spalte weich nachführen – steigt schnell (halber Weg je Bild), fällt sanft (Viertel je Bild).
+fn step_column(st: &mut State, x: usize) {
+    let target = rssi_to_y(st.column_value(x), st.rssi_ceiling);
+    let cur = st.trace_y[x] as i16;
+    let y = if target < cur {
+        target + (cur - target) / 2
+    } else {
+        cur + ((target - cur) + 3) / 4
+    };
+    st.trace_y[x] = y as u8;
+    if y <= st.peak_y[x] as i16 {
+        st.peak_y[x] = y as u8;
+    } else if st.peak_y[x] < GRAPH_BOTTOM as u8 {
+        st.peak_y[x] += 1;
     }
 }
 
-fn render_graph(api: &Api, st: &State) {
-    let row = unsafe { &mut *core::ptr::addr_of_mut!(ROW) };
+#[inline(never)]
+fn graph_pixel(st: &State, x: usize, y: i16, trig_y: i16, marker_x: i32) -> u16 {
+    let ty = st.trace_y[x] as i16;
+    if y == ty {
+        TRACE
+    } else if y > ty {
+        fill_color(y)
+    } else if y == st.peak_y[x] as i16 {
+        PEAKLINE
+    } else if y == trig_y {
+        if x % 4 < 2 {
+            TRIGLINE
+        } else {
+            BLACK
+        }
+    } else if x as i32 == marker_x {
+        MARKER
+    } else if (y - GRAPH_TOP) % 22 == 0 || y == GRAPH_BOTTOM || x % 32 == 0 {
+        GRID
+    } else {
+        BLACK
+    }
+}
+
+/// Graph zeichnen: ganz (nach Tasten oder Linienwechsel) oder nur die Spalten, die sich geändert haben.
+fn render_graph(api: &Api, st: &mut State, full: bool) {
     let trig_y = rssi_to_y(st.trigger_level, st.rssi_ceiling);
     let marker_x = if st.peak_valid {
         bin_to_column(st, st.peak_bin) as i32
     } else {
         -1
     };
-
-    for y in GRAPH_TOP..=GRAPH_BOTTOM {
-        let fill = fill_color(y);
-        let grid_row = (y - GRAPH_TOP) % 22 == 0 || y == GRAPH_BOTTOM;
+    let full = full || trig_y != st.drawn_trig;
+    if full {
         for x in 0..SCREEN_W {
-            let ty = st.trace_y[x] as i16;
-            row[x] = if y == ty {
-                TRACE
-            } else if y > ty {
-                fill
-            } else if y == st.peak_y[x] as i16 {
-                PEAKLINE
-            } else if y == trig_y {
-                if x % 4 < 2 {
-                    TRIGLINE
-                } else {
-                    BLACK
-                }
-            } else if x as i32 == marker_x {
-                MARKER
-            } else if grid_row || x % 32 == 0 {
-                GRID
-            } else {
-                BLACK
-            };
+            step_column(st, x);
         }
-        (api.blit)(0, y, SCREEN_W as u16, 1, row.as_ptr());
+        let row = unsafe { &mut *core::ptr::addr_of_mut!(ROW) };
+        for y in GRAPH_TOP..=GRAPH_BOTTOM {
+            for x in 0..SCREEN_W {
+                row[x] = graph_pixel(st, x, y, trig_y, marker_x);
+            }
+            (api.blit)(0, y, SCREEN_W as u16, 1, row.as_ptr());
+        }
+    } else {
+        let col = unsafe { &mut *core::ptr::addr_of_mut!(COL) };
+        for x in 0..SCREEN_W {
+            let (ot, op) = (st.trace_y[x], st.peak_y[x]);
+            step_column(st, x);
+            let (nt, np) = (st.trace_y[x], st.peak_y[x]);
+            let xm = x as i32;
+            let marker_moved = st.drawn_marker != marker_x && (xm == marker_x || xm == st.drawn_marker);
+            if nt == ot && np == op && !marker_moved {
+                continue;
+            }
+            // nur den Bereich zwischen alter und neuer Linie neu schreiben
+            let (y0, y1) = if marker_moved {
+                (GRAPH_TOP, GRAPH_BOTTOM)
+            } else {
+                (ot.min(nt).min(op).min(np) as i16, ot.max(nt).max(op).max(np) as i16)
+            };
+            let (y0, y1) = (y0.max(GRAPH_TOP), y1.min(GRAPH_BOTTOM));
+            let mut n = 0;
+            for y in y0..=y1 {
+                col[n] = graph_pixel(st, x, y, trig_y, marker_x);
+                n += 1;
+            }
+            (api.blit)(x as i16, y0, 1, n as u16, col.as_ptr());
+        }
     }
+    st.drawn_trig = trig_y;
+    st.drawn_marker = marker_x;
 }
 
 fn render_waterfall(api: &Api, st: &State) {
@@ -906,7 +961,8 @@ fn bin_to_column(st: &State, bin: u16) -> usize {
 
 fn draw(api: &Api) -> AppResult {
     let st = state();
-    if !st.dirty && !st.full_redraw {
+    let full = st.dirty || st.full_redraw;
+    if !full && !st.live && !st.wf_dirty {
         if st.status_dirty {
             draw_status(api, st);
             st.status_dirty = false;
@@ -919,14 +975,21 @@ fn draw(api: &Api) -> AppResult {
         st.full_redraw = false;
     }
 
-    recompute_trace(st);
-    render_graph(api, st);
-    (api.fill_rect)(0, GRAPH_BOTTOM + 1, SCREEN_W as u16, 1, GRID);
-    render_waterfall(api, st);
-    draw_header(api, st);
-    draw_status(api, st);
+    render_graph(api, st, full);
+    if full {
+        (api.fill_rect)(0, GRAPH_BOTTOM + 1, SCREEN_W as u16, 1, GRID);
+        draw_header(api, st);
+    }
+    if full || st.wf_dirty {
+        render_waterfall(api, st);
+    }
+    if full || st.status_dirty {
+        draw_status(api, st);
+    }
 
     st.dirty = false;
+    st.live = false;
+    st.wf_dirty = false;
     st.status_dirty = false;
     AppResult::Continue
 }

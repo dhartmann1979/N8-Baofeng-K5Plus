@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.10.2 – 2026-12-04
+
+- **SPECTRUM butterweich:** Die Kurve läuft jetzt während der Messung mit statt nur einmal je Durchlauf
+  zu springen; sie steigt schnell und fällt sanft (geglättet). Gezeichnet werden nur noch die Spalten und
+  Bereiche, die sich ändern, und Apps dürfen dreimal so oft zeichnen. Die Messung läuft in kurzen
+  Häppchen (12 ms statt 50 ms), damit zwischendurch oft ein neues Bild kommt. Der Wasserfall rückt
+  weiter je Durchlauf.
+- Die App SPECTRUM bitte neu aufspielen (*Apps + Startbild aufspielen*).
+
 ## 0.10.1 – 2026-12-03
 
 - **Kachelmenü repariert (am Gerät):** In den Einstellungen vermischten sich Kacheln und alte Liste, und
