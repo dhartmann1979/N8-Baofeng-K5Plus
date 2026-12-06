@@ -238,3 +238,34 @@ where
         .map(|b| Rgb565::from(RawU16::new(u16::from_le_bytes([b[0], b[1]]))));
     lcd.fill_contiguous(&area, pixels).ok();
 }
+
+/// N8-Absturzprotokoll (wie beim N8-GD-88): nach einem Neustart durch einen Fehler einmal
+/// zeigen, was passiert ist – zum Abfotografieren für eine Rückmeldung.
+#[inline(never)]
+pub fn draw_crash<D>(lcd: &mut D, kind: u32, addr: u32, count: u32, chip_id: u16)
+where
+    D: DrawTarget<Color = Rgb565>,
+{
+    clear(lcd);
+    draw_header(lcd, "NEUSTART NACH FEHLER");
+    draw_panel(lcd);
+    let (what, at) = match kind {
+        crate::hal::crash::KIND_FAULT => ("HARDFAULT", "ADRESSE"),
+        crate::hal::crash::KIND_PANIC => ("PANIK", "ADRESSE"),
+        _ => ("APP", "ZEILE"),
+    };
+    draw_row(lcd, 0, "FEHLER", what, GAUGE_LOW);
+    let mut v: TextBuf<10> = TextBuf::new();
+    if kind != crate::hal::crash::KIND_APP {
+        crate::ui::num(&mut v, addr, 8, b'0', 16);
+    } else {
+        crate::ui::dec(&mut v, addr, 0);
+    }
+    draw_row(lcd, 1, at, v.as_str(), FG);
+    let ver = crate::app::FIRMWARE_VERSION;
+    draw_row(lcd, 2, "VERSION", &ver[ver.len().saturating_sub(9)..], ACCENT);
+    let mut n: TextBuf<16> = TextBuf::new();
+    n.write_str("FEHLER NR. ").ok();
+    crate::ui::dec(&mut n, count, 0);
+    draw_footer(lcd, n.as_str(), chip_id);
+}

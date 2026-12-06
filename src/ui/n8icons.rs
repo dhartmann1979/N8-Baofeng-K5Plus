@@ -378,3 +378,35 @@ where
     });
     lcd.draw_iter(pixels).ok();
 }
+
+/// Mondsichel der N8schicht (Logo-Marke in Kopfzeilen, wie beim N8-GD-88).
+pub static MOON: Icon = Icon {
+    color: N8_SKY,
+    rows: art(&[
+        "    ##      ",
+        "  ###    #  ",
+        " ####   ### ",
+        " ###     #  ",
+        "####        ",
+        "####        ",
+        "####        ",
+        "#####       ",
+        " #####      ",
+        " ######     ",
+        "  ########  ",
+        "    ####    ",
+    ]),
+};
+
+/// N8-Marke „☾N8“ für die Kopfzeile: Mondsichel und „N8“, 26 Pixel breit.
+pub fn draw_mark<D>(lcd: &mut D, x: i32, y: i32)
+where
+    D: DrawTarget<Color = Rgb565>,
+{
+    use embedded_graphics::mono_font::{ascii::FONT_6X10, MonoTextStyle};
+    use embedded_graphics::text::Text;
+    draw(lcd, &MOON, x, y, None);
+    Text::new("N8", Point::new(x + 13, y + 9), MonoTextStyle::new(&FONT_6X10, N8_SKY))
+        .draw(lcd)
+        .ok();
+}

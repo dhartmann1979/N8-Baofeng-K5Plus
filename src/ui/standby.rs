@@ -15,7 +15,9 @@ const BG: Rgb565 = n8icons::N8_BG;
 const FG: Rgb565 = Rgb565::WHITE;
 /// N8schicht-Blau #0A84FF.
 const ACCENT: Rgb565 = Rgb565::new(1, 33, 31);
-const STATUS_BG: Rgb565 = n8icons::N8_NAVY;
+/// Statuszeile wie beim N8-GD-88: N8-Himmelblau mit schwarzer Schrift
+const STATUS_BG: Rgb565 = n8icons::N8_SKY;
+const STATUS_FG: Rgb565 = Rgb565::BLACK;
 const AMBER: Rgb565 = Rgb565::new(31, 50, 0);
 const ALERT: Rgb565 = Rgb565::new(31, 8, 4);
 const GREEN: Rgb565 = Rgb565::new(0, 55, 6);
@@ -49,6 +51,7 @@ const LABEL_X: i32 = MARGIN + 22;
 #[derive(Clone, Copy, PartialEq)]
 pub(super) struct Snapshot {
     is_transmitting: bool,
+    receiving: bool,
     power_save: bool,
     dual_standby: bool,
     vox: bool,
@@ -132,9 +135,10 @@ impl Snapshot {
         self.tx_prohibited || self.no_channels_notice
     }
 
-    fn flags(&self) -> (bool, bool, bool, bool, bool) {
+    fn flags(&self) -> (bool, bool, bool, bool, bool, bool) {
         (
             self.is_transmitting,
+            self.receiving,
             self.power_save,
             self.dual_standby,
             self.vox,
@@ -168,6 +172,7 @@ impl Snapshot {
         };
         Snapshot {
             is_transmitting,
+            receiving: app.is_monitor() || app.rssi_open(),
             power_save: app.power_save_active(),
             dual_standby: app.dual_standby_enabled(),
             vox: app.vox_enabled(),
@@ -420,28 +425,30 @@ where
 {
     fill(lcd, 0, 0, FLAGS_W, STATUS_HEIGHT, STATUS_BG);
     let baseline = FONT_5X8.baseline as i32 + 2;
-    let mut x = 4;
 
+    // Zustand links als Plakette wie beim N8-GD-88: RUHE, RX (grün), Sendezeit (rot)
+    let mut x = 5 * SMALL_W + 6;
     if app.is_transmitting() {
+        fill(lcd, 0, 0, x - 2, STATUS_HEIGHT, ALERT);
         render_tx_timer(lcd, app);
-        x += 5 * SMALL_W + 5;
     } else {
-        for (on, label, color) in [
-            (app.power_save_active(), "PS", DIM),
-            (app.dual_standby_enabled(), "DWR", ACCENT),
-        ] {
+        let rx = app.is_monitor() || app.rssi_open();
+        let (label, bg, fg) = if rx { ("RX", GREEN, STATUS_FG) } else { ("RUHE", STATUS_FG, STATUS_BG) };
+        fill(lcd, 0, 0, x - 2, STATUS_HEIGHT, bg);
+        text(lcd, label, &FONT_6X10, 3, FONT_6X10.baseline as i32 + 2, fg);
+        for (on, label) in [(app.power_save_active(), "PS"), (app.dual_standby_enabled(), "DWR")] {
             if on {
-                text(lcd, label, &FONT_5X8, x, baseline, color);
+                text(lcd, label, &FONT_5X8, x, baseline, STATUS_FG);
                 x += (label.len() as i32 + 1) * TINY_W;
             }
         }
     }
     if app.vox_enabled() {
-        text(lcd, "VOX", &FONT_5X8, x, baseline, AMBER);
+        text(lcd, "VOX", &FONT_5X8, x, baseline, STATUS_FG);
         x += 4 * TINY_W;
     }
     if app.is_key_locked() {
-        icons::draw_padlock(lcd, x, 2, AMBER);
+        icons::draw_padlock(lcd, x, 2, STATUS_FG);
     }
 }
 
@@ -458,9 +465,9 @@ where
         lcd,
         buf.as_str(),
         &FONT_6X10,
-        4,
+        3,
         FONT_6X10.baseline as i32 + 2,
-        ALERT,
+        FG,
     );
 }
 
@@ -517,14 +524,14 @@ fn draw_battery<D>(
         &FONT_5X8,
         icon_x - 4 - volts.len() as i32 * TINY_W,
         FONT_5X8.baseline as i32 + 2,
-        DIM,
+        STATUS_FG,
     );
     let charge = match bars {
         0 | 1 => ALERT,
         2 => AMBER,
         _ => GREEN,
     };
-    icons::draw_battery(lcd, icon_x, 1, bars, DIM, charge);
+    icons::draw_battery(lcd, icon_x, 1, bars, STATUS_FG, charge);
 }
 
 // bands

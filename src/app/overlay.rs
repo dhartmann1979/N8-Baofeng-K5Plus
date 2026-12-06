@@ -1186,7 +1186,8 @@ extern "C" fn api_tx_state() -> u32 {
 
 #[inline(never)]
 extern "C" fn api_app_fault(line: u32) -> ! {
-    let _ = line;
+    cortex_m::interrupt::disable();
+    crate::hal::crash::record(crate::hal::crash::KIND_APP, line);
     SCB::sys_reset();
 }
 

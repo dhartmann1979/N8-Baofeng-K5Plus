@@ -23,11 +23,15 @@ fn fault_reset() -> ! {
 
 #[panic_handler]
 fn panic(_: &core::panic::PanicInfo) -> ! {
+    // Ort der Panik nicht auswerten: Dateinamen aller Panikstellen kosteten 4,6 KB Flash
+    cortex_m::interrupt::disable();
+    hal::crash::record(hal::crash::KIND_PANIC, 0);
     fault_reset()
 }
 
 #[exception]
-unsafe fn HardFault(_: &ExceptionFrame) -> ! {
+unsafe fn HardFault(frame: &ExceptionFrame) -> ! {
+    hal::crash::record(hal::crash::KIND_FAULT, frame.pc());
     fault_reset()
 }
 
@@ -98,6 +102,7 @@ impl Serial {
     }
 }
 
+#[inline(never)]
 fn check_power_off(
     gpiob: &pac::Gpiob,
     gpiof: &pac::Gpiof,
@@ -355,6 +360,19 @@ fn main() -> ! {
         &mut cp.SYST,
     );
     app.init_battery_samples();
+
+    // N8-Absturzprotokoll: nach einem Neustart durch einen Fehler zeigen, was passiert ist
+    let power_on = dp.crm.ctrlsts().read().porrstf().bit_is_set();
+    dp.crm.ctrlsts().modify(|_, w| w.rstfc().set_bit());
+    if let Some((kind, addr, count)) = hal::crash::take(power_on) {
+        ui::boot::draw_crash(display.as_draw_target(), kind, addr, count, chip_id);
+        backlight.on();
+        // 8 s stehen lassen (zum Abfotografieren), Ausschalten geht weiter
+        for _ in 0..400 {
+            check_power_off(&dp.gpiob, &dp.gpiof, &mut serial, &mut app, &mut cp.SYST);
+            delay_ms(20);
+        }
+    }
 
     let boot_mode = app.settings().boot_display_mode;
     match boot_mode {

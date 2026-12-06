@@ -10,6 +10,9 @@ const BG: Rgb565 = n8icons::N8_BG;
 const FG: Rgb565 = Rgb565::WHITE;
 // N8schicht-CI: Titel nachtblau mit Verlaufslinie, Auswahl als Pille im Verlauf Blau → Lila.
 const TITLE_BG: Rgb565 = n8icons::N8_NAVY;
+/// Auswahl wie beim N8-GD-88: N8-Himmelblau, Schrift und Icon schwarz
+const SEL_BG: Rgb565 = n8icons::N8_SKY;
+const SEL_FG: Rgb565 = Rgb565::BLACK;
 const ICON_X: i32 = 4;
 const ICON_TEXT_X: i32 = ICON_X + n8icons::SIZE + 4;
 
@@ -264,7 +267,7 @@ where
     .ok();
 }
 
-/// Eine Kachel: nachtblau mit farbigem Icon, ausgewählt im CI-Verlauf mit weißem Icon.
+/// Eine Kachel: nachtblau mit farbigem Icon, ausgewählt N8-Himmelblau mit schwarzem Icon (wie N8-GD-88).
 fn draw_tile<D>(lcd: &mut D, source: &mut dyn ListSource, index: usize, selected: bool)
 where
     D: DrawTarget<Color = Rgb565>,
@@ -274,7 +277,7 @@ where
     let icon = source.icon(index);
     rect(lcd, x - 2, y - 2, TILE + 4, TILE + 4, BG);
     if selected {
-        n8icons::gradient(lcd, x - 2, y - 2, TILE + 4, TILE + 4);
+        rect(lcd, x - 2, y - 2, TILE + 4, TILE + 4, SEL_BG);
     } else if icon.is_some() {
         rect(lcd, x, y, TILE, TILE, TITLE_BG);
     } else {
@@ -291,7 +294,7 @@ where
         }
     }
     if let Some(icon) = icon {
-        let tint = if selected { Some(FG) } else { None };
+        let tint = if selected { Some(SEL_FG) } else { None };
         n8icons::draw2(lcd, icon, x + 5, y + 5, tint);
     }
 }
@@ -379,6 +382,7 @@ where
     .draw(lcd)
     .ok();
     n8icons::gradient(lcd, 0, TITLE_HEIGHT - 1, SCREEN_W, 1);
+    n8icons::draw_mark(lcd, 2, 1);
     draw_centered(lcd, title, FONT_6X10.baseline as i32 + 2);
 }
 
@@ -402,19 +406,15 @@ fn draw_row<D>(
 
     let is_selected = index == selected;
     if is_selected {
-        // N8: Auswahl als Pille mit abgerundeten Ecken, rechts Platz für die Bildlaufleiste
-        let w = SCREEN_W - 1 - SCROLL_W;
-        n8icons::gradient(lcd, 1, row_top + 1, w, ROW_HEIGHT - 1);
-        for (x, y) in [(1, row_top + 1), (w, row_top + 1), (1, row_top + ROW_HEIGHT - 1), (w, row_top + ROW_HEIGHT - 1)] {
-            rect(lcd, x, y, 1, 1, BG);
-        }
+        // N8 (wie N8-GD-88): Auswahl als volle N8-Himmelblau-Zeile mit dunkler Schrift
+        rect(lcd, 0, row_top, SCREEN_W - SCROLL_W, ROW_HEIGHT, SEL_BG);
     } else if index + 1 < total && slot + 1 < VISIBLE_ROWS {
         // feine Trennlinie zwischen den Zeilen
         rect(lcd, ICON_X, row_top + ROW_HEIGHT - 1, SCREEN_W - ICON_X - SCROLL_W - 2, 1, ROW_RULE);
     }
-    let fg = FG;
-    // Werte rechts in N8-Himmelblau, in der Auswahl weiß
-    let value_fg = if is_selected { FG } else { n8icons::N8_SKY };
+    let fg = if is_selected { SEL_FG } else { FG };
+    // Werte rechts in N8-Himmelblau, in der Auswahl dunkel
+    let value_fg = if is_selected { SEL_FG } else { n8icons::N8_SKY };
     let baseline = row_top + FONT_6X10.baseline as i32 + 2;
 
     let mut label: TextBuf<20> = TextBuf::new();
@@ -423,7 +423,7 @@ fn draw_row<D>(
 
     let mut label_x = 4;
     if let Some(icon) = source.icon(index) {
-        let tint = if is_selected { Some(FG) } else { None };
+        let tint = if is_selected { Some(SEL_FG) } else { None };
         n8icons::draw(lcd, icon, ICON_X, row_top + 1, tint);
         label_x = ICON_TEXT_X;
     }
@@ -570,7 +570,7 @@ fn draw_cursor_box<D>(
 
     let ch = text.as_bytes().get(cursor_index).map_or(' ', |&b| b as char);
     let cursor_x = x0 + cursor_index as i32 * char_w;
-    let inverted = BG;
+    let inverted = if fg == SEL_FG { SEL_BG } else { BG };
     Rectangle::new(
         Point::new(cursor_x, row_top),
         Size::new(char_w as u32, ROW_HEIGHT as u32),

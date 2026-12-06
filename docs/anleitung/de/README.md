@@ -99,5 +99,14 @@ python tools/install_all.py COM3 --logo n8-bootlogo.png
   <img src="../../screenshots/senden.png" width="240" alt="Senden">
 </p>
 
+## Wenn etwas schiefgeht
+
+- Zeigt das Gerät beim Einschalten **NEUSTART NACH FEHLER**, ist es zuvor durch einen Fehler neu gestartet.
+  Bild abfotografieren (Fehlerart, Adresse, Version) und als Issue melden – nach 8 s geht es normal weiter
+  ([Handbuch 10.1](../../handbuch/de/Handbuch.md#101-absturzprotokoll)).
+- Im N8-Flasher zeigt **System › Protokoll** jeden Schritt und jeden Fehler; ⧉ kopiert alles für eine Rückmeldung.
+
+<p align="center"><img src="../../screenshots/absturz.png" width="300" alt="Absturzprotokoll"></p>
+
 Probleme? → [Handbuch, Kapitel 10](../../handbuch/de/Handbuch.md#10-wenn-etwas-nicht-stimmt) oder ein
 [Issue](https://github.com/dhartmann1979/N8-Baofeng-K5Plus/issues) anlegen.

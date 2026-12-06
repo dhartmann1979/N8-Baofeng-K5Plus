@@ -2,7 +2,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/applog.dart';
@@ -18,8 +18,9 @@ import 'theme.dart';
 class FlasherPage extends StatefulWidget {
   final Devices devices;
   final VoidCallback openEditor;
+  final VoidCallback? openLog;
   final String? demoTag;
-  const FlasherPage({super.key, required this.devices, required this.openEditor, this.demoTag});
+  const FlasherPage({super.key, required this.devices, required this.openEditor, this.openLog, this.demoTag});
 
   @override
   State<FlasherPage> createState() => _FlasherPageState();
@@ -732,7 +733,8 @@ class _FlasherPageState extends State<FlasherPage> {
               Tooltip(
                 message: 'Protokolldatei mit allen Schritten und Fehlern:\n${AppLog.path}',
                 child: TextButton(
-                    onPressed: AppLog.path.isEmpty ? null : () => launchUrl(Uri.file(File(AppLog.path).parent.path)),
+                    onPressed: widget.openLog ??
+                        (AppLog.path.isEmpty ? null : () => launchUrl(Uri.file(File(AppLog.path).parent.path))),
                     child: const Text('Protokoll')),
               ),
             ]),

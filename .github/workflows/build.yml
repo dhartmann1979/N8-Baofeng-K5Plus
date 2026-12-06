@@ -186,6 +186,7 @@ jobs:
           cp dl/handbuch/*.pdf out/
           (cd dl/screenshots && zip -q ../../out/N8-K5Plus-Bilder.zip *.png)
           cp assets/brand/n8-k5plus-banner.png out/
+          (cd dl/firmware/symbols && cp ../../../tools/crash_decode.py . && zip -q ../../../out/N8-K5Plus-$TAG-symbols.zip *)
           ls -la out
       - name: Text aus dem CHANGELOG
         run: |
@@ -205,6 +206,7 @@ jobs:
           | `N8-K5Plus-Handbuch.pdf` | Handbuch |
           | `N8-K5Plus-Anleitung.pdf` | Kurzanleitung |
           | `N8-K5Plus-Bilder.zip` | Bildschirmfotos und Startbild |
+          | `N8-K5Plus-<version>-symbols.zip` | Symbole beider Platinen und `crash_decode.py`: ordnen die Adresse aus dem Absturzprotokoll einer Stelle im Programm zu (nur für die Fehlersuche) |
 
           > ⚠️ Passende Datei wählen: Taste 8 beim Einschalten zeigt `5RHNRFB-YP07` → `N8-K5Plus.BF`,
           > `5RHNRF` → `N8-K5Plus-NRF.BF` (experimentell). Andere Anzeigen: nicht flashen. Flashen ist endgültig.

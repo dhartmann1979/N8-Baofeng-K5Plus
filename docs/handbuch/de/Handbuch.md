@@ -2,14 +2,14 @@
 title: "N8-K5Plus"
 subtitle: "Handbuch – offene Firmware im N8-Design für das Baofeng K5Plus"
 lang: de
-version: "0.10.5"
+version: "0.11.0"
 ---
 
 <p align="center"><img src="../../../assets/brand/n8-k5plus-banner.png" width="520" alt="N8 K5Plus"></p>
 
 # N8-K5Plus – Handbuch
 
-Version 0.10.5 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
+Version 0.11.0 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
 
 Dieses Handbuch beschreibt alles vom Prüfen des Geräts bis zum ersten Durchgang. Wer nur schnell
 loslegen will, findet die Kurzfassung in der [Anleitung](../../anleitung/de/README.md). Als PDF liegt
@@ -39,7 +39,10 @@ das Handbuch im Ordner [`docs/pdf`](../../pdf/N8-K5Plus-Handbuch.pdf) und bei je
 Werks-Firmware und bringt das **N8-Design** der N8schicht-Systeme auf das kleine Farbdisplay:
 seit 0.9.4 durchgehend im **N8schicht-CI** wie im N8-Portal und im Logosatz – dunkler Hintergrund
 (am Gerät schwarz, weil dunkle Blautöne auf dem Display hellblau wirken), nachtblaue Kopf- und Fußzeilen, die **N8-Pille im Verlauf Blau → Lila**
-für Auswahl, Rahmen und Trennlinien, die Wortmarke **N8** mit gelbem „8“, Himmelblau für Werte, dazu ein
+für Rahmen und Trennlinien, die Wortmarke **N8** mit gelbem „8“, Himmelblau für Werte. Seit 0.11.0 ist die
+Bedienung an das Schwesterprojekt **N8-GD-88** angeglichen: Statuszeile in N8-Blau mit Zustand (`RUHE`/`RX`/Sendezeit),
+Kopfzeilen mit der N8-Marke (Mondsichel und „N8“), Auswahl in N8-Blau mit schwarzer Schrift und ein
+Absturzprotokoll (10.1). Dazu ein
 eigenes Startbild und ein Menü mit eigenem Iconset. Auch alle Apps (FM, SEARCH, SCANQT, SPECTRUM …)
 erscheinen in diesen Farben.
 
@@ -270,8 +273,10 @@ Gerät mit N8-Firmware ausprobiert. Die Werks-Dateien liegen aus Lizenzgründen 
 Der **N8-Flasher** erledigt Kapitel 4.2 bis 4.4 und den Rückweg aus 4.7 in einem Fenster, ohne
 Kommandozeile. Er liegt bei jedem [Release](https://github.com/dhartmann1979/N8-Baofeng-K5Plus/releases):
 `N8-K5Plus-Flasher-<version>-Windows.zip` bzw. `…-Linux.tar.gz`. Auspacken und `N8-Flasher.exe`
-(Windows) bzw. `N8-Flasher/n8-flasher` (Linux) starten. Seit 0.10.0 ist er in Dart/Flutter geschrieben:
-Flasher und Kanal-Editor sind zwei Reiter in einem Fenster.
+(Windows) bzw. `N8-Flasher/n8-flasher` (Linux) starten. Seit 0.10.0 ist er in Dart/Flutter geschrieben.
+Seit 0.11.0 ist er aufgebaut wie das CPS des Schwesterprojekts **N8-GD-88**: oben eine Kopfleiste mit dem
+N8-Logo und dem gewählten Anschluss, links die Navigation mit **Gerät** (*Firmware flashen*, *Kanal-Editor*)
+und **System** (*Protokoll*, *Über & Impressum*). Ein laufender Vorgang läuft beim Seitenwechsel weiter.
 
 <p align="center"><img src="../../screenshots/flasher.png" width="560" alt="N8-Flasher"></p>
 
@@ -301,7 +306,12 @@ Flasher und Kanal-Editor sind zwei Reiter in einem Fenster.
 Statt des Kabels kann der Flasher auch den Bluetooth-Adapter **TIDRADIO TD-BL-1** nutzen (Kapitel 4.9).
 
 Die Dateien merkt sich der Flasher im Ordner `.n8-k5plus-flasher` im Benutzerordner. Dort schreibt er auch
-die **Protokolldatei** `protokoll.log` mit jedem Schritt und jedem Fehler (Knopf *Protokoll* öffnet den Ordner).
+die **Protokolldatei** `protokoll.log` mit jedem Schritt und jedem Fehler. Seit 0.11.0 zeigt die Seite
+**System › Protokoll** sie direkt im Programm: *Nur Fehler* blendet alles außer Fehlern mit Aufrufstapel aus,
+⧉ kopiert den Inhalt für eine Rückmeldung, der Ordner-Knopf öffnet den Ordner.
+
+<p align="center"><img src="../../screenshots/flasher-protokoll.png" width="560" alt="N8-Flasher, Seite Protokoll"></p>
+
 Unerwartete Fehler erscheinen als Meldung unten im Fenster, das Programm läuft weiter. Hat es sich doch einmal
 unerwartet geschlossen, zeigt es beim nächsten Start die letzten Schritte – die Datei bitte an eine
 Rückmeldung (Issue) anhängen.
@@ -436,7 +446,7 @@ Ohne Fenster: `python tools/n8_kanaele.py sichern COM3 werk Kanaele.img`,
 ### 4.11 Der Kanal-Editor (N8-CPS)
 
 Seit 0.9.0 hat der N8-Flasher einen eigenen **Kanal-Editor** – ein CPS (Programmiersoftware) für die
-Kanalliste. Er ist der zweite Reiter im Fenster, auch über **Kanal-Editor …** bei *4 · Kanalliste*
+Kanalliste. Er ist die Seite *Gerät › Kanal-Editor* in der Navigation links, auch über **Kanal-Editor …** bei *4 · Kanalliste*
 (oder direkt mit `N8-Flasher --editor`). Er bearbeitet dieselbe CHIRP-Datei (`.img`) wie das Sichern und Zurückspielen,
 für **Werks-Firmware** und **N8-K5Plus**.
 
@@ -522,7 +532,7 @@ Mit `BOOTSCR` (Kapitel 9.8) lässt sich stattdessen das N8-Startbild oder gar ni
 
 | Bereich | Bedeutung |
 |---|---|
-| Kopfzeile | links Hinweise (`RX`/`TX`-Zeit, `DWR` bei Zweikanal-Überwachung, `VOX`, `PS` Stromsparen, Schloss bei Tastensperre), rechts Akkuspannung und -symbol |
+| Statuszeile | seit 0.11.0 in N8-Blau wie beim N8-GD-88. Links der Zustand: `RUHE`, `RX` grün beim Empfang, beim Senden die Sendezeit rot. Danach `DWR` bei Zweikanal-Überwachung, `PS` Stromsparen, `VOX`, Schloss bei Tastensperre; rechts Akkuspannung und -symbol |
 | Seite A (oben), Seite B (unten) | je eine Frequenz oder ein Kanal. Die aktive Seite hat links einen **blauen Streifen** (beim Senden rot) |
 | Zeile 1 | `VFO` oder Kanalnummer `M001`, beim Empfang `RX` grün, beim Senden `TX` rot |
 | Zeile 2 | Frequenz bzw. Kanalname und Frequenz (je nach `CHDISP`) |
@@ -637,8 +647,9 @@ richtigen Funkgerät:
 **MENU** öffnet das N8-Menü. Seit 0.9.5 ist es ein **Kachelmenü** wie bei großen Funkgeräten: acht große
 Kacheln mit den Symbolen des N8-Iconsets in zwei Reihen, darunter groß der Name der gewählten App.
 Mit **▲/▼** von Kachel zu Kachel wählen (zeilenweise, am Ende geht es vorne weiter), mit **MENU** starten,
-mit **EXIT** zurück. Die gewählte Kachel leuchtet im N8-Verlauf Blau → Lila mit weißem Symbol; ein freier
-Platz ist nur als Rahmen zu sehen.
+mit **EXIT** zurück. Die gewählte Kachel ist seit 0.11.0 N8-Blau mit schwarzem Symbol (wie beim N8-GD-88);
+ein freier Platz ist nur als Rahmen zu sehen. Die Kopfzeile aller Menüs und Listen trägt links die N8-Marke
+(Mondsichel und „N8“), die gewählte Zeile einer Liste ist ebenfalls N8-Blau mit schwarzer Schrift.
 
 <p align="center">
   <img src="../../screenshots/menue.png" width="240" alt="N8-Menü">
@@ -672,7 +683,7 @@ erscheinen ebenfalls als Kachelmenü (seit 0.9.5), die Einstellungen darin als L
 Einstellung hat eine **feste Nummer** (01–47), und die **Hilfezeile** unten erklärt auf Deutsch, was der
 gewählte Punkt tut. In einer Liste mit **▲/▼** wählen, mit **MENU** ändern (`^ Wert v` erscheint),
 mit **▲/▼** den Wert wählen, **MENU** speichert, **EXIT** bricht ab bzw. geht zurück.
-Die Auswahl ist eine abgerundete Pille im Verlauf Blau → Lila, Werte stehen in Himmelblau, feine Linien trennen die Zeilen,
+Die Auswahl ist seit 0.11.0 eine N8-blaue Zeile mit schwarzer Schrift (wie beim N8-GD-88), Werte stehen in Himmelblau, feine Linien trennen die Zeilen,
 und rechts zeigt ein schmaler Rollbalken, wo man in längeren Listen gerade ist (seit 0.9.3).
 
 <p align="center">
@@ -818,16 +829,41 @@ das N8-Menü mit Hinweis.
 | Flashen per Bluetooth: „Bootloader antwortet nicht über Bluetooth“ | Es wurde nichts geschrieben, das Gerät ist unverändert. Flash-Modus prüfen (Display dunkel). Mit *Verbindung prüfen* im Normalbetrieb testen, ob der Adapter durchreicht. Zum Flashen das Kabel nehmen. |
 | Kanal-Editor: „OpenStreetMap nicht erreichbar“ | Netz prüfen; der Editor fragt zwei Overpass-Server nacheinander. Bei großem Umkreis dauert die Antwort bis zu einer Minute – Umkreis verkleinern. |
 | Kanal-Editor: repeatermap.de schickt keine Liste | Zugangsschlüssel (Token) fehlt oder ist falsch – er wird beim Betreiber von repeatermap.de beantragt. Sonst OpenStreetMap oder eine CSV-Tabelle nehmen. |
-| N8-Flasher 0.10.0 schließt sich beim Lesen/Sichern/Zurückspielen über USB | Fehler in 0.10.0 – Flasher ab 0.10.3 nehmen. Zeigt ein neuerer Flasher so etwas, `protokoll.log` (Knopf *Protokoll*) an ein Issue anhängen. |
+| N8-Flasher 0.10.0 schließt sich beim Lesen/Sichern/Zurückspielen über USB | Fehler in 0.10.0 – Flasher ab 0.10.3 nehmen. Zeigt ein neuerer Flasher so etwas, das Protokoll (*System › Protokoll*, ⧉ kopieren) an ein Issue anhängen. |
+| Beim Einschalten steht **NEUSTART NACH FEHLER** | Das Gerät ist zuvor durch einen Fehler neu gestartet (Absturzprotokoll, 10.1). Bild abfotografieren und mit Version und Platine als Issue melden. Nach 8 s geht es normal weiter. |
 | **TX PROHIBITED** | Frequenz außerhalb von `FLOCK` oder `TXINH = ON`. |
 | Menü zeigt `EMPTY` (unten *Apps im Flasher aufspielen*) | Apps fehlen → Gerät normal einschalten, im N8-Flasher *Apps + Startbild aufspielen* (oder `install_all.py`). |
 | `LDERR` im Menü | App passt nicht zur Firmware-Version → Apps aus demselben Release aufspielen. |
+
+### 10.1 Absturzprotokoll
+
+Seit 0.11.0 hält die Firmware nach dem Vorbild des N8-GD-88 fest, wenn sie durch einen Fehler neu startet.
+Ein Fehler hat das Gerät schon immer sofort neu gestartet (damit es nicht mitten im Senden stehen bleibt) – jetzt
+legt es vorher einen Eintrag in einem Speicherbereich ab, den der Neustart nicht löscht. Beim nächsten Start
+erscheint dann einmal für 8 Sekunden:
+
+<p align="center"><img src="../../screenshots/absturz.png" width="300" alt="NEUSTART NACH FEHLER"></p>
+
+| Feld | Bedeutung |
+|---|---|
+| **FEHLER** | `HARDFAULT` (Prozessor-Ausnahme), `PANIK` (Prüfung in der Firmware schlug fehl) oder `APP` (Fehler in einer App) |
+| **ADRESSE** / **ZEILE** | bei HARDFAULT die Programmadresse, an der es passierte; bei APP die Zeile in der App |
+| **VERSION** | Firmware-Version – die Adresse passt nur zu genau dieser Version |
+| unten | `FEHLER NR. n`: Fehler seit dem Einschalten (Ausschalten setzt den Zähler zurück), rechts Platine und Chip |
+
+Beim normalen Einschalten oder nach dem Schreiben mit dem Flasher erscheint nichts. Wer die Adresse selbst
+zuordnen will: Jedes Release enthält `N8-K5Plus-<version>-symbols.zip`; darin ordnet
+`python3 crash_decode.py 08004C2A` (mit `--platine NRF` für NRF) die Adresse Funktion und Quelltextzeile zu.
+
+Ein Hardware-Watchdog wie beim N8-GD-88 ist bewusst **nicht** eingebaut: Er lässt sich nach dem Start nicht mehr
+abschalten und liefe nach einem Neustart im Bootloader weiter – das Flashen würde dann alle paar Sekunden
+abbrechen.
 
 ---
 
 ## 11. Technik
 
-- **Firmware:** Rust (`no_std`), Ziel `thumbv7em-none-eabi`, ca. 58 KB von 60 KB. Bauen mit `tools/build.sh`.
+- **Firmware:** Rust (`no_std`), Ziel `thumbv7em-none-eabi`, ca. 59,8 KB von 60 KB. Bauen mit `tools/build.sh`.
 - **Zwei Varianten aus einem Quelltext:** `N8-K5Plus.BF` (YP07, FD6818B) und `N8-K5Plus-NRF.BF`
   (`cargo build --features nrf`). Platine, Tasten, Display und Bandumschaltung sind gleich; die NRF-Fassung
   setzt im Funkchip-Treiber (`src/drivers/fd6818b.rs`) die Werte der Werks-Firmware V0.14: Start-Register,

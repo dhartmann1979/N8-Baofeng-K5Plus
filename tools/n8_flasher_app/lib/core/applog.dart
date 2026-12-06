@@ -46,6 +46,35 @@ class AppLog {
     if (st != null) line(st.toString().trimRight().split('\n').take(25).map((l) => '    $l').join('\n'));
   }
 
+  /// Die letzten [n] Zeilen der Protokolldatei (Seite „Protokoll“).
+  static List<String> lines([int n = 800]) {
+    try {
+      final f = _file;
+      if (f == null || !f.existsSync()) return const [];
+      final all = f.readAsLinesSync();
+      return all.length > n ? all.sublist(all.length - n) : all;
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// Nur die Fehler mit ihrem Aufrufstapel (eingerückte Folgezeilen) und den Startzeilen.
+  static List<String> errorBlocks(List<String> lines) {
+    final out = <String>[];
+    var inErr = false;
+    for (final l in lines) {
+      if (l.contains('=== N8-Flasher') || l.contains('FEHLER')) {
+        inErr = l.contains('FEHLER');
+        out.add(l);
+      } else if (inErr && l.startsWith('    ')) {
+        out.add(l);
+      } else {
+        inErr = false;
+      }
+    }
+    return out;
+  }
+
   /// Letzte Zeilen für die Meldung nach einem unerwarteten Ende.
   static String tail([int n = 12]) {
     try {

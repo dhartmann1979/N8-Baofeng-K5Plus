@@ -1,24 +1,29 @@
-// N8-Design: Farben wie src/ui/n8icons.rs und der Logosatz, Iconset aus tools/flasher/make_art.py.
+// N8-Design wie beim N8-GD-88 (CPS): Nachtblau-Schwarz, N8-Blau #5AC8FA als Akzent mit dunkler Schrift,
+// Kopfleiste mit N8-Logo und Navigation links. Iconset aus tools/flasher/make_art.py.
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class N8 {
-  static const bg = Color(0xFF0B1020);
-  static const card = Color(0xFF141C3A);
-  static const line = Color(0xFF26325E);
+  static const bg = Color(0xFF0B0F1A);
+  static const card = Color(0xFF111827);
+  static const card2 = Color(0xFF172133);
+  static const nav = Color(0xFF0E1424);
+  static const line = Color(0xFF243247);
   static const text = Color(0xFFFFFFFF);
-  static const dim = Color(0xFF9FB0D8);
-  static const faint = Color(0xFF56608A);
-  static const blue = Color(0xFF0A84FF);
+  static const dim = Color(0xFF9AAABE);
+  static const faint = Color(0xFF56647A);
+  /// N8-Blau, der Akzent (Schrift darauf schwarz)
+  static const blue = Color(0xFF5AC8FA);
+  static const onBlue = Colors.black;
   static const sky = Color(0xFF5AC8FA);
   static const purple = Color(0xFFBF5AF2);
   static const yellow = Color(0xFFFFD60A);
   static const orange = Color(0xFFFF9F0A);
   static const green = Color(0xFF30D158);
   static const red = Color(0xFFFF453A);
-  static const navy = Color(0xFF0C1230);
-  static const rowOdd = Color(0xFF101836);
+  static const navy = Color(0xFF172133);
+  static const rowOdd = Color(0xFF0E1524);
 }
 
 ThemeData n8Theme() {
@@ -31,7 +36,7 @@ ThemeData n8Theme() {
       tertiary: N8.purple,
       surface: N8.card,
       error: N8.red,
-      onPrimary: Colors.white,
+      onPrimary: N8.onBlue,
       onSurface: N8.text,
     ),
     scaffoldBackgroundColor: N8.bg,
@@ -66,6 +71,7 @@ ThemeData n8Theme() {
       ),
     ),
     checkboxTheme: CheckboxThemeData(
+      checkColor: const WidgetStatePropertyAll(N8.onBlue),
       fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? N8.blue : N8.navy),
       side: const BorderSide(color: N8.dim),
     ),
@@ -74,7 +80,18 @@ ThemeData n8Theme() {
           ? N8.faint
           : (s.contains(WidgetState.selected) ? N8.yellow : N8.dim)),
     ),
-    dialogTheme: const DialogThemeData(backgroundColor: N8.card),
+    dialogTheme: const DialogThemeData(
+      backgroundColor: N8.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(12)),
+        side: BorderSide(color: N8.line),
+      ),
+    ),
+    snackBarTheme: const SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: N8.card2,
+      contentTextStyle: TextStyle(color: N8.text),
+    ),
     progressIndicatorTheme: const ProgressIndicatorThemeData(color: N8.blue, linearTrackColor: N8.navy),
     tabBarTheme: const TabBarThemeData(
       labelColor: N8.text,
@@ -118,6 +135,7 @@ class N8Button extends StatelessWidget {
     final style = accent
         ? FilledButton.styleFrom(
             backgroundColor: N8.blue,
+            foregroundColor: N8.onBlue,
             textStyle: const TextStyle(fontWeight: FontWeight.bold),
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14))
         : null;
@@ -142,7 +160,7 @@ class N8Card extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: N8.card,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: N8.line),
       ),
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
@@ -184,7 +202,7 @@ Future<bool> confirm(BuildContext context, String title, String text,
       actions: [
         TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Abbrechen')),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: warn ? N8.orange : N8.blue),
+          style: FilledButton.styleFrom(backgroundColor: warn ? N8.orange : N8.blue, foregroundColor: N8.onBlue),
           onPressed: () => Navigator.pop(c, true),
           child: Text(ok),
         ),
@@ -205,4 +223,63 @@ Future<void> inform(BuildContext context, String title, String text, {String ico
       actions: [FilledButton(onPressed: () => Navigator.pop(c), child: const Text('OK'))],
     ),
   );
+}
+
+/// Hinweiskasten wie beim N8-GD-88 (Info blau, Warnung orange).
+class N8Note extends StatelessWidget {
+  final String text;
+  final Color color;
+  final IconData icon;
+  const N8Note(this.text, {super.key, this.color = N8.blue, this.icon = Icons.info_outline});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.10),
+          border: Border.all(color: color.withValues(alpha: 0.6)),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(icon, color: color, size: 18),
+          const SizedBox(width: 10),
+          Expanded(child: Text(text)),
+        ]),
+      );
+}
+
+/// Block mit Titelzeile wie im N8-GD-88-CPS.
+class N8Block extends StatelessWidget {
+  final String title;
+  final IconData? icon;
+  final Widget child;
+  final List<Widget> actions;
+  const N8Block({super.key, required this.title, required this.child, this.icon, this.actions = const []});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        decoration: BoxDecoration(
+          color: N8.card,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: N8.line),
+        ),
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            if (icon != null) Padding(padding: const EdgeInsets.only(right: 8), child: Icon(icon, color: N8.blue, size: 20)),
+            Expanded(child: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
+            ...actions,
+          ]),
+          const SizedBox(height: 12),
+          child,
+        ]),
+      );
+}
+
+/// Kurze Meldung unten im Fenster (wie toast() im N8-GD-88-CPS).
+void toast(BuildContext context, String text, {bool error = false}) {
+  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+    content: Text(text, style: const TextStyle(color: N8.text)),
+    backgroundColor: error ? N8.red : N8.card2,
+  ));
 }

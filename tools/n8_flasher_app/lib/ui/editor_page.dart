@@ -2,7 +2,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../core/ble_link.dart' show cacheDir;
@@ -786,6 +786,7 @@ class _EditorPageState extends State<EditorPage> with SingleTickerProviderStateM
         onSelectionChanged: (s) => changeLayout(s.first),
         style: SegmentedButton.styleFrom(
           selectedBackgroundColor: N8.blue,
+          selectedForegroundColor: N8.onBlue,
           backgroundColor: N8.navy,
           visualDensity: VisualDensity.compact,
         ),
@@ -826,7 +827,7 @@ class _EditorPageState extends State<EditorPage> with SingleTickerProviderStateM
             return GestureDetector(
               onTap: () => tapRow(i),
               child: Container(
-                color: selected ? N8.blue.withValues(alpha: 0.55) : (k.isOdd ? N8.rowOdd : N8.card),
+                color: selected ? N8.blue.withValues(alpha: 0.25) : (k.isOdd ? N8.rowOdd : N8.card),
                 child: Row(children: [
                   for (final col in _cols)
                     _cell(col, Text(cell(i, col.key),
@@ -1007,18 +1008,23 @@ class _EditorPageState extends State<EditorPage> with SingleTickerProviderStateM
       const SizedBox(height: 6),
       Expanded(
         flex: 3,
-        child: ListView(children: [
+        // eigenes Material: sonst verdeckt die Karte die Auswahlfarbe der Zeilen (Ablauftest fand das)
+        child: Material(
+          type: MaterialType.transparency,
+          child: ListView(children: [
           for (final x in templates)
             ListTile(
               dense: true,
               selected: x.key == tplKey,
-              selectedTileColor: N8.blue.withValues(alpha: 0.35),
+              selectedTileColor: N8.blue.withValues(alpha: 0.18),
+              selectedColor: N8.blue,
               leading: const N8Icon('kanaele', size: 20),
               title: Text(x.title, style: const TextStyle(fontSize: 13)),
               trailing: Text('${x.build().length}', style: dimStyle),
               onTap: () => setState(() => tplKey = x.key),
             ),
-        ]),
+          ]),
+        ),
       ),
       const Divider(),
       Expanded(
@@ -1054,6 +1060,8 @@ class _EditorPageState extends State<EditorPage> with SingleTickerProviderStateM
             label: Text(x.name),
             selected: x.key == bandKey,
             selectedColor: N8.blue,
+            labelStyle: TextStyle(color: x.key == bandKey ? N8.onBlue : N8.text),
+            checkmarkColor: N8.onBlue,
             backgroundColor: N8.navy,
             onSelected: (_) => setState(() {
               bandKey = x.key;

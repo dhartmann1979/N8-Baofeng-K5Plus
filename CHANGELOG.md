@@ -1,5 +1,51 @@
 # Änderungen
 
+## 0.11.0 – 2026-12-06
+
+Design und Stabilität wie beim Schwesterprojekt **N8-GD-88**.
+
+### Firmware: Aussehen wie das N8-GD-88
+
+- **Statuszeile in N8-Blau** mit schwarzer Schrift. Links steht der Zustand als Plakette: `RUHE`, `RX` grün beim
+  Empfang, beim Senden die Sendezeit rot. Danach `DWR`, `PS`, `VOX` und das Schloss, rechts Akku.
+- **Kopfzeilen mit N8-Marke:** Mondsichel und „N8“ links in jedem Menü und jeder Liste, der Titel mittig
+  (das Menü heißt jetzt `MENUE`).
+- **Auswahl in N8-Blau mit schwarzer Schrift** – in Listen eine volle Zeile, im Kachelmenü die ganze Kachel mit
+  schwarzem Symbol. Bisher war die Auswahl ein Verlauf Blau → Lila mit weißer Schrift.
+
+### Firmware: Absturzprotokoll
+
+- Ein Fehler (HardFault, Panik, Fehler in einer App) startet das Gerät wie bisher sofort neu, hält aber vorher
+  Fehlerart und Adresse in einem Speicherbereich fest, den der Neustart nicht löscht. Beim nächsten Start
+  erscheint 8 s lang **NEUSTART NACH FEHLER** mit Fehlerart, Adresse, Version und `FEHLER NR. n` (seit dem
+  Einschalten). Bisher war ein solcher Neustart nicht von einem normalen zu unterscheiden.
+- Beim normalen Einschalten und nach dem Schreiben mit dem Flasher erscheint nichts. Ein beschädigter Eintrag
+  (Prüfsumme) wird verworfen, falsche Werte werden nie angezeigt.
+- **Symbole zu jedem Release:** `N8-K5Plus-<version>-symbols.zip` enthält die Programme beider Platinen mit
+  Symbolen und `crash_decode.py`, das die Adresse Funktion und Quelltextzeile zuordnet.
+- Ein Hardware-Watchdog wie beim N8-GD-88 ist bewusst nicht eingebaut: Er liefe nach einem Neustart im
+  Bootloader weiter und würde das Flashen abbrechen.
+
+### N8-Flasher: Aufbau wie das N8-GD-88-CPS
+
+- **Kopfleiste** mit N8-Logo, Programmname, Version und dem gewählten Anschluss (USB oder Bluetooth).
+- **Navigation links** statt Reitern: *Gerät* (Firmware flashen, Kanal-Editor) und *System* (Protokoll,
+  Über & Impressum). Alle Seiten bleiben geladen, ein laufender Vorgang läuft beim Seitenwechsel weiter.
+- **Neue Seite „Protokoll“:** zeigt die Protokolldatei im Programm, *Nur Fehler* filtert Fehler mit Aufrufstapel,
+  ⧉ kopiert alles für eine Rückmeldung. Der Knopf *Protokoll* unten im Flasher öffnet diese Seite.
+- **Neue Seite „Über & Impressum“** mit Version, Links, Sicherheitshinweis, Lizenzen und Impressum.
+- **Farben des N8-GD-88:** Nachtblau-Schwarz, N8-Blau `#5AC8FA` als Akzent mit schwarzer Schrift auf Knöpfen
+  und Auswahl.
+- **Ablauftest der Oberfläche** (wie die Ablauftests beim N8-GD-88): öffnet jede Seite und prüft, dass sie
+  ohne Fehler zeichnet. Er fand gleich einen Fehler: Im Kanal-Editor war die Auswahlfarbe der Vorlagenliste
+  verdeckt. Behoben.
+
+### Hinweise
+
+- Firmware 61 184 von 61 440 Byte. Wie nach jedem Update die **Apps neu aufspielen** (Flasher: *Apps + Startbild
+  aufspielen*). Die Apps zeichnen ihre Listen mit der Firmware und zeigen das neue Aussehen damit gleich mit.
+- Am Gerät noch nicht geprüft. Flashen ist endgültig. Senden ab Werk nur mit `FLOCK = CE HAM`.
+
 ## 0.10.5 – 2026-12-04
 
 - **N8-Flasher nimmt immer die höchste Version:** Er fragt nicht mehr GitHubs „Latest“ ab (das ist nur das

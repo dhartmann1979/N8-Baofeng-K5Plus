@@ -55,6 +55,15 @@ mod device {
     }
 }
 
+/// Nachbildung von `src/hal/crash.rs` (nur die Fehlerarten).
+mod hal {
+    pub mod crash {
+        pub const KIND_FAULT: u32 = 1;
+        pub const KIND_PANIC: u32 = 2;
+        pub const KIND_APP: u32 = 3;
+    }
+}
+
 mod app;
 
 mod ui;
@@ -142,6 +151,11 @@ fn main() {
     };
     ui::boot::draw_message(&mut f, &own, 771, 3, 0x4829);
     f.save(&out.join("start-eigener-text.png"), scale);
+
+    // N8-Absturzprotokoll nach einem Neustart durch einen Fehler
+    let mut f = Frame::new();
+    ui::boot::draw_crash(&mut f, hal::crash::KIND_FAULT, 0x0800_4C2A, 1, 0x4829);
+    f.save(&out.join("absturz.png"), scale);
 
     // App-Menü mit N8-Icons
     for (name, sel) in [("menue", 0usize), ("menue-einstellungen", 5)] {

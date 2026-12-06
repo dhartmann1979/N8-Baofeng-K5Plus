@@ -25,6 +25,11 @@ N8_VERSION="$VER" cargo build --release --features nrf --target-dir target/nrf
 "$OBJCOPY" -O binary target/nrf/thumbv7em-none-eabi/release/n8-k5plus-fw "$OUT/N8-K5Plus-NRF.bin"
 python3 tools/n8_wrap.py wrap "$OUT/N8-K5Plus-NRF.bin" "$OUT/N8-K5Plus-NRF.BF"
 
+# Symbole (ELF mit Debug-Infos) für das Absturzprotokoll: tools/crash_decode.py ADRESSE
+mkdir -p "$OUT/symbols"
+cp target/thumbv7em-none-eabi/release/n8-k5plus-fw "$OUT/symbols/N8-K5Plus.elf"
+cp target/nrf/thumbv7em-none-eabi/release/n8-k5plus-fw "$OUT/symbols/N8-K5Plus-NRF.elf"
+
 echo "== Apps"
 PATH="$(dirname "$OBJCOPY"):$PATH"; export PATH
 for a in fm chanmgr scanqt search spectrum; do python3 tools/mkapp.py "apps/$a"; done

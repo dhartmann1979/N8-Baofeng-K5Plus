@@ -20,4 +20,6 @@ if command -v flutter >/dev/null 2>&1 && command -v xvfb-run >/dev/null 2>&1; th
   shot editor.png editor 0
   shot editor-baender.png editor 1
   shot editor-relais.png editor 2
+  shot flasher-protokoll.png protokoll
+  shot flasher-ueber.png ueber
 fi
