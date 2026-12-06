@@ -156,12 +156,3 @@ pub(super) fn subaudio_index(sub: SubAudio) -> i32 {
     }
 }
 
-pub(super) fn map(
-    x: i32,
-    in_min: i32,
-    in_max: i32,
-    out_min: i32,
-    out_max: i32,
-) -> i32 {
-    (x - in_min) * (out_max - out_min) / (in_max - in_min) + out_min
-}

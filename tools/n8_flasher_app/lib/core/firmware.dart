@@ -1,4 +1,4 @@
-// Release aus GitHub holen, .BF-Abbilder prüfen, Apps und Startbild aufspielen. Übernommen aus
+// Release aus GitHub holen, .BF-Abbilder prüfen, Apps aufspielen. Übernommen aus
 // tools/flasher/n8_flasher.py und tools/n8_wrap.py.
 import 'dart:convert';
 import 'dart:io';
@@ -7,7 +7,6 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
-import 'package:image/image.dart' as img;
 
 import 'ble_link.dart' show cacheDir;
 import 'bootloader.dart' show region1Max, region2Max;
@@ -228,37 +227,7 @@ Future<Uint8List> fetchCached(String name, String url, LogFn log, ProgressFn? pr
   return data;
 }
 
-// --- Startbild -----------------------------------------------------------------------------------
-Uint8List logoToRgb565(Uint8List png) {
-  final src = img.decodeImage(png);
-  if (src == null) throw PruefFehler('Startbild nicht lesbar.');
-  // „cover“: füllen und mittig zuschneiden (wie push_boot_logo.py)
-  final ratio = src.width / src.height, dst = bootLogoW / bootLogoH;
-  final int nw, nh;
-  if (ratio > dst) {
-    nh = bootLogoH;
-    nw = (bootLogoH * ratio).round();
-  } else {
-    nw = bootLogoW;
-    nh = (bootLogoW / ratio).round();
-  }
-  final scaled = img.copyResize(src, width: nw, height: nh, interpolation: img.Interpolation.cubic);
-  final crop = img.copyCrop(scaled, x: (nw - bootLogoW) ~/ 2, y: (nh - bootLogoH) ~/ 2, width: bootLogoW, height: bootLogoH);
-  final out = Uint8List(bootLogoSize);
-  var i = 0;
-  for (var y = 0; y < bootLogoH; y++) {
-    for (var x = 0; x < bootLogoW; x++) {
-      final p = crop.getPixel(x, y);
-      final r = p.r.toInt(), g = p.g.toInt(), b = p.b.toInt();
-      final v = ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3);
-      out[i++] = v & 0xFF;
-      out[i++] = (v >> 8) & 0xFF;
-    }
-  }
-  return out;
-}
-
-/// Apps und Startbild aus dem Release-Paket aufspielen (N8-Firmware, Gerät normal eingeschaltet).
+/// Apps aus dem Release-Paket aufspielen (N8-Firmware, Gerät normal eingeschaltet; seit 0.13.1 ohne Startbild).
 Future<void> installApps(Link port, Uint8List zipBytes, LogFn log, ProgressFn? progress) async {
   final z = ZipDecoder().decodeBytes(zipBytes);
   Uint8List? member(String suffix) {
@@ -273,7 +242,6 @@ Future<void> installApps(Link port, Uint8List zipBytes, LogFn log, ProgressFn? p
     final d = member('apps/${appSlots[slot]}.app');
     if (d != null) apps.add((slot, appSlots[slot], d));
   }
-  final logo = member('n8-bootlogo.png');
   if (apps.isEmpty) throw PruefFehler('Im Release-Paket sind keine Apps.');
   log('Verbinde mit dem Funkgerät (normal eingeschaltet, nicht im Flash-Modus) …');
   final cps = CpsSession(port);
@@ -286,10 +254,6 @@ Future<void> installApps(Link port, Uint8List zipBytes, LogFn log, ProgressFn? p
   for (var slot = appSlots.length; slot < slotCount; slot++) {
     log('Platz $slot leeren');
     await cps.pushApp(slot, Uint8List(0));
-  }
-  if (logo != null) {
-    log('N8-Startbild');
-    await cps.pushLogo(logoToRgb565(logo), progress: progress);
   }
   await cps.end();
   log('Fertig in ${((nowUs() - t0) / 1e6).toStringAsFixed(1)} s – das Gerät startet neu.');

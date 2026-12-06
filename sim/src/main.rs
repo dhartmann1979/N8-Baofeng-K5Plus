@@ -72,6 +72,10 @@ mod ui;
 #[path = "../../apps/aprs/src/main.rs"]
 mod aprs_app;
 
+/// Der Spektrum-Analyzer (apps/spectrum), ebenfalls über die nachgebildete App-Schnittstelle.
+#[path = "../../apps/spectrum/src/main.rs"]
+mod spectrum_app;
+
 mod app_host {
     use super::Frame;
     use bf5rh_abi::Api;
@@ -115,6 +119,28 @@ mod app_host {
         (x as i32 + f.character_size.width as i32 * s.len() as i32) as u16
     }
 
+    extern "C" fn blit(x: i16, y: i16, w: u16, h: u16, px: *const u16) {
+        let px = unsafe { core::slice::from_raw_parts(px, w as usize * h as usize) };
+        for (k, &c) in px.iter().enumerate() {
+            let p = Point::new(x as i32 + (k % w as usize) as i32, y as i32 + (k / w as usize) as i32);
+            Pixel(p, ci(c)).draw(frame()).ok();
+        }
+    }
+
+    fn put(out: *mut u8, s: &str) -> u16 {
+        unsafe { core::ptr::copy_nonoverlapping(s.as_ptr(), out, s.len()) };
+        s.len() as u16
+    }
+
+    /// Wie api_fmt_u32 / api_fmt_freq in src/app/overlay.rs.
+    extern "C" fn fmt_u32(v: u32, out: *mut u8) -> u16 {
+        put(out, &v.to_string())
+    }
+
+    extern "C" fn fmt_freq(hz: u32, out: *mut u8) -> u16 {
+        put(out, &format!("{}.{:05}", hz / 1_000_000, (hz % 1_000_000) / 10))
+    }
+
     extern "C" fn unused() {
         panic!("App ruft im Simulator eine Funktion ohne Nachbildung auf");
     }
@@ -127,6 +153,9 @@ mod app_host {
         let mut api: Api = unsafe { core::mem::transmute_copy(&slots) };
         api.fill_rect = fill_rect;
         api.draw_text = draw_text;
+        api.blit = blit;
+        api.fmt_u32 = fmt_u32;
+        api.fmt_freq = fmt_freq;
         api
     }
 }
@@ -256,7 +285,7 @@ fn main() {
         ], 0, false),
         ("einstellungen-system", "SYSTEM & INFO\x1fAkkuspannung jetzt", &[
             ("38 FLOCK", "CE HAM"), ("39 LAT", "52.52"), ("40 LON", "13.40"), ("41 BATCAL", "8.12V"),
-            ("42 BOOTSND", "ON"), ("43 AKKU", "8.12V"), ("44 VER", "v0.12.1"), ("45 PLATINE", "YP07 FD6818B"),
+            ("42 BOOTSND", "ON"), ("43 AKKU", "8.12V"), ("44 VER", "v0.13.1"), ("45 PLATINE", "YP07 FD6818B"),
             ("46 CHIPID", "0x4829"), ("47 RESET", ""),
         ], 5, false),
     ];
@@ -271,6 +300,14 @@ fn main() {
         let mut f = Frame::new();
         let api = app_host::api(&mut f);
         aprs_app::sim_scene(&api, scene);
+        f.save(&out.join(format!("{name}.png")), scale);
+    }
+
+    // Spektrum-Analyzer: Übersicht und Mithören
+    for (name, scene) in [("spektrum", 0u8), ("spektrum-mithoeren", 1)] {
+        let mut f = Frame::new();
+        let api = app_host::api(&mut f);
+        spectrum_app::sim_scene(&api, scene);
         f.save(&out.join(format!("{name}.png")), scale);
     }
 

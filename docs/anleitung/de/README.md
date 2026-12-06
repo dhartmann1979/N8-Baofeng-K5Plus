@@ -58,22 +58,22 @@ Sonst so:
 4. Die Sicherheitsfrage mit `ja` beantworten und warten bis `succeed!`. Kabel und Gerät dabei nicht berühren.
 
 Danach startet das Gerät direkt in der Bereitschaft (ohne Startbildschirm): **VFO A groß**, **VFO B schlank**,
-je Kanal ein S-Meter (S0–S9+dB, dBm). Oben in der Statuszeile stehen `FM`/`NFM` und die Leistung des aktiven Kanals;
+je Kanal ein S-Meter (S0–S9+dB, dBm) – es misst, solange ein Signal da ist, danach bleibt der Spitzenwert grau stehen. Oben in der Statuszeile stehen `FM`/`NFM` und die Leistung des aktiven Kanals;
 die Akkuspannung in Volt zeigt *Einstellungen* → *System & Info* → `43 AKKU`.
 
 <p align="center"><img src="../../screenshots/bereit-kanal.png" width="300" alt="N8-Bereitschaft"></p>
 
-## 5. Apps und Startbild
+## 5. Apps
 
 **Wichtig:** Ohne diesen Schritt zeigt das N8-Menü nur `EMPTY` (Einstellungen, FM-Radio usw. fehlen). Der
 N8-Flasher fragt direkt nach dem Flashen danach. **Nach jedem Firmware-Update** die Apps neu aufspielen (seit 0.9.3 ohne HELLO; freie Plätze werden geleert). Von Hand: Gerät normal einschalten, Bereitschaft abwarten, dann:
 
 ```
-python tools/install_all.py COM3 --logo n8-bootlogo.png
+python tools/install_all.py COM3
 ```
 
 Das N8-Menü ist wie beim N8-GD-88 aufgebaut: nummerierte Kacheln, **Ziffer 1–8** öffnet direkt. Kachel 8 ist seit
-0.13.0 der **APRS-Test** (nur Empfang auf 144,800 MHz, Handbuch Kapitel 8.1).
+0.13.0 der **APRS-Test** (nur Empfang auf 144,800 MHz, Handbuch Kapitel 8.1). Ein Startbild gibt es seit 0.13.1 nicht mehr.
 
 <p align="center"><img src="../../screenshots/menue.png" width="300" alt="N8-Menü mit Apps"></p>
 

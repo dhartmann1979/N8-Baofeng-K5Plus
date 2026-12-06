@@ -1,7 +1,7 @@
-# N8-K5Plus – Logosatz und Startbild
+# N8-K5Plus – Logosatz
 
 Im Stil des N8schicht-Logosatzes (Nachthimmel, Mond, „N8“, Funkwellen, Pille). Erzeugt mit
-`python3 tools/make_logos.py` und `python3 tools/make_bootlogo.py`.
+`python3 tools/make_logos.py`.
 
 | Datei | Größe | Verwendung |
 |---|---|---|
@@ -9,7 +9,6 @@ Im Stil des N8schicht-Logosatzes (Nachthimmel, Mond, „N8“, Funkwellen, Pille
 | `k5plus.svg`, `n8-k5plus-512.png`, `n8-k5plus-256.png` | 512 / 256 | App-Icon |
 | `k5plus-mini.svg`, `n8-k5plus-128.png` | 128 | Mini-Abzeichen, Favicon |
 | `k5plus-symbol.svg` | – | nur das Gerät |
-| `n8-bootlogo.png` | 160×128 | Startbild fürs Display (`install_all.py --logo`) |
 | `flasher-logo.svg`, `n8-flasher-banner.png` | 1200×360 | Banner des N8-Flashers |
 | `flasher.svg`, `n8-flasher-512.png` | 512 | App-Icon des N8-Flashers (auch `tools/n8_flasher_app/windows/runner/resources/app_icon.ico`) |
 

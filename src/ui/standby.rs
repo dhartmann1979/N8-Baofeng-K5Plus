@@ -104,8 +104,10 @@ struct SideSnapshot {
 #[derive(Clone, Copy, PartialEq)]
 struct Meter {
     tx: bool,
-    /// false = kein Messwert (anderer Kanal ohne Doppelempfang)
+    /// false = noch kein Signal auf diesem Kanal
     valid: bool,
+    /// true = Signal jetzt (Rauschsperre offen), false = gehaltener Spitzenwert (grau)
+    live: bool,
     /// leuchtende Segmente (beim Senden: Mikrofonpegel)
     level: u8,
     dbm: i16,
@@ -140,8 +142,8 @@ pub(super) struct Cache {
     tx_elapsed: Option<u32>,
     badge: [Option<Badge>; 2],
     meter: [Option<Meter>; 2],
-    /// zuletzt gemessener Pegel je Seite (Doppelempfang misst abwechselnd)
-    seen: [Option<Meter>; 2],
+    /// Spitzenwert des letzten Durchgangs je Seite (grau gehalten)
+    held: [Option<Meter>; 2],
     last: Option<Last>,
 }
 
@@ -153,7 +155,7 @@ impl Cache {
             tx_elapsed: None,
             badge: [None; 2],
             meter: [None; 2],
-            seen: [None; 2],
+            held: [None; 2],
             last: None,
         }
     }
@@ -338,7 +340,7 @@ where
             cache.badge[i] = Some(b);
             draw_badge(lcd, app, i, b);
         }
-        let m = meter_of(app, i, &mut cache.seen);
+        let m = meter_of(app, i, &mut cache.held);
         if cache.meter[i] != Some(m) {
             draw_meter(lcd, i == app.master_index(), m, cache.meter[i]);
             cache.meter[i] = Some(m);
@@ -536,21 +538,41 @@ where
 
 // S-Meter
 
-fn meter_of(app: &app::App, i: usize, seen: &mut [Option<Meter>; 2]) -> Meter {
+/// S-Meter je Kanal wie beim N8-GD-88: Es misst nur, solange auf diesem Kanal ein Signal da ist
+/// (Rauschsperre offen) – sonst würde es dauernd das Grundrauschen zeigen. Danach bleibt der
+/// Spitzenwert des letzten Durchgangs grau stehen, bis wieder ein Signal kommt.
+fn meter_of(app: &app::App, i: usize, held: &mut [Option<Meter>; 2]) -> Meter {
     if app.is_transmitting() && i == app.master_index() {
         let level = ((app.mic_level() as u16 * SEGS as u16 + 127) / 255).min(SEGS as u16) as u8;
-        return Meter { tx: true, valid: true, level, dbm: 0 };
+        return Meter { tx: true, valid: true, live: true, level, dbm: 0 };
     }
-    if i == app.watching_index() && !app.is_transmitting() {
-        let dbm = app.rssi_dbm().clamp(-160, 0);
-        let m = Meter { tx: false, valid: true, level: s_scale(dbm).2, dbm: dbm as i16 };
-        seen[i] = Some(m);
+    let open = app.rssi_open() || app.is_monitor();
+    if i == app.watching_index() && !app.is_transmitting() && open {
+        let dbm = app.rssi_dbm().clamp(-160, 0) as i16;
+        let m = Meter { tx: false, valid: true, live: true, level: s_scale(dbm as i32).2, dbm };
+        // Spitzenwert dieses Durchgangs merken (ein neuer Durchgang beginnt frisch)
+        held[i] = match held[i] {
+            Some(h) if h.live && h.dbm >= dbm => Some(h),
+            _ => Some(m),
+        };
         return m;
     }
-    // der andere Kanal: beim Doppelempfang der zuletzt gemessene Wert, sonst kein Messwert
-    match seen[i] {
-        Some(m) if app.dual_standby_enabled() => m,
-        _ => Meter { tx: false, valid: false, level: 0, dbm: 0 },
+    match held[i] {
+        Some(h) => {
+            let h = Meter { live: false, ..h };
+            held[i] = Some(h);
+            h
+        }
+        // nach Menü oder App: letztes Signal aus dem Kern übernehmen
+        None => match app.last_signal_peak() {
+            Some((side, dbm)) if side == i => {
+                let dbm = dbm.clamp(-160, 0);
+                let h = Meter { tx: false, valid: true, live: false, level: s_scale(dbm).2, dbm: dbm as i16 };
+                held[i] = Some(h);
+                h
+            }
+            _ => Meter { tx: false, valid: false, live: false, level: 0, dbm: 0 },
+        },
     }
 }
 
@@ -592,13 +614,13 @@ where
         text(lcd, if m.tx { "M" } else { "S" }, &FONT_5X8, 4, top + h - 1, fg);
     }
     // nur die Segmente, die sich ändern
-    let old = prev.filter(|p| p.tx == m.tx).map_or(u8::MAX, |p| p.level);
+    let old = prev.filter(|p| p.tx == m.tx && p.live == m.live).map_or(u8::MAX, |p| p.level);
     for k in 0..SEGS {
         let on = k < m.level;
         if old != u8::MAX && on == (k < old) {
             continue;
         }
-        let c = if !on { HAIR } else if m.tx { ALERT } else { seg_color(k) };
+        let c = if !on { HAIR } else if m.tx { ALERT } else if !m.live { DIM } else { seg_color(k) };
         fill(lcd, BAR_X + k as i32 * pitch, top, pitch - 1, h, c);
     }
     // Wert rechts: S0…S9, S9+22 und dBm, beim Senden TX, ohne Messwert --
@@ -619,7 +641,7 @@ where
         crate::ui::sdec(&mut d, m.dbm as i32);
         d.write_str("dBm").ok();
     }
-    let color = if m.tx { ALERT } else if !m.valid { DIM } else { FG };
+    let color = if m.tx { ALERT } else if !m.valid || !m.live { DIM } else { FG };
     let x = BAR_X + SEGS as i32 * pitch + 1;
     if big {
         fill(lcd, x, top - 2, SCREEN_W - x, h + 2, BG);

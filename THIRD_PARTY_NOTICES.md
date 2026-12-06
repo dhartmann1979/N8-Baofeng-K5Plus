@@ -13,7 +13,7 @@ N8-K5Plus steht unter der GNU GPL v3 (siehe `LICENSE`). Es enthält bzw. nutzt:
 | [bleak](https://github.com/hbldh/bleak) | Bluetooth LE für den TD-BL-1 (`tools/n8_ble.py`, im Flasher-Programm enthalten) | MIT |
 | [certifi](https://github.com/certifi/python-certifi) | Stammzertifikate (Mozilla) für die GitHub-Abfrage, im Flasher-Programm enthalten | MPL-2.0 |
 | [CHIRP](https://chirpmyradio.com) | Ablauf und Tabellen des Klon-Protokolls der Werks-Firmware (Treiber `baofeng_uv17Pro.py`) in `tools/n8_kanaele.py` nachgebildet; CHIRP-Dateiformat | GPL-2.0-or-later |
-| [Pillow](https://python-pillow.org) | Startbild umrechnen (im Flasher-Programm enthalten) | MIT-CMU (HPND) |
+| [Pillow](https://python-pillow.org) | Logos und Flasher-Bilder erzeugen (`tools/make_logos.py`, `tools/flasher/make_art.py`) | MIT-CMU (HPND) |
 | [Python](https://www.python.org) mit Tcl/Tk | Laufzeit des Flasher-Programms | PSF-Lizenz, Tcl/Tk: BSD-artig |
 | [PyInstaller](https://pyinstaller.org) | packt den Flasher zu einem Programm | GPL v2 mit Ausnahme für gepackte Programme |
 | Werks-Firmware NRF V0.13/V0.14 | **nicht enthalten** – der Flasher lädt sie bei Bedarf aus [Baofeng-UV-5RM-5RH-RE](https://github.com/amoxu/Baofeng-UV-5RM-5RH-RE) | Baofeng |

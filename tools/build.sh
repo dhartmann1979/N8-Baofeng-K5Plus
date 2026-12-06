@@ -1,5 +1,5 @@
 #!/bin/sh
-# N8-K5Plus komplett bauen: Firmware (.bin + .BF), alle Apps, Startbild.
+# N8-K5Plus komplett bauen: Firmware (.bin + .BF) und alle Apps.
 #   tools/build.sh [Version]      z. B. tools/build.sh v0.2.0
 # Ergebnis in build/out/. Braucht Rust (stable, Ziel thumbv7em-none-eabi),
 # llvm-objcopy (rustup component add llvm-tools) und Python 3.
@@ -37,5 +37,4 @@ python3 tools/mkapp.py apps/satellite/list apps/satellite/predict apps/satellite
 python3 tools/mkapp.py apps/settings/menu apps/settings/radio apps/settings/system apps/settings/tone
 mkdir -p "$OUT/apps"
 cp apps/*.app "$OUT/apps/"
-cp assets/brand/n8-bootlogo.png "$OUT/"
 ls -l "$OUT" "$OUT/apps"

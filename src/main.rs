@@ -372,6 +372,7 @@ fn main() -> ! {
     let mut real_tick10_last = hal::uptime::now();
     let mut overlay_tick_last = real_tick10_last;
     loop {
+        let loop_t0 = hal::uptime::now();
         check_power_off(
             &dp.gpiob,
             &dp.gpiof,
@@ -453,7 +454,13 @@ fn main() -> ! {
         }
 
         fast_tick = fast_tick.wrapping_add(1);
-        delay_ms(2);
+        if running_app {
+            // N8: in Apps nur bis 2 ms seit Schleifenbeginn warten – Messen und Zeichnen
+            // zählen schon zur Wartezeit (Spektrum spürbar flüssiger, Takt bleibt 2 ms).
+            while hal::uptime::now().wrapping_sub(loop_t0) < 20 {}
+        } else {
+            delay_ms(2);
+        }
     }
 }
 

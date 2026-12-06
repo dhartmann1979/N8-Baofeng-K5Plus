@@ -7,8 +7,6 @@ const int cpsHeader = 0xA6;
 const int cmdRead = 0x52;
 const int cmdWrite = 0x57;
 const int cmdEnd = 0x45;
-const int cmdReadLogo = 0x4C;
-const int cmdWriteLogo = 0x6C;
 const int cmdAppErase = 0x41;
 const int cmdAppWrite = 0x61;
 const int cmdSatWrite = 0x53;
@@ -20,15 +18,11 @@ const int cpsAck = 0x06;
 const int handshakeAttempts = 5;
 const Duration handshakeTimeout = Duration(seconds: 1);
 const Duration cpsFrameTimeout = Duration(seconds: 2);
-const Duration eraseTimeout = Duration(seconds: 20);
 const int cpsRetries = 5;
 
 const int overlaySlotSize = 32 * 1024;
 const int overlaySlotCount = 8;
-const int bootLogoW = 160, bootLogoH = 128;
-const int bootLogoSize = bootLogoW * bootLogoH * 2;
 const int appChunk = 512;
-const int logoChunk = 512;
 
 /// Lesen im Voraus: so viele Anfragen gleichzeitig unterwegs (Empfangsring der Firmware: 256 Byte).
 const int readWindow = 4;
@@ -183,15 +177,6 @@ class CpsSession {
     for (var off = 0; off < padded.length; off += appChunk) {
       await send(cmdAppWrite, off, Uint8List.sublistView(padded, off, off + appChunk));
       progress?.call(off + appChunk, padded.length);
-    }
-  }
-
-  Future<void> pushLogo(Uint8List rgb565, {ProgressFn? progress}) async {
-    if (rgb565.length != bootLogoSize) throw CpsError('logo is ${rgb565.length}B, expected ${bootLogoSize}B');
-    for (var off = 0; off < rgb565.length; off += logoChunk) {
-      await send(cmdWriteLogo, off, Uint8List.sublistView(rgb565, off, off + logoChunk),
-          off == 0 ? eraseTimeout : cpsFrameTimeout);
-      progress?.call(off + logoChunk, rgb565.length);
     }
   }
 

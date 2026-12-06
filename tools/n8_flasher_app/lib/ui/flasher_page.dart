@@ -1,4 +1,4 @@
-// N8-Flasher: Firmware, Werks-Firmware (NRF), Apps und Startbild aufspielen, Kanalliste sichern.
+// N8-Flasher: Firmware, Werks-Firmware (NRF), Apps aufspielen, Kanalliste sichern.
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -375,12 +375,12 @@ class _FlasherPageState extends State<FlasherPage> {
           'Apps aufspielen',
           'Die Firmware ist drauf. Ohne Apps zeigt das N8-Menü nur EMPTY, und Einstellungen, FM-Radio und Suchlauf '
               'fehlen.\n\nGerät jetzt normal einschalten (nicht im Flash-Modus), Bereitschaftsanzeige abwarten, dann '
-              'OK – die Apps und das Startbild werden aufgespielt.',
+              'OK – die Apps werden aufgespielt.',
           icon: 'apps')) {
         await _installApps();
-        setStatus('Firmware, Apps und Startbild sind drauf.', 'ok');
+        setStatus('Firmware und Apps sind drauf.', 'ok');
       } else {
-        setStatus('Firmware ist drauf. Gerät normal starten, dann „Apps + Startbild aufspielen“.', 'ok');
+        setStatus('Firmware ist drauf. Gerät normal starten, dann „Apps aufspielen“.', 'ok');
       }
     });
   }
@@ -397,7 +397,7 @@ class _FlasherPageState extends State<FlasherPage> {
   Future<void> startApps() async {
     if (!await confirm(
         context,
-        'Apps + Startbild',
+        'Apps aufspielen',
         'Nur mit N8-Firmware auf dem Gerät.\n\nGerät normal einschalten (nicht im Flash-Modus) und warten, bis die '
             'Bereitschaftsanzeige erscheint. Dann OK.',
         icon: 'apps')) {
@@ -406,7 +406,7 @@ class _FlasherPageState extends State<FlasherPage> {
     setState(() => progress = 0);
     await worker(() async {
       await _installApps();
-      setStatus('Apps und Startbild sind drauf.', 'ok');
+      setStatus('Apps sind drauf.', 'ok');
     });
   }
 
@@ -725,7 +725,7 @@ class _FlasherPageState extends State<FlasherPage> {
             Row(children: [
               N8Button('Flashen', icon: 'flashen', accent: true, onPressed: flashReady ? startFlash : null),
               const SizedBox(width: 8),
-              N8Button('Apps + Startbild aufspielen', icon: 'apps',
+              N8Button('Apps aufspielen', icon: 'apps',
                   onPressed: dev.selected != null && release != null && !busy ? startApps : null),
               const Spacer(),
               TextButton(onPressed: () => launchUrl(Uri.parse(releasesUrl)), child: const Text('Releases')),

@@ -1,5 +1,6 @@
-#![no_std]
-#![no_main]
+#![cfg_attr(target_os = "none", no_std)]
+#![cfg_attr(target_os = "none", no_main)]
+#![cfg_attr(not(target_os = "none"), allow(dead_code))]
 
 use bf5rh_abi::{Api, AppEvent, AppResult};
 
@@ -36,6 +37,8 @@ const LINE1_Y: i16 = 110;
 const LINE2_Y: i16 = 119;
 
 const WF_POOL: usize = 1024;
+/// Wasserfallzeilen je Bild (verteiltes Zeichnen)
+const WF_SLICE: usize = 8;
 
 const WF_FLOOR_HEADROOM_DB: u16 = 6;
 
@@ -88,7 +91,7 @@ const DWELL_MIN_100US: u16 = 2;
 const DWELL_MAX_100US: u16 = 120;
 
 // N8: kurze Messhäppchen, damit zwischendurch oft gezeichnet wird (flüssige Anzeige)
-const TICK_BUDGET_100US: u32 = 120;
+const TICK_BUDGET_100US: u32 = 150;
 
 const FREQ_INPUT_DIGITS: usize = 6;
 
@@ -142,6 +145,7 @@ struct State {
     drawn_marker: i32,
     live: bool,
     wf_dirty: bool,
+    wf_line: u8,
 
     wf_head: u8,
     wf_fill: u8,
@@ -194,6 +198,7 @@ static mut STATE: State = State {
     drawn_marker: -2,
     live: false,
     wf_dirty: true,
+    wf_line: 0,
     wf_head: 0,
     wf_fill: 0,
     dirty: true,
@@ -375,7 +380,7 @@ impl State {
     }
 }
 
-#[no_mangle]
+#[cfg_attr(target_os = "none", no_mangle)]
 pub extern "C" fn app_entry(api: &Api, ev: AppEvent) -> AppResult {
     unsafe {
         API_PTR = api as *const Api;
@@ -469,6 +474,7 @@ fn tick(api: &Api, _dt_100us: u32) -> AppResult {
         st.apply_trigger();
         st.wf_push();
         st.wf_dirty = true;
+        st.wf_line = 0;
         st.status_dirty = true;
 
         let over = st.sweep_max >= st.trigger_level;
@@ -918,16 +924,23 @@ fn render_graph(api: &Api, st: &mut State, full: bool) {
     st.drawn_marker = marker_x;
 }
 
-fn render_waterfall(api: &Api, st: &State) {
+/// Wasserfall zeichnen – im laufenden Betrieb in Scheiben (WF_SLICE Zeilen je Bild), damit
+/// kein Bild lange hängt; nach Tasten ganz. Gibt true zurück, wenn er fertig gezeichnet ist.
+fn render_waterfall(api: &Api, st: &mut State, all: bool) -> bool {
     let row = unsafe { &mut *core::ptr::addr_of_mut!(ROW) };
     let wf = wf();
     let rows = st.wf_rows();
-    let rh = st.wf_row_h();
+    let rh = st.wf_row_h() as usize;
     let stride = st.wf_stride();
     let bins = st.bins() as usize;
-    let mut y = WF_TOP;
+    let start = if all { 0 } else { st.wf_line as usize };
+    let end = if all { WF_H } else { (start + WF_SLICE).min(WF_H) };
 
     for i in 0..rows {
+        let (top, bottom) = (i * rh, (i + 1) * rh);
+        if bottom <= start || top >= end {
+            continue;
+        }
         if i < st.wf_fill as usize {
             let r = (st.wf_head as usize + rows - i) % rows;
             let base = r * stride;
@@ -944,11 +957,12 @@ fn render_waterfall(api: &Api, st: &State) {
         } else {
             row.fill(BLACK);
         }
-        for _ in 0..rh {
-            (api.blit)(0, y, SCREEN_W as u16, 1, row.as_ptr());
-            y += 1;
+        for line in top.max(start)..bottom.min(end) {
+            (api.blit)(0, WF_TOP + line as i16, SCREEN_W as u16, 1, row.as_ptr());
         }
     }
+    st.wf_line = end as u8;
+    end >= WF_H
 }
 
 fn bin_to_column(st: &State, bin: u16) -> usize {
@@ -980,16 +994,18 @@ fn draw(api: &Api) -> AppResult {
         (api.fill_rect)(0, GRAPH_BOTTOM + 1, SCREEN_W as u16, 1, GRID);
         draw_header(api, st);
     }
-    if full || st.wf_dirty {
-        render_waterfall(api, st);
-    }
+    let wf_done = if full || st.wf_dirty {
+        render_waterfall(api, st, full)
+    } else {
+        true
+    };
     if full || st.status_dirty {
         draw_status(api, st);
     }
 
     st.dirty = false;
     st.live = false;
-    st.wf_dirty = false;
+    st.wf_dirty = !wf_done;
     st.status_dirty = false;
     AppResult::Continue
 }
@@ -1078,6 +1094,7 @@ fn draw_status(api: &Api, st: &State) {
     text_line(api, LINE2_Y, &line2, GRAY);
 }
 
+#[cfg(target_os = "none")]
 #[panic_handler]
 fn panic(_info: &core::panic::PanicInfo) -> ! {
     unsafe {
@@ -1087,4 +1104,56 @@ fn panic(_info: &core::panic::PanicInfo) -> ! {
         }
     }
     loop {}
+}
+
+/// Nur für den PC-Simulator (`sim/`): Beispielzustand für die Bildschirmfotos – 2-m-Band mit
+/// drei Signalen; scene 1 = Mithören auf dem stärksten.
+#[cfg(not(target_os = "none"))]
+pub fn sim_scene(api: &Api, scene: u8) {
+    let st = state();
+    st.scan_step_index = DEFAULT_SCAN_STEP_INDEX;
+    st.steps_index = DEFAULT_STEPS_INDEX;
+    st.pan_step_hz = DEFAULT_PAN_STEP_HZ;
+    st.dwell_100us = DEFAULT_DWELL_100US;
+    st.rssi_ceiling = DEFAULT_RSSI_CEILING;
+    st.trigger_margin_db = DEFAULT_TRIGGER_MARGIN_DB;
+    st.trace_y = [GRAPH_BOTTOM as u8; SCREEN_W];
+    st.centre_window(145_500_000);
+    st.relaunch();
+    let bins = st.bins() as usize;
+    let mut seed: u32 = 0x2545_F491;
+    for sweep in 0..WF_H {
+        st.reset_histogram();
+        for i in 0..bins {
+            seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+            let mut dbm = -122 + ((seed >> 16) % 7) as i32;
+            // Relais (dauernd), Simplex (ab und zu), schwacher Träger (wandert leicht)
+            let sig = |c: usize, top: i32, on: bool| if on && i.abs_diff(c) <= 2 { top - 9 * i.abs_diff(c) as i32 } else { -200 };
+            dbm = dbm.max(sig(44, -71, true));
+            dbm = dbm.max(sig(18, -88, sweep % 9 < 5));
+            dbm = dbm.max(sig(30 + sweep / 12, -104, true));
+            let raw = dbm_to_rssi(dbm as i16);
+            st.rssi_bins[i] = raw;
+            st.hist[raw.min(255) as usize] += 1;
+            st.sweep_samples += 1;
+        }
+        st.floor_raw = st.percentile(FLOOR_PERCENT, st.floor_raw);
+        st.noise_top_raw = st.percentile(NOISE_TOP_PERCENT, st.noise_top_raw);
+        st.apply_trigger();
+        st.wf_push();
+    }
+    st.peak_valid = true;
+    st.peak_bin = 44;
+    st.peak_rssi = st.rssi_bins[44];
+    if scene == 1 {
+        st.listening = true;
+        st.listen_bin = 44;
+        st.listen_rssi = st.rssi_bins[44];
+        st.auto_listen = true;
+    }
+    for _ in 0..12 {
+        st.dirty = true;
+        st.full_redraw = true;
+        draw(api);
+    }
 }

@@ -6,8 +6,6 @@ pub const CMD_READ: u8 = 0x52; // 'R'
 pub const CMD_WRITE: u8 = 0x57; // 'W'
 pub const CMD_END: u8 = 0x45; // 'E'
 
-pub const CMD_READ_LOGO: u8 = 0x4C; // 'L'
-pub const CMD_WRITE_LOGO: u8 = 0x6C; // 'l'
 
 pub const CMD_APP_ERASE: u8 = 0x41; // 'A'
 pub const CMD_APP_WRITE: u8 = 0x61; // 'a'
@@ -24,7 +22,6 @@ pub const ERR_BAD_LEN: u8 = 0x03;
 
 pub const MAX_DATA: usize = 512;
 
-pub const BOOT_LOGO_CHUNK: u32 = 512;
 pub const APP_CHUNK: u32 = 512;
 pub const SAT_CHUNK: u32 = 512;
 

@@ -6,7 +6,6 @@ from pathlib import Path
 
 from cps_proto import CpsError, CpsSession
 from push_app import parse_pair
-from push_boot_logo import load_and_fit, to_rgb565
 from push_sat import build_table
 
 TOOLS = Path(__file__).resolve().parent
@@ -52,12 +51,6 @@ def main() -> int:
     ap.add_argument(
         "--sat", type=Path, metavar="SATS.SAT", help="satellite list to build+push"
     )
-    ap.add_argument(
-        "--logo", metavar="IMAGE", help="image to convert and push as the boot logo"
-    )
-    ap.add_argument(
-        "--logo-fit", choices=["cover", "contain", "stretch"], default="cover"
-    )
     args = ap.parse_args()
 
     apps: dict[int, Path] = {}
@@ -70,7 +63,7 @@ def main() -> int:
     for slot, path in args.extra_apps:
         apps[slot] = path
 
-    if not apps and not args.sat and not args.logo:
+    if not apps and not args.sat:
         print("[ERR] nothing to install", file=sys.stderr)
         return 1
 
@@ -95,13 +88,6 @@ def main() -> int:
                     print(f"satellites: {args.sat} ({len(table)}B)")
                     cps.push_sat(table, on_progress=_progress)
                     print()
-
-            if args.logo:
-                fitted = load_and_fit(args.logo, args.logo_fit)
-                rgb565 = to_rgb565(fitted)
-                print(f"boot logo: {args.logo}")
-                cps.push_logo(rgb565, on_progress=_progress)
-                print()
 
             print("done, rebooting")
     except (CpsError, OSError) as e:

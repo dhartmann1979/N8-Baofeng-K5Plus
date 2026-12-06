@@ -11,8 +11,6 @@ HEADER = 0xA6
 CMD_READ = 0x52
 CMD_WRITE = 0x57
 CMD_END = 0x45
-CMD_READ_LOGO = 0x4C
-CMD_WRITE_LOGO = 0x6C
 CMD_APP_ERASE = 0x41
 CMD_APP_WRITE = 0x61
 CMD_SAT_WRITE = 0x53
@@ -38,14 +36,10 @@ ERASE_TIMEOUT_S = 20.0
 OVERLAY_APP_ADDR = 0x14C000
 OVERLAY_SLOT_SIZE = 32 * 1024
 OVERLAY_SLOT_COUNT = 8
-BOOT_LOGO_WIDTH = 160
-BOOT_LOGO_HEIGHT = 128
-BOOT_LOGO_SIZE = BOOT_LOGO_WIDTH * BOOT_LOGO_HEIGHT * 2
 
 # src/cps/frame.rs
 APP_CHUNK = 512
 SAT_CHUNK = 512
-BOOT_LOGO_CHUNK = 512
 
 # sgp4mini::TABLE_BYTES (RECORD_SIZE=256 * MAX_SATELLITES=20)
 SAT_TABLE_SIZE = 5120
@@ -181,20 +175,6 @@ class CpsSession:
             self.send(CMD_SAT_WRITE, off, table[off : off + SAT_CHUNK], timeout=timeout)
             if on_progress:
                 on_progress(off + SAT_CHUNK, len(table))
-
-    def push_logo(self, rgb565: bytes, on_progress=None) -> None:
-        if len(rgb565) != BOOT_LOGO_SIZE:
-            raise CpsError(f"logo is {len(rgb565)}B, expected {BOOT_LOGO_SIZE}B")
-        for off in range(0, len(rgb565), BOOT_LOGO_CHUNK):
-            timeout = ERASE_TIMEOUT_S if off == 0 else FRAME_TIMEOUT_S
-            self.send(
-                CMD_WRITE_LOGO,
-                off,
-                rgb565[off : off + BOOT_LOGO_CHUNK],
-                timeout=timeout,
-            )
-            if on_progress:
-                on_progress(off + BOOT_LOGO_CHUNK, len(rgb565))
 
     def end(self) -> None:
         """Explicit `CMD_END`: radio ACKs, drains its TX buffer, reboots."""

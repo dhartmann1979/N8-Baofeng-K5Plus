@@ -1,5 +1,31 @@
 # Änderungen
 
+## 0.13.1 – 2026-12-06
+
+Fehlersuche und Feinschliff nach Daniels Rückmeldung: S-Meter, flüssigeres Spektrum, Startbild weg.
+
+- **S-Meter je Kanal repariert:** Es zeigte dauernd das Grundrauschen des gerade gehörten Kanals und beim
+  Doppelempfang auf der anderen Seite einen alten Wert. Jetzt misst es **nur, solange die Rauschsperre offen ist**
+  (oder MONITOR). Danach bleibt der **Spitzenwert des Durchgangs grau** stehen, bis auf dieser Seite wieder ein Signal
+  kommt – auch nach Menü oder App. `--` heißt: auf dieser Seite war noch kein Signal.
+- **SPECTRUM deutlich flüssiger:**
+  - Ein Messschritt braucht **halb so viele Zugriffe auf den Funkchip** (7 statt 14): Bandweiche nur über
+    `rx_on`, Bandbreite nur bei Änderung, beide Bandweichen-Bits in einem Zugriff.
+  - Die Firmware wartet in Apps nur noch die **Restzeit bis zum 2-ms-Takt** statt nach jeder Messung und jedem
+    Bild zusätzlich 2 ms; der Analyzer misst je Aufruf bis 15 ms. Zusammen gut die Hälfte mehr Messpunkte pro Sekunde.
+  - Der **Wasserfall** wird in Scheiben von 8 Zeilen gezeichnet – die Kurve stockt nicht mehr am Ende eines Durchlaufs.
+- **Startbild ganz entfernt:** Firmware (CPS-Befehle zum Lesen/Schreiben des Bildes), N8-Flasher (Knopf heißt jetzt
+  **Apps aufspielen**, Bildpaket `image` raus), `install_all.py --logo`, `push_boot_logo.py`, `make_bootlogo.py`,
+  Release-Paket und Doku.
+- **Aufgeräumt:** ungenutzter Code entfernt (alte S-Meter-Hilfen, Blinktakt, Umrechnung), Absturzprotokoll
+  kompakter gezeichnet (Version, Fehlernummer, Platine und Chip-ID bleiben).
+- **Simulator:** zeigt jetzt auch den Spektrum-Analyzer (Bildschirmfotos *spektrum*, *spektrum-mithoeren*);
+  Handbuch Kapitel 8.2 neu.
+- Firmware **61 048 Byte** (YP07) / **60 920 Byte** (NRF), Grenze 61 440 – rund 200 Byte mehr Luft als 0.13.0.
+
+**Wichtig:** Nach dem Update im N8-Flasher **Apps aufspielen** (die App SPECTRUM ist neu). Am Gerät zu prüfen:
+S-Meter bei Empfang und Doppelempfang, Spektrum-Tempo. Flashen ist endgültig.
+
 ## 0.13.0 – 2026-12-06
 
 Neue Test-App **APRS** (nur Empfang) – erster Schritt zum APRS-Decoder.

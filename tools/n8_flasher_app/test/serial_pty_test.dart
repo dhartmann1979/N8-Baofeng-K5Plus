@@ -36,7 +36,7 @@ void main() {
       await kanaele.restore(() => first, () => SerialLink.open(n8), 'n8', img, log: (_) {});
       await first.close();
       await first.close(); // doppelt schließen darf nichts machen
-      // Apps und Startbild wie „Apps + Startbild aufspielen“
+      // Apps wie „Apps aufspielen“
       final bf = Directory(Platform.environment['N8_BF_DIR'] ?? '../../build/out');
       if (File('${bf.path}/apps/settings.app').existsSync()) {
         final z = Archive();
@@ -44,8 +44,6 @@ void main() {
           final d = f.readAsBytesSync();
           z.addFile(ArchiveFile('apps/${f.uri.pathSegments.last}', d.length, d));
         }
-        final logo = File('${bf.path}/n8-bootlogo.png').readAsBytesSync();
-        z.addFile(ArchiveFile('n8-bootlogo.png', logo.length, logo));
         final a = await SerialLink.open(n8);
         await installApps(a, Uint8List.fromList(ZipEncoder().encode(z)), (_) {}, null);
         await a.close();

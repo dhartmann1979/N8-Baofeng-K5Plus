@@ -916,9 +916,12 @@ impl<'a> Radio<'a> {
     pub fn retune_rx(&mut self, syst: &mut SYST, freq_hz: u32, wide: bool) {
         self.cfg.freq_hz = freq_hz;
         self.cfg.wide_band = wide;
-        self.assert_band(syst, Self::band_of(freq_hz));
+        // N8: schneller Messschritt – die Bandweiche setzt rx_on() ohnehin, die Bandbreite
+        // wird nur bei Änderung geschrieben (7 statt 14 Registerzugriffe je Schritt).
+        self.fd6818
+            .set_band_quiet(Self::band_of(freq_hz) == Band::Uhf);
         self.fd6818.set_frequency_hz(syst, freq_hz);
-        self.fd6818.set_wide_bandwidth(syst, wide);
+        self.fd6818.ensure_wide_bandwidth(syst, wide);
         self.fd6818.rx_on(syst);
     }
 

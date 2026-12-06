@@ -2,14 +2,14 @@
 title: "N8-K5Plus"
 subtitle: "Handbuch – offene Firmware im N8-Design für das Baofeng K5Plus"
 lang: de
-version: "0.13.0"
+version: "0.13.1"
 ---
 
 <p align="center"><img src="../../../assets/brand/n8-k5plus-banner.png" width="520" alt="N8 K5Plus"></p>
 
 # N8-K5Plus – Handbuch
 
-Version 0.13.0 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
+Version 0.13.1 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
 
 Dieses Handbuch beschreibt alles vom Prüfen des Geräts bis zum ersten Durchgang. Wer nur schnell
 loslegen will, findet die Kurzfassung in der [Anleitung](../../anleitung/de/README.md). Als PDF liegt
@@ -112,7 +112,7 @@ BK4819-Variante.
 | Aufteilung Flash | 4 KB Bootloader (bleibt unverändert) + **60 KB Firmware** ab `0x08001000` |
 | Funkchip | Fudan **FD6818B** (Kennung `0x4829`) auf YP07, **FD6818** auf NRF (26-MHz-Quarz), sonst BK4819/AT1846S |
 | UKW-Radio | RDA5807 |
-| Speicher | 2 MB SPI-Flash (Kanäle, Einstellungen, Startbild, Apps) |
+| Speicher | 2 MB SPI-Flash (Kanäle, Einstellungen, Apps) |
 | Display | 1,77" Farbdisplay, **160×128**, ST7735 |
 | Sendeleistung | HIGH ca. 8 W, MID ca. 5 W, LOW ca. 1 W (Herstellerangabe) |
 | Akku | 2500 mAh, Laden per USB-C |
@@ -184,8 +184,7 @@ BK4819-Variante.
    pip install pyserial pillow
    ```
 4. Das Release-Paket `N8-K5Plus-<version>.zip` entpacken. Darin liegen `N8-K5Plus.BF` (YP07),
-   `N8-K5Plus-NRF.BF` (NRF), der Ordner `apps/`,
-   der Ordner `tools/` und das Startbild `n8-bootlogo.png`.
+   `N8-K5Plus-NRF.BF` (NRF), der Ordner `apps/` und der Ordner `tools/`.
 5. Kabel anschließen und den Anschluss herausfinden: Windows → Geräte-Manager → *Anschlüsse (COM & LPT)*,
    z. B. `COM3`; Linux → `/dev/ttyUSB0`.
 
@@ -210,18 +209,16 @@ Danach startet das Gerät **direkt in der Bereitschaftsanzeige** (seit 0.12.0 oh
 
 <p align="center"><img src="../../screenshots/bereit-vfo.png" width="300" alt="Bereitschaft nach dem Flashen"></p>
 
-### 4.4 Apps und Startbild aufspielen
+### 4.4 Apps aufspielen
 
 Gerät normal einschalten (nicht im Flash-Modus) und warten, bis die Bereitschaftsanzeige erscheint. Dann:
 
 ```
-python tools/install_all.py COM3 --logo n8-bootlogo.png
+python tools/install_all.py COM3
 ```
 
-Das schreibt alle Apps in den Speicher des Funkgeräts und das N8-Startbild. Am Ende wird alles
-zurückgelesen und verglichen. (Das Startbild wird seit 0.12.0 nicht mehr angezeigt, schadet aber nicht.)
-
-<p align="center"><img src="../../screenshots/startbild.png" width="300" alt="N8-Startbild"></p>
+Das schreibt alle Apps in den Speicher des Funkgeräts. Am Ende wird alles zurückgelesen und verglichen.
+Ein **Startbild gibt es seit 0.13.1 nicht mehr** – weder in der Firmware noch im Flasher; das spart Platz.
 
 ### 4.5 Nach dem Flashen prüfen
 
@@ -293,7 +290,7 @@ und **System** (*Protokoll*, *Über & Impressum*). Ein laufender Vorgang läuft 
 3. **Sicherheit:** drei Häkchen setzen. Erst dann wird *Flashen* frei.
 4. **Flashen:** Der Flasher lädt die Datei, prüft sie, zeigt eine Zusammenfassung und fragt nach.
    Danach erklärt er den Flash-Modus (Seitentasten halten, einschalten). Erst mit *OK* wird geschrieben.
-5. **Apps + Startbild aufspielen:** nach dem Flashen der N8-Firmware das Gerät normal einschalten und
+5. **Apps aufspielen:** nach dem Flashen der N8-Firmware das Gerät normal einschalten und
    diesen Knopf drücken. Die Apps kommen aus dem Paket desselben Releases.
 
 **Was der Flasher vor dem Schreiben prüft** – passt etwas nicht, wird nichts geschrieben:
@@ -356,7 +353,7 @@ Der **TIDRADIO TD-BL-1** (auch *BL-1*) steckt statt des Kabels im K-Stecker und 
    - *„Adapter-Baudrate ließ sich nicht … stellen“*: Adapter aus- und einschalten, erneut prüfen.
    - *Keine Antwort*: Funkgerät normal an? Adapter fest im K-Stecker?
    Zeigt das Gerät danach „PC“ o. Ä., einfach aus- und wieder einschalten.
-5. Danach wie gewohnt *Kanalliste* oder *Apps + Startbild aufspielen* (Gerät normal an). Die Baudrate wird vor
+5. Danach wie gewohnt *Kanalliste* oder *Apps aufspielen* (Gerät normal an). Die Baudrate wird vor
    jeder Sitzung geprüft. **Flashen geht nur mit dem USB-Kabel** – bei einem Bluetooth-Anschluss bleibt der Knopf
    *Flashen* gesperrt.
 
@@ -527,8 +524,8 @@ Seit 0.12.0 ist die Anzeige aufgebaut wie beim **N8-GD-88**: Die **aktive Seite*
 | Statuszeile | in N8-Blau wie beim N8-GD-88. Links der Zustand: `RUHE`, `RX` grün beim Empfang, beim Senden die Sendezeit rot. Danach – wo beim GD-88 `DMR` steht – die **Bandbreite** (`FM`, `NFM`, im Flugfunk `AM`) und die **Leistung** (`LOW`/`MID`/`HIGH` oder fest, z. B. `0.5W`) des aktiven Kanals, dann `DUAL` bei Zweikanal-Überwachung, `VOX`, `PS` Stromsparen und das Schloss bei Tastensperre; rechts das Akkusymbol. Die Spannung in Volt steht seit 0.12.1 in den System-Details (Kapitel 9.8) |
 | **großer Kanal** (oben) | Kennung `A`/`B` (N8-Blau, grün bei Empfang, rot beim Senden), `VFO` oder Kanalnummer `M001` und der **Kanalname**. Darunter die **Frequenz groß und fett**, dahinter `MHz` und rechts die Ablage (z. B. `-7.6M`, `+600k`) |
 | Chipzeile | wie beim N8-GD-88 unter der Frequenz: Ton (`Tone`, `TSQL`, `DTCS` …), `R` bei Umkehr, Bandbreite und die **Leistung** in Farbe (`LOW` grün, `MID` gelb, `HIGH` rot, feste Leistung blau) |
-| **S-Meter groß** | Skala `1 3 5 7 9 +20` wie am Original-Meter, 13 Segmente (grün bis S9, gelb/rot darüber). Rechts die S-Stufe (`S0` … `S9`, `S9+12` = 12 dB über S9) und darüber der Pegel in **dBm**. Beim Senden zeigt `M` rot den Mikrofonpegel und rechts `TX` |
-| **schlanker Kanal** (unten) | Kennung, `VFO`/Kanalnummer, Name, Frequenz und ein **eigenes schmales S-Meter** mit S-Stufe und dBm. Ohne Doppelempfang wird dort nicht gemessen (`--`) |
+| **S-Meter groß** | Skala `1 3 5 7 9 +20` wie am Original-Meter, 13 Segmente (grün bis S9, gelb/rot darüber). Rechts die S-Stufe (`S0` … `S9`, `S9+12` = 12 dB über S9) und darüber der Pegel in **dBm**. Es misst **nur, solange die Rauschsperre offen ist** (oder MONITOR); danach bleibt der **Spitzenwert grau** stehen, bis wieder ein Signal kommt (seit 0.13.1). Beim Senden zeigt `M` rot den Mikrofonpegel und rechts `TX` |
+| **schlanker Kanal** (unten) | Kennung, `VFO`/Kanalnummer, Name, Frequenz und ein **eigenes schmales S-Meter** mit S-Stufe und dBm – live in Farbe, wenn dort gerade empfangen wird, sonst grau der letzte Spitzenwert dieser Seite; `--`, solange auf ihr noch kein Signal war |
 | Signalzeile | `Empfang auf A -81dBm` grün, solange ein Signal da ist; danach `Zuletzt B -28dBm`, das über 60 s von Weiß zu Grau verblasst; `Senden auf A` rot beim Senden, `Noch kein Signal` am Anfang. Im DTMF-Wählmodus stehen hier die gewählten Ziffern |
 | Tastenzeile | `MENU Menue` und `A/B Wechsel` wie beim N8-GD-88 |
 
@@ -545,7 +542,10 @@ Die S-Stufen folgen der IARU-Skala für VHF/UHF: **S9 = −93 dBm**, **6 dB je S
 Beim **Empfang** erscheint `RX` in Grün, die Kennung des Kanals wird grün, und sein S-Meter zeigt S-Stufe
 und dBm (`S9+12` heißt 12 dB über S9). Beim **Senden** werden Kennung und Frequenz rot, oben links läuft die
 Sendezeit, und das S-Meter zeigt mit `M` den Mikrofonpegel – rote Balken bis etwa zur Mitte sind ideal.
-Das S-Meter steigt sofort und fällt sanft ab (geglättet), damit es nicht springt.
+Das S-Meter steigt sofort und fällt sanft ab (geglättet), damit es nicht springt. **Seit 0.13.1** misst es
+nur bei offener Rauschsperre – vorher zeigte es dauernd das Grundrauschen und beim Doppelempfang veraltete
+Werte. Endet das Signal, bleibt der **Spitzenwert grau** auf dem S-Meter dieser Seite stehen; auch nach Menü
+oder App ist er wieder da.
 
 <p align="center"><img src="../../screenshots/letztes-signal.png" width="320" alt="Letztes Signal mit verblassender Markierung"></p>
 
@@ -665,12 +665,12 @@ Liste ist N8-Blau mit schwarzer Schrift. Nicht verfügbare Apps erscheinen grau.
 | ∿ grün | **SCANQT** (4, *Ton-Suche*) | CTCSS-/DCS-Ton eines empfangenen Signals finden und übernehmen |
 | 🔍 hellblau | **SEARCH** (5, *Suchlauf*) | Frequenz eines Senders in der Nähe finden |
 | ⚙ orange | **SETTINGS** (6, *Einstellen*) | alle Einstellungen (Kapitel 9) |
-| ▮ blau | **SPECTRUM** (7, *Spektrum*) | Spektrumanzeige über einen Frequenzbereich mit Wasserfall. Seit 0.10.2 **flüssig**: Die Kurve läuft während der Messung mit, steigt schnell und fällt sanft, und es werden nur die Spalten neu gezeichnet, die sich ändern |
+| ▮ blau | **SPECTRUM** (7, *Spektrum*) | Spektrumanzeige über einen Frequenzbereich mit Wasserfall. Seit 0.10.2 **flüssig**: Die Kurve läuft während der Messung mit, steigt schnell und fällt sanft, und es werden nur die Spalten neu gezeichnet, die sich ändern. **Seit 0.13.1 noch flüssiger** (Kapitel 8.2) |
 | ▢ (Standard-Symbol) | **APRS** (8, seit 0.13.0, *Test*) | APRS-Pakete auf 144,800 MHz lesen, nur Empfang – siehe 8.1 |
 
 Eine Kachel nur mit Nummer ist ein freier Platz. Fehlt eine App, wurde `install_all.py` nicht ausgeführt
 (Kapitel 4.4). **Steht überall `EMPTY`** (dann als Liste statt Kacheln), sind nach dem Flashen noch keine Apps drauf – dann steht unten
-*Apps im Flasher aufspielen*: Gerät normal einschalten und im N8-Flasher **Apps + Startbild aufspielen** drücken
+*Apps im Flasher aufspielen*: Gerät normal einschalten und im N8-Flasher **Apps aufspielen** drücken
 (seit 0.9.1 fragt der Flasher direkt nach dem Flashen danach). Ohne Apps fehlen auch *SETTINGS*, FM-Radio und
 SEARCH.
 
@@ -727,6 +727,29 @@ Paket auf 144,800 MHz), App starten und warten. Bei einem Paket hört man das ty
    entsteht der richtige APRS-Decoder.
 
 ---
+
+
+### 8.2 Spektrum (SPECTRUM)
+
+<p align="center">
+  <img src="../../screenshots/spektrum.png" width="240" alt="Spektrum mit Wasserfall">
+  <img src="../../screenshots/spektrum-mithoeren.png" width="240" alt="Spektrum beim Mithören">
+</p>
+
+Oben die Frequenzen am Rand des Fensters, darunter die **Kurve** (grün, darunter Verlauf) mit gelber
+Spitzenhalte-Linie, rot gestrichelt die **Auslöseschwelle** und gelb die Markierung des stärksten Signals.
+Darunter der **Wasserfall** (neueste Zeile oben, blau = Rauschen, gelb/rot = stark). Unten `P` mit Frequenz
+und Pegel des Spitzenwerts, beim Mithören `RX` in Grün; die zweite Zeile zeigt Schritt (`ST`), Messpunkte
+(`B`), Verweildauer (`D` in ms), Schwelle (`T`), Obergrenze (`C`) und Verstärkung (`G`).
+
+**Seit 0.13.1 läuft das Spektrum deutlich flüssiger:**
+
+- Ein Messschritt braucht **halb so viele Zugriffe auf den Funkchip** (Bandweiche nur bei Wechsel, Bandbreite
+  nur bei Änderung, beide Bandweichen-Bits in einem Zugriff).
+- Die Firmware wartet in Apps **nur noch die Restzeit** bis zum nächsten 2-ms-Takt, statt nach jeder
+  Messung und jedem Bild zusätzlich 2 ms zu warten – der Analyzer misst damit gut die Hälfte mehr pro Sekunde.
+- Der **Wasserfall** wird in Scheiben von 8 Zeilen gezeichnet statt in einem Stück – die Kurve stockt nicht
+  mehr, wenn ein Durchlauf fertig ist.
 
 ## 9. Einstellungen
 
@@ -845,7 +868,7 @@ das N8-Menü mit Hinweis.
 | `BATCAL` | Akkuanzeige abgleichen |
 | `BOOTSND` | Startmelodie |
 | `AKKU` (43) | **Akkuspannung jetzt** in Volt (mit dem Abgleich aus `BATCAL`) – seit 0.12.1 hier statt in der Statuszeile |
-| `VER` (44) | **Firmware-Version**, z. B. `v0.12.1` |
+| `VER` (44) | **Firmware-Version**, z. B. `v0.13.1` |
 | `PLATINE` (45) | Platine und Funkchip: `YP07 FD6818B` oder `NRF FD6818` |
 | `CHIPID` (46) | Kennung des Funkchips (`0x4829` = FD6818B) |
 | `RESET` | Einstellungen zurücksetzen |
@@ -887,7 +910,7 @@ das N8-Menü mit Hinweis.
 | N8-Flasher 0.10.0 schließt sich beim Lesen/Sichern/Zurückspielen über USB | Fehler in 0.10.0 – Flasher ab 0.10.3 nehmen. Zeigt ein neuerer Flasher so etwas, das Protokoll (*System › Protokoll*, ⧉ kopieren) an ein Issue anhängen. |
 | Beim Einschalten steht **NEUSTART NACH FEHLER** | Das Gerät ist zuvor durch einen Fehler neu gestartet (Absturzprotokoll, 10.1). Bild abfotografieren und mit Version und Platine als Issue melden. Nach 8 s geht es normal weiter. |
 | **SENDEN GESPERRT** | Frequenz außerhalb von `FLOCK` oder `TXINH = ON`. |
-| Menü zeigt `EMPTY` (unten *Apps im Flasher aufspielen*) | Apps fehlen → Gerät normal einschalten, im N8-Flasher *Apps + Startbild aufspielen* (oder `install_all.py`). |
+| Menü zeigt `EMPTY` (unten *Apps im Flasher aufspielen*) | Apps fehlen → Gerät normal einschalten, im N8-Flasher *Apps aufspielen* (oder `install_all.py`). |
 | `LDERR` im Menü | App passt nicht zur Firmware-Version → Apps aus demselben Release aufspielen. |
 
 ### 10.1 Absturzprotokoll

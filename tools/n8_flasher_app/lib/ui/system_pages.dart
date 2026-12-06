@@ -160,7 +160,7 @@ class AboutPage extends StatelessWidget {
           child: Text('Firmware und Flasher: GPL v3 (LICENSE im Repository). Grundlage der Firmware: '
               'bf-5rh-firmware-open. Verwendete Pakete und Schriften: THIRD_PARTY_NOTICES.md. '
               'In diesem Programm: Flutter (BSD), libserialport (LGPL v3), universal_ble, http, archive, crypto, '
-              'image, url_launcher, file_picker, path_provider (jeweils BSD bzw. MIT).'),
+              'url_launcher, file_picker, path_provider (jeweils BSD bzw. MIT).'),
         ),
         const SizedBox(height: 12),
         const N8Block(

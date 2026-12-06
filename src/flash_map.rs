@@ -51,7 +51,7 @@ pub mod addr {
 
     pub const SYSTEMRAN_ADDR: u32 = 0xE000;
 
-    pub const BOOT_LOGO_ADDR: u32 = 0x000C_0000;
+    /// 0xC0000..0xCA000: früher das N8-Startbild (seit 0.13.1 entfallen, Bereich frei)
 
     /// external app overlay: 720KB total
     /// after voice prompt
@@ -75,11 +75,6 @@ pub mod addr {
 }
 
 pub const FIRST_BOOT_MAGIC: [u8; 4] = *b"AURA";
-
-pub const BOOT_LOGO_WIDTH: u16 = 160;
-pub const BOOT_LOGO_HEIGHT: u16 = 128;
-pub const BOOT_LOGO_SIZE: usize =
-    BOOT_LOGO_WIDTH as usize * BOOT_LOGO_HEIGHT as usize * 2;
 
 /// A coordinate outside its legal range is not a coordinate. Erased flash
 /// reads back as `-1`, which would otherwise look like a position 0.00001

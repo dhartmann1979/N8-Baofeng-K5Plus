@@ -621,10 +621,13 @@ impl<'a> Fd6818<'a> {
         self.write_reg(syst, REG_GPIO, val);
     }
 
+    /// Bandweiche (GPIO5 = VHF, GPIO6 = UHF) mit einem Lese-/Schreibzugriff statt zweien.
     fn select_band(&mut self, syst: &mut SYST) {
-        let uhf = self.band_uhf;
-        self.set_gpio_bit(syst, GPIO5, !uhf);
-        self.set_gpio_bit(syst, GPIO6, uhf);
+        let (on, off) = if self.band_uhf { (GPIO6, GPIO5) } else { (GPIO5, GPIO6) };
+        let mut val = self.read_reg(syst, REG_GPIO);
+        val &= !((GPIO5 | GPIO6) << 8);
+        val = (val | on) & !off;
+        self.write_reg(syst, REG_GPIO, val);
     }
 
     pub fn set_tx_band(&mut self, syst: &mut SYST) {
@@ -1674,6 +1677,13 @@ impl<'a> Fd6818<'a> {
         };
         self.write_reg(syst, REG_BANDWIDTH, value);
         self.current_wide = wide;
+    }
+
+    /// Bandbreite nur schreiben, wenn sie sich ändert (Spektrum-Schnelldurchlauf).
+    pub fn ensure_wide_bandwidth(&mut self, syst: &mut SYST, wide: bool) {
+        if self.current_wide != wide {
+            self.set_wide_bandwidth(syst, wide);
+        }
     }
 
     const STATE_PREFIX_NARROW: u16 = 0x0000;

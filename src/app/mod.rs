@@ -44,8 +44,6 @@ const TICKS_PER_SECOND: u16 = 100;
 
 const NO_CHANNELS_HOLD_TICKS: u16 = 200;
 
-const RX_BLINK_HALF_PERIOD: u16 = 5;
-
 const DTMF_DIAL_MAX_DIGITS: usize = 16;
 
 const POWER_SAVE_IDLE_TICKS: u16 = 1000;
@@ -59,23 +57,6 @@ const RSSI_DBM_BASE: i16 = 160 + 10;
 
 pub fn rssi_raw_to_dbm(raw: u16) -> i32 {
     raw as i32 - RSSI_DBM_BASE as i32
-}
-
-pub fn s_meter_level_of(dbm: i32) -> u8 {
-    let pos = (-dbm).clamp(53, 141);
-    if pos >= 93 {
-        map(pos, 141, 93, 1, 9).clamp(1, 9) as u8
-    } else {
-        (9 + map(pos, 93, 53, 0, 4).clamp(0, 4)) as u8
-    }
-}
-
-pub fn s_meter_s_number_of(dbm: i32) -> u8 {
-    map((-dbm).clamp(53, 141), 141, 93, 1, 9).clamp(1, 9) as u8
-}
-
-pub fn s_meter_over_s9_of(dbm: i32) -> i32 {
-    (93 - (-dbm).clamp(53, 141)).max(0)
 }
 
 pub const BATTERY_CAL_REFERENCE_CV: u16 = 760;
@@ -800,18 +781,6 @@ impl<'a> App<'a> {
             .map(|(side, raw)| (side as usize, rssi_raw_to_dbm(raw as u16)))
     }
 
-    pub fn s_meter_level(&self) -> u8 {
-        s_meter_level_of(self.rssi_dbm())
-    }
-
-    pub fn s_meter_s_number(&self) -> u8 {
-        s_meter_s_number_of(self.rssi_dbm())
-    }
-
-    pub fn s_meter_over_s9_dbm(&self) -> i32 {
-        s_meter_over_s9_of(self.rssi_dbm())
-    }
-
     pub fn mic_level(&self) -> u8 {
         self.mic_level
     }
@@ -830,10 +799,6 @@ impl<'a> App<'a> {
 
     pub fn poll_blink(&mut self) {
         self.blink_phase = self.blink_phase.wrapping_add(1);
-    }
-
-    pub fn rx_blink_on(&self) -> bool {
-        (self.blink_phase / RX_BLINK_HALF_PERIOD).is_multiple_of(2)
     }
 
     // key dispatch
@@ -958,9 +923,6 @@ impl<'a> App<'a> {
     pub fn watching_index(&self) -> usize {
         self.watching
     }
-    pub fn last_signal_side(&self) -> Option<usize> {
-        self.last_signal_side
-    }
     pub fn radio_mut(&mut self) -> &mut Radio<'a> {
         &mut self.radio
     }
@@ -1004,9 +966,6 @@ impl<'a> App<'a> {
     }
     pub fn tx_elapsed_seconds(&self) -> u32 {
         self.tot_ticks as u32 / TICKS_PER_SECOND as u32
-    }
-    pub fn channel_display_mode(&self) -> ChannelDisplayMode {
-        self.channel_display_mode
     }
     pub fn set_channel_display_mode(&mut self, mode: ChannelDisplayMode) {
         self.channel_display_mode = mode;

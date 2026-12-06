@@ -128,11 +128,6 @@ jobs:
       - uses: actions/checkout@v4
       - name: Bildschirmfotos
         run: sh tools/make_screenshots.sh shots
-      - name: Startbild
-        run: |
-          pip install pillow cairosvg
-          python3 tools/make_bootlogo.py shots/n8-bootlogo.png
-          cp docs/screenshots/startbild.png shots/
       - uses: actions/upload-artifact@v4
         with:
           name: screenshots
@@ -175,9 +170,9 @@ jobs:
         run: |
           mkdir -p out pkg/N8-K5Plus-$TAG/tools pkg/N8-K5Plus-$TAG/apps
           P=pkg/N8-K5Plus-$TAG
-          cp dl/firmware/N8-K5Plus.BF dl/firmware/N8-K5Plus-NRF.BF dl/firmware/n8-bootlogo.png "$P/"
+          cp dl/firmware/N8-K5Plus.BF dl/firmware/N8-K5Plus-NRF.BF "$P/"
           cp dl/firmware/apps/*.app "$P/apps/"
-          cp tools/flash.py tools/install_all.py tools/push_app.py tools/push_boot_logo.py \
+          cp tools/flash.py tools/install_all.py tools/push_app.py \
              tools/push_sat.py tools/cps_proto.py tools/n8_wrap.py tools/n8_ble.py tools/n8_kanaele.py "$P/tools/"
           cp tools/requirements.txt tools/n8_cps.py "$P/tools/"
           cp dl/handbuch/*.pdf LICENSE THIRD_PARTY_NOTICES.md IMPRESSUM.md "$P/"
@@ -202,14 +197,14 @@ jobs:
 
           | Datei | Inhalt |
           |---|---|
-          | `N8-K5Plus-Flasher-<version>-Windows.zip` | **N8-Flasher mit Kanal-Editor:** auspacken, `N8-Flasher.exe` starten. Holt das neueste Release passend zur Platine und flasht es (USB oder Bluetooth TD-BL-1), spielt Apps und Startbild auf, sichert und bearbeitet Kanallisten |
+          | `N8-K5Plus-Flasher-<version>-Windows.zip` | **N8-Flasher mit Kanal-Editor:** auspacken, `N8-Flasher.exe` starten. Holt das neueste Release passend zur Platine und flasht es (USB oder Bluetooth TD-BL-1), spielt die Apps auf, sichert und bearbeitet Kanallisten |
           | `N8-K5Plus-Flasher-<version>-Linux.tar.gz` | derselbe für Linux: auspacken, `N8-Flasher/n8-flasher` starten (Benutzer in der Gruppe `dialout`, für Bluetooth BlueZ) |
-          | `N8-K5Plus-<version>.zip` | **alles zum Aufspielen:** Firmware `.BF`, Apps, Startbild, Werkzeuge (`tools/flash.py`, `tools/install_all.py`), Handbuch und Anleitung |
+          | `N8-K5Plus-<version>.zip` | **alles zum Aufspielen:** Firmware `.BF`, Apps, Werkzeuge (`tools/flash.py`, `tools/install_all.py`), Handbuch und Anleitung |
           | `N8-K5Plus-<version>.BF` | nur die Firmware für Platine **YP07** (`5RHNRFB-YP07`) |
           | `N8-K5Plus-NRF-<version>.BF` | nur die Firmware für Platine **5RH10W-V05** (`5RHNRF`) – **experimentell** |
           | `N8-K5Plus-Handbuch.pdf` | Handbuch |
           | `N8-K5Plus-Anleitung.pdf` | Kurzanleitung |
-          | `N8-K5Plus-Bilder.zip` | Bildschirmfotos und Startbild |
+          | `N8-K5Plus-Bilder.zip` | Bildschirmfotos |
           | `N8-K5Plus-<version>-symbols.zip` | Symbole beider Platinen und `crash_decode.py`: ordnen die Adresse aus dem Absturzprotokoll einer Stelle im Programm zu (nur für die Fehlersuche) |
 
           > ⚠️ Passende Datei wählen: Taste 8 beim Einschalten zeigt `5RHNRFB-YP07` → `N8-K5Plus.BF`,

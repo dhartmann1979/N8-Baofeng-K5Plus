@@ -92,10 +92,6 @@ pub fn run_session(
             frame::CMD_WRITE => {
                 handle_write(app, frame.addr, &frame.data[..frame.len])
             }
-            frame::CMD_READ_LOGO => handle_read_logo(app, frame.addr),
-            frame::CMD_WRITE_LOGO => {
-                handle_write_logo(app, frame.addr, &frame.data[..frame.len])
-            }
             frame::CMD_APP_ERASE => {
                 app_slot = handle_app_erase(app, frame.addr);
             }
@@ -248,43 +244,6 @@ fn is_contact_addr(logical: u32) -> bool {
 
 fn contact_index(logical: u32) -> u8 {
     ((logical - addr::DTMF_CODE_ADDR) / addr::CONTACT_SIZE) as u8
-}
-
-fn handle_read_logo(app: &mut App<'_>, wire_addr: u16) {
-    let offset = wire_addr as u32;
-    if !offset.is_multiple_of(frame::BOOT_LOGO_CHUNK)
-        || offset + frame::BOOT_LOGO_CHUNK > flash_map::BOOT_LOGO_SIZE as u32
-    {
-        send_error(wire_addr, frame::ERR_BAD_ADDR);
-        return;
-    }
-    let mut buf = [0u8; frame::BOOT_LOGO_CHUNK as usize];
-    app.storage_mut()
-        .read_raw(addr::BOOT_LOGO_ADDR + offset, &mut buf);
-    send_response(frame::CMD_READ_LOGO, wire_addr, &buf);
-}
-
-fn handle_write_logo(app: &mut App<'_>, wire_addr: u16, data: &[u8]) {
-    let offset = wire_addr as u32;
-    let ok = offset.is_multiple_of(frame::BOOT_LOGO_CHUNK)
-        && data.len() == frame::BOOT_LOGO_CHUNK as usize
-        && offset + frame::BOOT_LOGO_CHUNK <= flash_map::BOOT_LOGO_SIZE as u32;
-    if !ok {
-        send_error(wire_addr, frame::ERR_BAD_ADDR);
-        return;
-    }
-    if offset == 0 {
-        let storage = app.storage_mut();
-        let mut sector = addr::BOOT_LOGO_ADDR;
-        let end = addr::BOOT_LOGO_ADDR + flash_map::BOOT_LOGO_SIZE as u32;
-        while sector < end {
-            storage.norflash.erase_sector(sector);
-            sector += SECTOR_SIZE;
-        }
-    }
-    app.storage_mut()
-        .write_raw(addr::BOOT_LOGO_ADDR + offset, data);
-    send_response(frame::CMD_WRITE_LOGO, wire_addr, &[]);
 }
 
 fn handle_app_erase(app: &mut App<'_>, wire_addr: u16) -> Option<u8> {
