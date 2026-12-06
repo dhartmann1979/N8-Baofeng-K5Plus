@@ -227,13 +227,51 @@ void main() {
       expect(reps.single.distance, lessThan(100));
     });
 
-    test('repeatermap.de und Tabelle', () {
-      const rm = '{"relais":[{"call":"db0abc","qth":"Bochum","rx":"438.9","tx":"431.3","mode":"FM","locator":"JO31NL"},'
-          '{"call":"DB0D","tx":"439.0","mode":"DMR"}]}';
-      final r = parseRepeatermap(rm);
-      expect(r.length, 1);
-      expect(r.single.out, 438900000);
-      expect(r.single.shift, -7600000);
+    test('repeatermap.de: Suche nach Locator und Subton von der Detailseite', () {
+      const search = '<table class="table"><thead><tr><th>Rufzeichen</th><th>RX (MHz)</th><th>TX (MHz)</th>'
+          '<th>Mode</th><th>QTH</th><th>Locator</th><th>Entfernung (km)</th><th>Karte</th></tr></thead><tbody>'
+          '<tr><td><a href="detail.php?callsign=DB0HX">DB0HX</a></td><td><a href="index.php?qrg=431.6875#9/51.7652/9.3702">431.68750</a></td>'
+          '<td><a href="#">439.28750</a></td><td>FM</td><td>H&ouml;xter</td><td>JO41QS</td><td>11.8</td>'
+          '<td><a href="index.php#12/51.7652/9.3702">Karte</a></td></tr>'
+          '<tr><td>DB0HX</td><td>430.41250</td><td>439.81250</td><td>DMR</td><td>Höxter</td><td>JO41QS</td><td>11.8</td><td></td></tr>'
+          '<tr><td>DB0HX</td><td>430.41250</td><td>439.81250</td><td>C4FM</td><td>Höxter</td><td>JO41QS</td><td>11.8</td><td></td></tr>'
+          '<tr><td>DB0UG</td><td>431.42500</td><td>439.02500</td><td>FM</td><td>Paderborn-Eggegebirge</td><td>JO41LT</td>'
+          '<td>20.9</td><td><a href="index.php#12/51.8310/8.9535">Karte</a></td></tr>'
+          '<tr><td>DB0BPY</td><td>1270.30000</td><td>1298.30000</td><td>FM</td><td>Bad Pyrmont</td><td>JO41PW</td><td>26.6</td><td></td></tr>'
+          '<tr><td>DB0TEN</td><td>29.52000</td><td>29.62000</td><td>FM</td><td>Irgendwo</td><td>JO41PW</td><td>30.0</td><td></td></tr>'
+          '</tbody></table>';
+      final found = parseRepeatermapSearch(search);
+      expect(found.map((r) => r.call), ['DB0HX', 'DB0UG', 'DB0BPY', 'DB0TEN']); // nur FM
+      final hx = found.first;
+      expect(hx.out, 439287500);
+      expect(hx.shift, -7600000);
+      expect(hx.city, 'Höxter');
+      expect(hx.lat, closeTo(51.7652, 1e-6));
+      final reps = filterRepeaters(found, home: position('JO41OR'), radiusKm: 50);
+      expect(reps.map((r) => r.call), ['DB0HX', 'DB0UG']); // 23 cm und 10 m kann das Gerät nicht
+      expect(reps.first.distance, closeTo(11.8, 1.5));
+
+      const detail = '<h2>DB0UG</h2><table><tr><th>TX (MHz)</th><th>RX (MHz)</th><th>Offset</th><th>Mode</th>'
+          '<th>Modus-Details</th><th>Bemerkungen</th><th>Echolink</th><th>Best&auml;tigt</th><th>Aktionen</th></tr>'
+          '<tr><td>438.83750</td><td>431.23750</td><td>-7.60000</td><td>DMR</td><td>—</td><td>BM TS2 TG26345</td><td></td><td></td><td>Korrektur</td></tr>'
+          '<tr><td>439.02500</td><td>431.42500</td><td>-7.60000</td><td>FM</td><td>—</td><td>CTCSS 67Hz</td><td></td><td></td><td>Korrektur</td></tr>'
+          '</table>';
+      final tones = parseRepeatermapDetail(detail);
+      expect(tones, {439025000: '67.0'});
+      final ch = (reps[1]..ctcss = tones[reps[1].out]!).toChannel();
+      expect(ch.rx, 439025000);
+      expect(ch.tx, 431425000);
+      expect(ch.toneTx, '67.0');
+
+      expect(toneFromText('Subton: 71,9 Hz, Tonruf 1750 Hz'), '71.9');
+      expect(toneFromText('1750 Hz Ruf, Echolink #438372'), '');
+      expect(toneFromText('PL 88.5'), '88.5');
+      expect(repeatermapLocator('jo41or'), 'JO41OR');
+      expect(repeatermapLocator('JO41'), 'JO41MM');
+      expect(repeatermapLocator('51.77, 9.38'), latLonToLocator(51.77, 9.38));
+    });
+
+    test('Tabelle', () {
       final csv = parseRepeaterCsv('Rufzeichen;Ausgabe;Ablage;CTCSS;Locator\nDB0Q;145,775;-0,6;67;JO31\n');
       expect(csv.single.input, 145175000);
       expect(latLonToLocator(51.4375, 7.2083), 'JO31OK');

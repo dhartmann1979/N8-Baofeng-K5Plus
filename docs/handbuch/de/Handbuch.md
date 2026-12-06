@@ -2,14 +2,14 @@
 title: "N8-K5Plus"
 subtitle: "Handbuch – offene Firmware im N8-Design für das Baofeng K5Plus"
 lang: de
-version: "0.13.2"
+version: "0.13.3"
 ---
 
 <p align="center"><img src="../../../assets/brand/n8-k5plus-banner.png" width="520" alt="N8 K5Plus"></p>
 
 # N8-K5Plus – Handbuch
 
-Version 0.13.2 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
+Version 0.13.3 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
 
 Dieses Handbuch beschreibt alles vom Prüfen des Geräts bis zum ersten Durchgang. Wer nur schnell
 loslegen will, findet die Kurzfassung in der [Anleitung](../../anleitung/de/README.md). Als PDF liegt
@@ -480,7 +480,7 @@ Frequenz, Band und Kommentar.
 |---|---|
 | **Frequenzlisten** | Fertige Listen zum Einfügen: Anruf & Satelliten (145,500 / 433,500, APRS, ISS), 2 m Simplex V16–V46, 70 cm Simplex U272–U288, 2 m Relaisraster RV48–RV63 (−600 kHz), 70 cm Relaisraster RU692–RU754 (−7,6 MHz), PMR446 (16), Freenet (6), LPD 433 (69), Seefunk, Flugfunk. PMR446 und Freenet sind Simplex-Kanäle (schmal, Leistung *Niedrig*): Senden dort nur mit `FLOCK = CE+PMR/FN` (ab Firmware 0.9.2) – genau auf den Kanalfrequenzen, simplex, schmal, höchstens 0,5 W und 180 s am Stück; die Allgemeinzuteilung verlangt eine fest angebrachte Antenne. LPD, See- und Flugfunk sind *Nur Empfang*. |
 | **Bandlisten** | Alle Bänder mit Bereich und ob gesendet werden darf, dazu der Bandplan (IARU Region 1, vereinfacht) für 2 m und 70 cm. **Raster erzeugen:** von/bis, Schritt (2,5 bis 100 kHz, auch 8,33 kHz für Flugfunk), Namensvorsatz, Ablage, Nur Empfang, Schmal – ergibt bis zu 1000 Kanäle. |
-| **Relais** | Analoge FM-Relais für 2 m und 70 cm **rund um den eigenen Standort** (QTH-Locator wie `JO31OK` oder Breite, Länge) im gewählten Umkreis, sortiert nach Entfernung. Quellen: **OpenStreetMap** (frei, ohne Anmeldung), **repeatermap.de** (braucht einen Zugangsschlüssel vom Betreiber) oder eine **Tabelle (CSV)**, z. B. eine Relaisliste aus dem Netz. Digitale Relais (DMR, D-Star, C4FM …) werden ausgelassen. Name des Kanals: Rufzeichen, Rufzeichen + Ort oder Ort; Subton senden, auf Wunsch auch beim Empfang. Im Kommentar stehen Ort, Locator und Entfernung. Die Liste lässt sich als CSV speichern. |
+| **Relais** | Analoge FM-Relais für 2 m und 70 cm **rund um den eigenen Standort** (QTH-Locator wie `JO31OK` oder Breite, Länge) im gewählten Umkreis, sortiert nach Entfernung. Quellen: **repeatermap.de** (seit 0.13.3 Standard, ohne Anmeldung: öffentliche Suche nach dem 6-stelligen Locator, Umkreis dort fest 50 km; Ablage aus Ein-/Ausgabe, **CTCSS von der Detailseite** des Relais), **OpenStreetMap** (frei, ohne Anmeldung, Umkreis frei wählbar) oder eine **Tabelle (CSV)**, z. B. eine Relaisliste aus dem Netz. Übernommen werden nur analoge FM-Relais in **2 m und 70 cm** – digitale Relais (DMR, D-Star, C4FM …) und andere Bänder (10 m, 6 m, 23 cm) werden ausgelassen. Steht kein Subton auf der Detailseite, bleibt er leer: vor dem Senden prüfen. Name des Kanals: Rufzeichen, Rufzeichen + Ort oder Ort; Subton senden, auf Wunsch auch beim Empfang. Im Kommentar stehen Ort, Locator und Entfernung. Die Liste lässt sich als CSV speichern. |
 | **Prüfen** | Findet Frequenzen außerhalb des Geräts, Senden außerhalb der Amateurfunkbänder (mit `FLOCK = CE HAM` gesperrt), PMR/Freenet-Kanäle, die `FLOCK = CE+PMR/FN` brauchen, und Sendefrequenzen neben dem PMR-/Freenet-Raster oder mit Ablage, Frequenzen neben dem üblichen Raster, zu lange Namen und doppelte Kanäle. Doppelklick springt zum Kanal. |
 
 <p align="center"><img src="../../screenshots/editor-baender.png" width="640" alt="Kanal-Editor mit Bandliste und Bandplan"></p>
@@ -919,7 +919,7 @@ das N8-Menü mit Hinweis.
 | Flashen per Bluetooth: „Funktest nicht bestanden“ / `0x03/0xE1` | Funkpausen über 10 ms zerschneiden die Datenpakete; es wurde nichts geschrieben. Gerät aus- und einschalten. Unter Linux kürzeres Verbindungsintervall (4.9) und Flashtest wiederholen, sonst das USB-Kabel nehmen. |
 | Flashen per Bluetooth: „Bootloader antwortet nicht über Bluetooth“ | Es wurde nichts geschrieben, das Gerät ist unverändert. Flash-Modus prüfen (Display dunkel). Mit *Verbindung prüfen* im Normalbetrieb testen, ob der Adapter durchreicht. Zum Flashen das Kabel nehmen. |
 | Kanal-Editor: „OpenStreetMap nicht erreichbar“ | Netz prüfen; der Editor fragt zwei Overpass-Server nacheinander. Bei großem Umkreis dauert die Antwort bis zu einer Minute – Umkreis verkleinern. |
-| Kanal-Editor: repeatermap.de schickt keine Liste | Zugangsschlüssel (Token) fehlt oder ist falsch – er wird beim Betreiber von repeatermap.de beantragt. Sonst OpenStreetMap oder eine CSV-Tabelle nehmen. |
+| Kanal-Editor: repeatermap.de findet nichts | Locator prüfen (6 Stellen wie `JO41OR`; Breite, Länge geht auch). Die Suche reicht nur 50 km weit – für mehr OpenStreetMap oder eine CSV-Tabelle nehmen. Ohne Internet meldet der Editor „nicht erreichbar“. |
 | N8-Flasher 0.10.0 schließt sich beim Lesen/Sichern/Zurückspielen über USB | Fehler in 0.10.0 – Flasher ab 0.10.3 nehmen. Zeigt ein neuerer Flasher so etwas, das Protokoll (*System › Protokoll*, ⧉ kopieren) an ein Issue anhängen. |
 | Beim Einschalten steht **NEUSTART NACH FEHLER** | Das Gerät ist zuvor durch einen Fehler neu gestartet (Absturzprotokoll, 10.1). Bild abfotografieren und mit Version und Platine als Issue melden. Nach 8 s geht es normal weiter. |
 | **SENDEN GESPERRT** | Frequenz außerhalb von `FLOCK` oder `TXINH = ON`. |
@@ -973,7 +973,7 @@ abbrechen.
   N8-K5Plus: Programmier-Schnittstelle (`cps_proto.py`, Befehle `R`/`W`). Datei: CHIRP-Bild (`.img`, 0x8380 Byte
   plus Metadaten `BFK5Plus`).
 - **Kanal-Editor (N8-CPS):** Logik in `tools/n8_cps.py` (Kanal kodieren und dekodieren, unbekannte Bits bleiben
-  erhalten; Vorlagen, Bandplan, Raster, Relais aus Overpass/OpenStreetMap, repeatermap.de und CSV; Prüfung),
+  erhalten; Vorlagen, Bandplan, Raster, Relais aus Overpass/OpenStreetMap, repeatermap.de (HTML-Suche `search.php?q=<Locator>` und Subton aus `detail.php?callsign=…`) und CSV; Prüfung),
   Fenster im N8-Flasher (`tools/n8_flasher_app/lib/ui/editor_page.dart`, Logik nach Dart übertragen in
   `lib/core/codeplug.dart`, Byte für Byte gleich). Leistung im Byte 14: Werk 0/1/2 = Hoch/Niedrig/Mittel,
   N8 0/1/2 = Hoch/Mittel/Niedrig. Kommentare stehen in den Metadaten der `.img` (`n8_kommentare`), CHIRP

@@ -637,10 +637,20 @@ def test_cps() -> None:
     assert ch.rx == 439_187_500 and ch.tx == 431_587_500 and "DB0TB" in ch.comment
     ch = reps[0].to_channel("call", tone_rx=True)
     assert ch.tx == 145_112_500 and ch.tone_tx == ch.tone_rx == "71.9"
-    rm = P.parse_repeatermap({"relais": [{"call": "db0rm", "rx": "145.0875", "tx": "145.6875", "mode": "FM",
-                                          "locator": "JO31OK", "ctcss": "88.5"},
-                                         {"call": "DB0DM", "tx": "439.1", "rx": "431.5", "mode": "DMR"}]})
-    assert len(rm) == 1 and rm[0].out == 145_687_500 and rm[0].shift == -600_000 and rm[0].lat
+    page = ('<table><tr><th>Rufzeichen</th><th>RX (MHz)</th><th>TX (MHz)</th><th>Mode</th><th>QTH</th>'
+            '<th>Locator</th><th>Entfernung (km)</th><th>Karte</th></tr>'
+            '<tr><td><a href="detail.php?callsign=DB0RM">DB0RM</a></td><td>145.08750</td><td>145.68750</td><td>FM</td>'
+            '<td>K&ouml;ln</td><td>JO31OK</td><td>3.2</td><td><a href="index.php#12/51.44/7.21">x</a></td></tr>'
+            '<tr><td>DB0DM</td><td>431.5</td><td>439.1</td><td>DMR</td><td>X</td><td>JO31OK</td><td>1</td><td></td></tr>'
+            '</table>')
+    rm = P.parse_repeatermap_search(page)
+    assert len(rm) == 1 and rm[0].out == 145_687_500 and rm[0].shift == -600_000 and rm[0].lat == 51.44, rm
+    assert rm[0].city == "Köln"
+    det = ('<table><tr><th>TX (MHz)</th><th>RX (MHz)</th><th>Offset</th><th>Mode</th><th>Modus-Details</th>'
+           '<th>Bemerkungen</th></tr><tr><td>145.68750</td><td>145.08750</td><td>-0.60000</td><td>FM</td>'
+           '<td>—</td><td>CTCSS 88,5 Hz, Tonruf 1750 Hz</td></tr></table>')
+    assert P.parse_repeatermap_detail(det) == {145_687_500: "88.5"}
+    assert P.tone_from_text("1750 Hz") == "" and P.repeatermap_locator("jo41or") == "JO41OR"
     tab = P.parse_repeater_csv("Rufzeichen;QRG;Ablage;CTCSS;Ort;Locator\nDB0CSV;439,2125;-7,6;123,0;Ort;JO31OK\n")
     assert tab[0].input == 431_612_500 and tab[0].ctcss == "123.0"
     assert P.parse_repeater_csv(P.repeater_csv(reps))[0].call == "DB0TA"

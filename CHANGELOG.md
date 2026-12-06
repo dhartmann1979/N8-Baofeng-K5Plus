@@ -1,5 +1,22 @@
 # Änderungen
 
+## 0.13.3 – 2026-12-06
+
+Kanal-Editor: Relais nach QTH-Locator direkt von **repeatermap.de** – ohne Zugangsschlüssel.
+
+- **repeatermap.de ist jetzt die erste Quelle** auf der Seite *Relais*: Locator eintragen (z. B. `JO41OR`),
+  *Suchen* – der Editor nutzt die öffentliche Suche von repeatermap.de (Umkreis dort fest **50 km**, sortiert nach
+  Entfernung). Ein Token ist nicht mehr nötig, das Feld ist weg.
+- **Nur, was das K5Plus kann:** analoge FM-Relais in **2 m und 70 cm**. DMR, C4FM, D-Star & Co. sowie 10 m, 6 m und
+  23 cm bleiben draußen. Eingaben außerhalb von `CE HAM` werden wie bisher orange markiert.
+- **Ablage und Subton werden übernommen:** Ablage aus Ein- und Ausgabefrequenz, **CTCSS** von der Detailseite des
+  Relais (aus „Modus-Details“ oder „Bemerkungen“, z. B. „CTCSS 67Hz“). 1750-Hz-Tonruf zählt nicht als Subton.
+  Fehlt dort ein Ton, bleibt das Feld leer – bitte vor dem Senden prüfen.
+- Statt Locator gehen auch Breite, Länge; 4-stellige Locatoren nimmt der Editor in der Feldmitte.
+- OpenStreetMap und CSV bleiben als Alternative. Gleiche Logik in `tools/n8_cps.py` (`fetch_repeatermap`).
+- Bandzuordnung genauer: Relais außerhalb 144–148 und 420–450 MHz gelten nicht mehr als 2 m/70 cm.
+- Firmware und Apps unverändert. Flashen ist und bleibt endgültig – Kanalliste vorher sichern.
+
 ## 0.13.2 – 2026-12-06
 
 APRS-Test: Kommt der Ton doch am Prozessor an?

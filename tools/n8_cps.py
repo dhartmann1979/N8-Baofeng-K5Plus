@@ -20,7 +20,7 @@ Leistung ist die einzige Stelle, an der sich die Firmwares unterscheiden:
 Der Editor hält die Leistung als H/M/L und schreibt sie passend zur gewählten Firmware.
 
 Dazu: Frequenzlisten (Vorlagen), Bandlisten mit Bandplan und Raster-Erzeuger, analoge Relais aus
-OpenStreetMap, repeatermap.de (mit Zugangsschlüssel) oder Tabellen (CSV), Prüfung und CSV-Austausch.
+OpenStreetMap, repeatermap.de (Suche nach QTH-Locator) oder Tabellen (CSV), Prüfung und CSV-Austausch.
 
   python3 tools/n8_cps.py info     <Datei.img>
   python3 tools/n8_cps.py vorlagen
@@ -35,6 +35,7 @@ from __future__ import annotations
 import base64
 import copy
 import csv
+import html as _html
 import io
 import json
 import math
@@ -803,7 +804,9 @@ class Repeater:
         return self.out + self.shift
 
     def band(self) -> str:
-        return "2m" if self.out < 200_000_000 else ("70cm" if self.out < 500_000_000 else "?")
+        if 144_000_000 <= self.out <= 148_000_000:
+            return "2m"
+        return "70cm" if 420_000_000 <= self.out <= 450_000_000 else "?"
 
     def to_channel(self, name_style: str = "call", tone_rx: bool = False) -> Channel:
         if name_style == "call+ort" and self.city:
@@ -959,51 +962,123 @@ def parse_osm(data: bytes | str | dict) -> list[Repeater]:
     return out
 
 
-def parse_repeatermap(data: bytes | str | dict | list) -> list[Repeater]:
-    """Antwort der repeatermap.de-API (JSON, Liste unter "relais") → Relais (nur analog FM)."""
-    d = json.loads(data) if isinstance(data, (bytes, str)) else data
-    if isinstance(d, dict):
-        items = d.get("relais") or d.get("repeaters") or d.get("data") or []
-    else:
-        items = d
+def html_text(s: str) -> str:
+    """HTML-Schnipsel → reiner Text."""
+    s = re.sub(r"<br\s*/?>", " ", s, flags=re.I)
+    s = _html.unescape(re.sub(r"<[^>]*>", " ", s))
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def html_rows(page: str) -> list[tuple[list[str], str, bool]]:
+    """Tabellenzeilen: (Zellentexte, Roh-HTML, Kopfzeile?)."""
     out = []
-    for r in items:
-        if not isinstance(r, dict):
+    for tr in re.finditer(r"<tr\b[^>]*>(.*?)</tr\s*>", page, flags=re.I | re.S):
+        raw = tr.group(1)
+        cells = list(re.finditer(r"<t([hd])\b[^>]*>(.*?)(?=<t[hd]\b|$)", raw, flags=re.I | re.S))
+        if not cells:
             continue
-        mode = str(r.get("mode") or r.get("type") or "FM").upper()
-        if mode not in ("FM", "NFM", "ANALOG", "FM/ANALOG"):
-            continue
-        call = str(r.get("call") or r.get("callsign") or "").strip().upper()
-        a = _freq_any(r.get("tx") or r.get("qrg") or r.get("freq") or r.get("frequency"))
-        b = _freq_any(r.get("rx") or r.get("input"))
-        if not call or a is None:
-            continue
-        sh = _shift_any(r.get("shift"), a)
-        if b is not None and sh is None:
-            outf, inf = max(a, b), min(a, b)  # Ausgabe liegt bei Relais in Region 1 über der Eingabe
-            sh = inf - outf
-        else:
-            outf = a
-            sh = sh if sh is not None else _std_shift(a)
-        lat, lon = r.get("lat"), r.get("lon")
+        out.append(([html_text(re.sub(r"</t[hd]\s*>", "", c.group(2), flags=re.I)) for c in cells], raw,
+                    all(c.group(1).lower() == "h" for c in cells)))
+    return out
+
+
+def _columns(head: list[str], keys: dict) -> dict:
+    m = {}
+    for i, h in enumerate(head):
+        h = h.lower()
+        for k, prefixes in keys.items():
+            if k not in m and any(h.startswith(p) for p in prefixes):
+                m[k] = i
+                break
+    return m
+
+
+def tone_from_text(text: str) -> str:
+    """Subton aus freiem Text („CTCSS 67Hz“, „Subton: 71,9“) – sonst ''. 1750 Hz und DCS zählen nicht."""
+    cands = re.findall(r"(?:ctcss|sub-?ton|pl-?ton|pl|tone?|ton)\b[^0-9]{0,12}?(\d{2,3}(?:[.,]\d{1,2})?)(?!\d)",
+                       text, flags=re.I)
+    cands += re.findall(r"(?<![\d.,])(\d{2,3}(?:[.,]\d{1,2})?)\s*hz", text, flags=re.I)
+    for c in cands:
         try:
-            lat, lon = (float(lat), float(lon)) if lat not in (None, "") and lon not in (None, "") else (None, None)
-        except ValueError:
-            lat = lon = None
-        loc = str(r.get("locator") or "")
+            t = norm_tone(c)
+        except CpsFehler:
+            continue
+        if t and not t.startswith("D"):
+            return t
+    return ""
+
+
+def _analog_fm(mode: str) -> bool:
+    m = mode.lower()
+    return not any(k in m for k in DIGITAL_KEYS) and ("fm" in m or "analog" in m)
+
+
+def parse_repeatermap_search(page: str | bytes) -> list[Repeater]:
+    """Suchseite von repeatermap.de (search.php?q=JO41OR) → Relais (nur analog FM).
+    Spalten: Rufzeichen, RX (Eingabe des Relais), TX (Ausgabe), Mode, QTH, Locator, Entfernung, Karte."""
+    if isinstance(page, bytes):
+        page = page.decode("utf-8", "replace")
+    keys = {"call": ("rufzeichen", "callsign", "call"), "rx": ("rx",), "tx": ("tx",), "mode": ("mode", "betriebsart"),
+            "qth": ("qth", "ort", "standort"), "loc": ("locator", "loc"), "km": ("entfernung", "distance", "km")}
+    col = {"call": 0, "rx": 1, "tx": 2, "mode": 3, "qth": 4, "loc": 5, "km": 6}
+    out = []
+    for cells, raw, head in html_rows(page):
+        if head or any(c.lower().startswith("rufzeichen") or c.lower() == "callsign" for c in cells):
+            m = _columns(cells, keys)
+            if "call" in m and "tx" in m:
+                col = m
+            continue
+
+        def cell(k):
+            i = col.get(k)
+            return cells[i] if i is not None and i < len(cells) else ""
+        call = cell("call").upper()
+        outf, inf = _freq_any(cell("tx")), _freq_any(cell("rx"))
+        if not call or outf is None or not re.fullmatch(r"[A-Z0-9/]{3,}", call) or not _analog_fm(cell("mode")):
+            continue
+        lat = lon = None
+        pos = re.search(r"#\d+/(-?\d+(?:\.\d+)?)/(-?\d+(?:\.\d+)?)", raw)
+        if pos:
+            lat, lon = float(pos.group(1)), float(pos.group(2))
+        loc = cell("loc").upper()
         if lat is None and loc:
             try:
                 lat, lon = locator_to_latlon(loc)
             except CpsFehler:
                 pass
-        tone = r.get("ctcss") or r.get("tone") or ""
         try:
-            tone = norm_tone(tone) if tone else ""
-        except CpsFehler:
-            tone = ""
-        out.append(Repeater(call=call, out=outf, shift=sh, ctcss=tone,
-                            city=str(r.get("qth") or r.get("city") or r.get("ort") or "")[:40], locator=loc,
-                            lat=lat, lon=lon, source="repeatermap.de"))
+            dist = float(cell("km").replace(",", "."))
+        except ValueError:
+            dist = None
+        out.append(Repeater(call=call, out=outf, shift=(inf - outf) if inf else _std_shift(outf),
+                            city=cell("qth")[:40], locator=loc, lat=lat, lon=lon,
+                            mode="NFM" if cell("mode").upper() == "NFM" else "FM", source="repeatermap.de",
+                            distance=dist))
+    return out
+
+
+def parse_repeatermap_detail(page: str | bytes) -> dict[int, str]:
+    """Detailseite (detail.php?callsign=DB0UG) → {Ausgabe (Hz): CTCSS} aus „Modus-Details“/„Bemerkungen“."""
+    if isinstance(page, bytes):
+        page = page.decode("utf-8", "replace")
+    keys = {"tx": ("tx",), "rx": ("rx",), "off": ("offset", "ablage", "shift"), "mode": ("mode", "betriebsart")}
+    col = {"tx": 0, "rx": 1, "off": 2, "mode": 3}
+    out: dict[int, str] = {}
+    for cells, _raw, head in html_rows(page):
+        if head:
+            m = _columns(cells, keys)
+            if "tx" in m:
+                col = m
+            continue
+        if col["tx"] >= len(cells):
+            continue
+        f = _freq_any(cells[col["tx"]])
+        if f is None or f < 1_000_000:
+            continue
+        rest = " ".join(c for j, c in enumerate(cells) if j not in (col.get("tx"), col.get("rx"), col.get("off")))
+        tone = tone_from_text(rest)
+        if tone:
+            out.setdefault(f, tone)
     return out
 
 
@@ -1093,7 +1168,8 @@ def repeater_csv(reps: list[Repeater]) -> str:
 
 # --- Online-Quellen ------------------------------------------------------------------------------
 OVERPASS = ("https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter")
-REPEATERMAP = "https://www.repeatermap.de/api.php"
+REPEATERMAP_SEARCH = "https://repeatermap.de/search.php"
+REPEATERMAP_DETAIL = "https://repeatermap.de/detail.php"
 UA = "N8-K5Plus-CPS"
 
 
@@ -1122,18 +1198,34 @@ def fetch_osm(lat: float, lon: float, radius_km: float, ctx=None, log=print) -> 
     raise CpsFehler(f"OpenStreetMap nicht erreichbar: {last}")
 
 
-def fetch_repeatermap(token: str, lat: float | None = None, lon: float | None = None, ctx=None,
-                      log=print) -> list[Repeater]:
-    if not token.strip():
-        raise CpsFehler("repeatermap.de braucht einen Zugangsschlüssel (Token) – auf Anfrage beim Betreiber.")
-    params = {"token": token.strip()}
-    if lat is not None:
-        params["loc"] = latlon_to_locator(lat, lon)
-    log("repeatermap.de fragen …")
-    raw = http(f"{REPEATERMAP}?{urllib.parse.urlencode(params)}", None, ctx)
-    if raw.lstrip()[:1] not in (b"{", b"["):
-        raise CpsFehler("repeatermap.de hat keine Relaisliste geschickt – Zugangsschlüssel prüfen.")
-    return parse_repeatermap(raw)
+def repeatermap_locator(text: str) -> str:
+    """Locator für repeatermap.de: immer 6 Stellen (dort Umkreis fest 50 km)."""
+    s = text.strip().upper()
+    if re.match(r"[A-R]{2}\d{2}[A-X]{2}", s):
+        return s[:6]
+    lat, lon = position(text)
+    return latlon_to_locator(lat, lon)
+
+
+def fetch_repeatermap(where: str, tones: bool = True, ctx=None, log=print) -> list[Repeater]:
+    """Relais um einen Locator von repeatermap.de (öffentliche Suche, ohne Token), Subton von den Detailseiten."""
+    loc = repeatermap_locator(where)
+    log(f"repeatermap.de: Relais um {loc} (50 km) suchen …")
+    reps = parse_repeatermap_search(http(f"{REPEATERMAP_SEARCH}?{urllib.parse.urlencode({'q': loc, 'lang': 'de'})}",
+                                         None, ctx))
+    if tones:
+        calls = list(dict.fromkeys(r.call for r in reps if r.band() != "?"))
+        for i, call in enumerate(calls, 1):
+            try:
+                t = parse_repeatermap_detail(http(
+                    f"{REPEATERMAP_DETAIL}?{urllib.parse.urlencode({'callsign': call, 'lang': 'de'})}", None, ctx, 30))
+            except Exception:  # noqa: BLE001
+                continue
+            for r in reps:
+                if r.call == call and r.out in t:
+                    r.ctcss = t[r.out]
+            log(f"repeatermap.de: Subtöne {i}/{len(calls)} …")
+    return reps
 
 
 # ================================================================================================

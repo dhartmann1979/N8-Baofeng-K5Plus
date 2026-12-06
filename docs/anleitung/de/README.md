@@ -45,7 +45,7 @@ mit *N8-K5Plus* wieder **Zurückspielen** ([Handbuch 4.10](../../handbuch/de/Han
 Die Datei ist eine CHIRP-Datei (`.img`).
 **Kanäle bearbeiten:** *Kanal-Editor …* öffnet das N8-CPS – Kanaltabelle mit Subtönen, Ablage, Leistung,
 fertigen Frequenzlisten (Anruf, Simplex, Relaisraster, PMR, Freenet …), Bandplan und Raster sowie analogen
-**Relais rund um den eigenen Locator** aus OpenStreetMap ([Handbuch 4.11](../../handbuch/de/Handbuch.md#411-der-kanal-editor-n8-cps)).
+**Relais rund um den eigenen Locator** von repeatermap.de (ohne Anmeldung, mit Ablage und Subton) oder aus OpenStreetMap ([Handbuch 4.11](../../handbuch/de/Handbuch.md#411-der-kanal-editor-n8-cps)).
 Sonst so:
 
 1. Gerät aus, Kabel rein.

@@ -37,7 +37,7 @@ Handbuch, Anleitung, Bildschirmfotos und Releases wie bei allen N8schicht-System
 | 4g10 | LAST mit Seite A/B und Pegel, Markierung im Pegelbalken verblasst über 60 s | ✅ 0.10.4 – am Gerät zu prüfen |
 | 4g4 | APRS-Empfang: kein RX-Audio am ADC; FD6818-FSK-Modem (1200 Bd, Sync-Wort `FE FE FE FE` = Flags nach NRZI), AX.25 in der App | 🔬 0.13.0: Test-App APRS – am Gerät zu prüfen, ob Sync/CRC kommen |
 | 4f8 | Idee: N8-eigener Updater (Firmware per CPS in den SPI-Flash laden, dann aus dem RAM umkopieren) – Bluetooth ohne Zeitgrenze | 💡 geplant, falls der Flashtest nicht reicht |
-| 4g | Kanaleditor im Flasher: Vorlagen für Frequenzen/Bänder, Relaislisten laden, N8-Design | ✅ 0.9.0 |
+| 4g | Kanaleditor im Flasher: Vorlagen für Frequenzen/Bänder, Relaislisten laden, N8-Design | ✅ 0.9.0; Relais nach Locator von repeatermap.de ohne Token ✅ 0.13.3 |
 | 4h | Flasher und Kanal-Editor in Dart/Flutter (Windows, Linux), schneller über USB und Bluetooth | ✅ 0.10.0 – Bluetooth-Tempo am Gerät zu bestätigen |
 | 4b | NRF an echter Hardware prüfen (Testplan Handbuch 4.6), Rückweg zur Werks-Firmware bestätigen | ⏳ offen |
 | 5 | Bereitschaftsanzeige im N8-Funkgerät-Look (Designs wie im N8-Client, soweit 2,9 KB Flash-Rest reichen) | ⏳ |

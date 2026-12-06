@@ -83,8 +83,7 @@ class _EditorPageState extends State<EditorPage> with SingleTickerProviderStateM
   bool rgRxOnly = false, rgNarrow = false;
   final TextEditingController loc = TextEditingController(text: 'JO31OK');
   final TextEditingController radius = TextEditingController(text: '50');
-  final TextEditingController token = TextEditingController();
-  String repSource = 'osm';
+  String repSource = 'rm';
   bool rep2m = true, rep70 = true, repToneRx = false;
   String nameStyle = 'call';
   List<Repeater> reps = [];
@@ -106,14 +105,14 @@ class _EditorPageState extends State<EditorPage> with SingleTickerProviderStateM
     cp.place(template('anruf'));
     cp.place(template('relais2m'), start: 20);
     cp.place(template('pmr446'), start: 50);
+    loc.text = 'JO41OR';
+    repSource = 'rm';
     reps = filterRepeaters([
-      Repeater(call: 'DB0WE', out: 145662500, shift: -600000, ctcss: '71.9', city: 'Essen', locator: 'JO31NK', lat: 51.45, lon: 7.01, source: 'OSM'),
-      Repeater(call: 'DB0BO', out: 439100000, shift: -7600000, ctcss: '67.0', city: 'Bochum', locator: 'JO31OL', lat: 51.48, lon: 7.22, source: 'OSM'),
-      Repeater(call: 'DB0DO', out: 145737500, shift: -600000, city: 'Dortmund', locator: 'JO31SM', lat: 51.51, lon: 7.47, source: 'OSM'),
-      Repeater(call: 'DB0GE', out: 438775000, shift: -7600000, ctcss: '88.5', city: 'Gelsenkirchen', locator: 'JO31OM', lat: 51.52, lon: 7.10, source: 'OSM'),
-      Repeater(call: 'DB0HAT', out: 145600000, shift: -600000, ctcss: '71.9', city: 'Hattingen', locator: 'JO31PJ', lat: 51.40, lon: 7.18, source: 'OSM'),
-      Repeater(call: 'DB0MH', out: 439275000, shift: -7600000, city: 'Mülheim', locator: 'JO31MK', lat: 51.43, lon: 6.88, source: 'OSM'),
-    ], home: position('JO31OK'), radiusKm: 50);
+      Repeater(call: 'DB0HX', out: 439287500, shift: -7600000, city: 'Höxter', locator: 'JO41QS', lat: 51.7652, lon: 9.3702, source: 'repeatermap.de'),
+      Repeater(call: 'DB0KB', out: 439425000, shift: -7600000, city: 'Köterberg', locator: 'JO41PU', lat: 51.8554, lon: 9.3252, source: 'repeatermap.de'),
+      Repeater(call: 'DB0UG', out: 439025000, shift: -7600000, ctcss: '67.0', city: 'Paderborn-Eggegebirge', locator: 'JO41LT', lat: 51.8310, lon: 8.9535, source: 'repeatermap.de'),
+      Repeater(call: 'DB0BPY', out: 438750000, shift: -7600000, city: 'Bad Pyrmont', locator: 'JO41PW', lat: 51.9582, lon: 9.3226, source: 'repeatermap.de'),
+    ], home: position('JO41OR'), radiusKm: 50);
     repSel.addAll(List<int>.generate(reps.length, (i) => i));
     sel.add(21);
     _loadForm();
@@ -129,7 +128,7 @@ class _EditorPageState extends State<EditorPage> with SingleTickerProviderStateM
       final m = jsonDecode(_cfgFile.readAsStringSync()) as Map;
       loc.text = '${m['standort'] ?? loc.text}';
       radius.text = '${m['radius'] ?? radius.text}';
-      token.text = '${m['token'] ?? ''}';
+      repSource = const {'osm', 'rm', 'csv'}.contains(m['quelle']) ? '${m['quelle']}' : repSource;
       nameStyle = '${m['name'] ?? nameStyle}';
     } catch (_) {}
   }
@@ -138,7 +137,7 @@ class _EditorPageState extends State<EditorPage> with SingleTickerProviderStateM
     try {
       _cfgFile.parent.createSync(recursive: true);
       _cfgFile.writeAsStringSync(jsonEncode(
-          {'standort': loc.text, 'radius': radius.text, 'token': token.text, 'name': nameStyle}));
+          {'standort': loc.text, 'radius': radius.text, 'quelle': repSource, 'name': nameStyle}));
     } catch (_) {}
   }
 
@@ -699,7 +698,7 @@ class _EditorPageState extends State<EditorPage> with SingleTickerProviderStateM
       if (repSource == 'osm') {
         found = await fetchOsm(home.$1, home.$2, r, log: (m) => setStatus(m, 'release'));
       } else if (repSource == 'rm') {
-        found = await fetchRepeatermap(token.text, lat: home.$1, lon: home.$2, log: (m) => setStatus(m, 'release'));
+        found = await fetchRepeatermap(loc.text, log: (m) => setStatus(m, 'release'));
       } else {
         final p = await pickOpen('Relaisliste (CSV) öffnen', const ['csv', 'txt']);
         if (p == null) return;
@@ -712,7 +711,12 @@ class _EditorPageState extends State<EditorPage> with SingleTickerProviderStateM
           ..clear()
           ..addAll(List<int>.generate(reps.length, (i) => i));
       });
-      setStatus('${reps.length} analoge Relais gefunden${repSource == 'osm' ? ' (Daten © OpenStreetMap-Mitwirkende, ODbL)' : ''}.',
+      final src = switch (repSource) {
+        'osm' => ' (Daten © OpenStreetMap-Mitwirkende, ODbL)',
+        'rm' => ' (Daten repeatermap.de${r > 50 ? ', dort höchstens 50 km' : ''})',
+        _ => ''
+      };
+      setStatus('${reps.length} analoge Relais gefunden$src.',
           reps.isEmpty ? 'achtung' : 'ok');
     });
   }
@@ -1131,16 +1135,14 @@ class _EditorPageState extends State<EditorPage> with SingleTickerProviderStateM
                 controller: loc,
                 decoration: const InputDecoration(labelText: 'Standort', helperText: 'Locator oder Breite, Länge'))),
         SizedBox(width: 90, child: TextField(controller: radius, decoration: const InputDecoration(labelText: 'Umkreis km'))),
-        _drop<String>('Quelle', repSource, const [('osm', 'OpenStreetMap'), ('rm', 'repeatermap.de'), ('csv', 'Tabelle (CSV)')],
-            (v) => setState(() => repSource = v ?? 'osm'), width: 170),
+        _drop<String>('Quelle', repSource, const [('rm', 'repeatermap.de'), ('osm', 'OpenStreetMap'), ('csv', 'Tabelle (CSV)')],
+            (v) => setState(() => repSource = v ?? 'rm'), width: 170),
         Row(mainAxisSize: MainAxisSize.min, children: [
           Checkbox(value: rep2m, onChanged: (v) => setState(() => rep2m = v ?? true)),
           const Text('2 m'),
           Checkbox(value: rep70, onChanged: (v) => setState(() => rep70 = v ?? true)),
           const Text('70 cm'),
         ]),
-        if (repSource == 'rm')
-          SizedBox(width: 220, child: TextField(controller: token, decoration: const InputDecoration(labelText: 'Token (repeatermap.de)'))),
         N8Button('Suchen', icon: 'release', accent: true, onPressed: busy ? null : findRepeaters),
       ]),
       const SizedBox(height: 8),
@@ -1203,8 +1205,9 @@ class _EditorPageState extends State<EditorPage> with SingleTickerProviderStateM
             onPressed: repSel.isEmpty || busy ? null : takeRepeaters),
       ]),
       const SizedBox(height: 4),
-      const Text('Daten OpenStreetMap: © OpenStreetMap-Mitwirkende, ODbL. repeatermap.de braucht einen Zugangsschlüssel '
-          '(auf Anfrage beim Betreiber). Nur analoge FM-Relais.', style: TextStyle(color: N8.dim, fontSize: 11.5)),
+      const Text('repeatermap.de (DK3ML): Suche nach QTH-Locator, Umkreis dort fest 50 km, Subton aus den Detailseiten. '
+          'OpenStreetMap: © OpenStreetMap-Mitwirkende, ODbL. Nur analoge FM-Relais in 2 m und 70 cm.',
+          style: TextStyle(color: N8.dim, fontSize: 11.5)),
     ]);
   }
 
