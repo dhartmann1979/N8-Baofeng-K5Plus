@@ -17,6 +17,24 @@ impl<'a, 'b> ListSource for LauncherSource<'a, 'b> {
         self.0.launcher_label_at(index, w);
     }
 
+    fn tile_label(&mut self, index: usize, w: &mut dyn core::fmt::Write) {
+        let mut name: crate::ui::TextBuf<20> = crate::ui::TextBuf::new();
+        self.0.launcher_label_at(index, &mut name);
+        // N8: deutsche Namen unter den Kacheln (wie beim N8-GD-88)
+        let de = match name.as_str() {
+            "FM" => "UKW-|Radio",
+            "CHANMGR" => "Kanaele",
+            "SATELLITE" => "Satel-|lit",
+            "SCANQT" => "Ton-|Suche",
+            "SEARCH" => "Such-|lauf",
+            "SETTINGS" => "Ein-|stellen",
+            "SPECTRUM" => "Spek-|trum",
+            "EMPTY" => "",
+            n => n,
+        };
+        let _ = w.write_str(de);
+    }
+
     fn icon(&mut self, index: usize) -> Option<&'static crate::ui::n8icons::Icon> {
         let mut name: crate::ui::TextBuf<20> = crate::ui::TextBuf::new();
         self.0.launcher_label_at(index, &mut name);

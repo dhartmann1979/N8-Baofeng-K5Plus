@@ -1,12 +1,11 @@
 use super::{n8icons, TextBuf, SCREEN_H, SCREEN_W};
-use crate::flash_map::{self, Settings};
 use core::fmt::Write as _;
 use embedded_graphics::draw_target::DrawTarget;
 use embedded_graphics::mono_font::{
     ascii::{FONT_6X10, FONT_9X18},
     MonoTextStyle,
 };
-use embedded_graphics::pixelcolor::{raw::RawU16, Rgb565};
+use embedded_graphics::pixelcolor::Rgb565;
 use embedded_graphics::prelude::*;
 use embedded_graphics::primitives::{PrimitiveStyle, Rectangle};
 use embedded_graphics::text::Text;
@@ -23,8 +22,19 @@ const DIM: Rgb565 = n8icons::N8_MUTED;
 /// Hairlines flanking the footer and the second custom line.
 const HAIR: Rgb565 = n8icons::N8_RIM;
 const GAUGE_OK: Rgb565 = Rgb565::new(0, 55, 6);
-const GAUGE_WARN: Rgb565 = Rgb565::new(31, 50, 0);
 const GAUGE_LOW: Rgb565 = Rgb565::new(31, 8, 4);
+const PANEL_BG: Rgb565 = Rgb565::new(2, 6, 8);
+const LABEL: Rgb565 = n8icons::N8_MUTED;
+const PANEL_X: i32 = 4;
+const PANEL_Y: i32 = 20;
+const PANEL_W: i32 = SCREEN_W - 8;
+const PANEL_H: i32 = 86;
+const ROW_H: i32 = 28;
+const VALUE_R: i32 = PANEL_X + PANEL_W - 6;
+#[cfg(feature = "nrf")]
+const BOARD: &str = "NRF";
+#[cfg(not(feature = "nrf"))]
+const BOARD: &str = "YP07";
 
 const BIG_W: i32 = FONT_9X18.character_size.width as i32;
 const SMALL_W: i32 = FONT_6X10.character_size.width as i32;
@@ -75,40 +85,6 @@ where
     .ok();
 }
 
-fn ascii_line(raw: &[u8; 16]) -> &str {
-    let end = raw
-        .iter()
-        .position(|&b| b == 0x00 || b == 0xFF)
-        .unwrap_or(raw.len());
-    core::str::from_utf8(&raw[..end]).unwrap_or("")
-}
-
-fn text_lines(settings: &Settings) -> (&str, &str) {
-    let l1 = ascii_line(&settings.boot_text_line1);
-    let l2 = ascii_line(&settings.boot_text_line2);
-    if l1.is_empty() && l2.is_empty() {
-        ("DIE N8SCHICHT", "73 - N8-K5PLUS")
-    } else {
-        (l1, l2)
-    }
-}
-
-/// N8-Funkdisplay: Kopfzeile, „Display“ mit Modell, Akku und Version, Fußzeile.
-/// Der Aufbau folgt dem Funkdisplay des N8 Clients (Feldname klein links, Wert groß rechts).
-const PANEL_BG: Rgb565 = Rgb565::new(2, 6, 8);
-const LABEL: Rgb565 = n8icons::N8_MUTED;
-const PANEL_X: i32 = 4;
-const PANEL_Y: i32 = 20;
-const PANEL_W: i32 = SCREEN_W - 8;
-const PANEL_H: i32 = 86;
-const ROW_H: i32 = 28;
-const VALUE_R: i32 = PANEL_X + PANEL_W - 6;
-
-#[cfg(feature = "nrf")]
-const BOARD: &str = "NRF";
-#[cfg(not(feature = "nrf"))]
-const BOARD: &str = "YP07";
-
 fn draw_header<D>(lcd: &mut D, line1: &str)
 where
     D: DrawTarget<Color = Rgb565>,
@@ -153,34 +129,6 @@ where
     text_big(lcd, value, VALUE_R - value.len() as i32 * BIG_W, base, color);
 }
 
-fn draw_battery<D>(lcd: &mut D, voltage_cv: u16, bars: u8)
-where
-    D: DrawTarget<Color = Rgb565>,
-{
-    let mut line: TextBuf<8> = TextBuf::new();
-    crate::ui::dec(&mut line, voltage_cv as u32 / 100, 0);
-    line.write_str(".").ok();
-    crate::ui::dec(&mut line, voltage_cv as u32 % 100, 2);
-    line.write_str("V").ok();
-    let bars = bars.min(4) as i32;
-    let color = match bars {
-        0 | 1 => GAUGE_LOW,
-        2 => GAUGE_WARN,
-        _ => GAUGE_OK,
-    };
-    draw_row(lcd, 1, "AKKU", line.as_str(), color);
-
-    // kleines Akku-Symbol zwischen Feldname und Wert
-    let x = PANEL_X + 6 + 5 * SMALL_W;
-    let y = PANEL_Y + ROW_H + 10;
-    fill(lcd, x, y, 22, 10, LABEL);
-    fill(lcd, x + 1, y + 1, 20, 8, PANEL_BG);
-    fill(lcd, x + 22, y + 3, 2, 4, LABEL);
-    for i in 0..bars {
-        fill(lcd, x + 2 + i * 5, y + 2, 4, 6, color);
-    }
-}
-
 fn draw_footer<D>(lcd: &mut D, line2: &str, chip_id: u16)
 where
     D: DrawTarget<Color = Rgb565>,
@@ -198,46 +146,6 @@ where
 }
 
 const FOOTER_BASELINE: i32 = 121;
-
-#[inline(never)]
-pub fn draw_message<D>(
-    lcd: &mut D,
-    settings: &Settings,
-    voltage_cv: u16,
-    bars: u8,
-    chip_id: u16,
-) where
-    D: DrawTarget<Color = Rgb565>,
-{
-    let (l1, l2) = text_lines(settings);
-    clear(lcd);
-    draw_header(lcd, l1);
-    draw_panel(lcd);
-    draw_row(lcd, 0, "MODELL", "K5PLUS", FG);
-    draw_battery(lcd, voltage_cv, bars);
-    let ver = crate::app::FIRMWARE_VERSION;
-    let ver = &ver[ver.len().saturating_sub(9)..];
-    draw_row(lcd, 2, "VERSION", ver, ACCENT);
-    draw_footer(lcd, l2, chip_id);
-}
-
-pub const LOGO_CHUNK_ROWS: u16 = 4;
-pub const LOGO_CHUNK_BYTES: usize =
-    flash_map::BOOT_LOGO_WIDTH as usize * LOGO_CHUNK_ROWS as usize * 2;
-
-pub fn draw_logo_chunk<D>(lcd: &mut D, y0: u16, chunk: &[u8])
-where
-    D: DrawTarget<Color = Rgb565>,
-{
-    let area = Rectangle::new(
-        Point::new(0, y0 as i32),
-        Size::new(flash_map::BOOT_LOGO_WIDTH as u32, LOGO_CHUNK_ROWS as u32),
-    );
-    let pixels = chunk
-        .chunks_exact(2)
-        .map(|b| Rgb565::from(RawU16::new(u16::from_le_bytes([b[0], b[1]]))));
-    lcd.fill_contiguous(&area, pixels).ok();
-}
 
 /// N8-Absturzprotokoll (wie beim N8-GD-88): nach einem Neustart durch einen Fehler einmal
 /// zeigen, was passiert ist – zum Abfotografieren für eine Rückmeldung.

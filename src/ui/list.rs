@@ -1,10 +1,11 @@
-use embedded_graphics::mono_font::{ascii::{FONT_6X10, FONT_9X18}, MonoTextStyle};
+use embedded_graphics::mono_font::{ascii::{FONT_5X8, FONT_6X10}, MonoTextStyle};
 use embedded_graphics::pixelcolor::Rgb565;
 use embedded_graphics::prelude::*;
 use embedded_graphics::primitives::{PrimitiveStyle, Rectangle};
 use embedded_graphics::text::Text;
 
 use super::{clear_strip, n8icons, TextBuf, SCREEN_H, SCREEN_W};
+use core::fmt::Write as _;
 
 const BG: Rgb565 = n8icons::N8_BG;
 const FG: Rgb565 = Rgb565::WHITE;
@@ -67,6 +68,10 @@ pub(crate) trait ListSource {
     /// Darf die Liste als Kachelmenü erscheinen (alle Einträge abrufbar)?
     fn grid_ok(&mut self) -> bool {
         true
+    }
+    /// N8: kurzer Name unter der Kachel (Standard: der Listenname)
+    fn tile_label(&mut self, index: usize, w: &mut dyn core::fmt::Write) {
+        self.label(index, w)
     }
     /// N8: optionales Icon vor dem Namen (z. B. im App-Menü).
     fn icon(&mut self, _index: usize) -> Option<&'static n8icons::Icon> {
@@ -248,10 +253,13 @@ pub(crate) fn draw_list<D>(
 const GRID_COLS: usize = 4;
 /// Merker im Cache: zuletzt wurde das Kachelmenü gezeichnet.
 const GRID_MARK: usize = usize::MAX;
-const TILE: i32 = 34;
-const TILE_STEP: i32 = 38;
-const GRID_X: i32 = 6;
-const GRID_Y: i32 = TITLE_HEIGHT + 4;
+const TILE_W: i32 = SCREEN_W / GRID_COLS as i32;
+const GRID_Y: i32 = TITLE_HEIGHT;
+const FOOT_H: i32 = 12;
+const TILE_H: i32 = (SCREEN_H - FOOT_H - GRID_Y) / 2;
+const TINY_W: i32 = FONT_5X8.character_size.width as i32;
+/// so viele Zeichen passen unter eine Kachel
+const TILE_CHARS: usize = (TILE_W / TINY_W) as usize - 1;
 
 fn draw_footer<D>(lcd: &mut D, footer: &str, y: i32)
 where
@@ -267,36 +275,76 @@ where
     .ok();
 }
 
-/// Eine Kachel: nachtblau mit farbigem Icon, ausgewählt N8-Himmelblau mit schwarzem Icon (wie N8-GD-88).
+fn tiny<D>(lcd: &mut D, t: &str, cx: i32, base: i32, c: Rgb565)
+where
+    D: DrawTarget<Color = Rgb565>,
+{
+    let x = cx - t.len() as i32 * TINY_W / 2;
+    Text::new(t, Point::new(x, base), MonoTextStyle::new(&FONT_5X8, c)).draw(lcd).ok();
+}
+
+/// Name unter der Kachel wie beim N8-GD-88, höchstens zwei Zeilen: GROSSBUCHSTABEN werden zu
+/// Groß-/Kleinschreibung, `|` bricht von Hand um, sonst an einer Lücke oder mit Trennstrich
+/// ("TON & SUCHLAUF" → "Ton &" / "Suchlauf", "DOPPELEMPFANG" → "Doppel-" / "empfang").
+fn tile_lines(raw: &str, l1: &mut TextBuf<12>, l2: &mut TextBuf<12>) {
+    let b = raw.as_bytes();
+    let upper = !b.iter().any(u8::is_ascii_lowercase);
+    let (cut, skip) = if let Some(i) = b.iter().position(|&c| c == b'|') {
+        (i, 1)
+    } else if b.len() <= TILE_CHARS {
+        (b.len(), 0)
+    } else if let Some(i) = b[..=TILE_CHARS].iter().rposition(|&c| c == b' ') {
+        (i, 1)
+    } else {
+        (TILE_CHARS - 1, 0)
+    };
+    let mut word_start = true;
+    let mut paren = false;
+    for (i, &c) in b.iter().enumerate() {
+        if i >= cut && i < cut + skip {
+            word_start = true;
+            continue;
+        }
+        let o = if !upper || word_start || paren { c } else { c.to_ascii_lowercase() };
+        paren = (paren || c == b'(') && c != b')';
+        word_start = c == b' ' || c == b'-';
+        let line = if i < cut { &mut *l1 } else { &mut *l2 };
+        let _ = line.write_char(o as char);
+    }
+    if skip == 0 && !l2.as_str().is_empty() {
+        let _ = l1.write_char('-');
+    }
+}
+
+/// Eine Kachel wie beim N8-GD-88: Nummer oben links, Icon, Name darunter;
+/// ausgewählt ganz in N8-Himmelblau mit schwarzer Schrift.
 fn draw_tile<D>(lcd: &mut D, source: &mut dyn ListSource, index: usize, selected: bool)
 where
     D: DrawTarget<Color = Rgb565>,
 {
-    let x = GRID_X + (index % GRID_COLS) as i32 * TILE_STEP;
-    let y = GRID_Y + (index / GRID_COLS) as i32 * TILE_STEP;
+    let x = (index % GRID_COLS) as i32 * TILE_W;
+    let y = GRID_Y + (index / GRID_COLS) as i32 * TILE_H;
     let icon = source.icon(index);
-    rect(lcd, x - 2, y - 2, TILE + 4, TILE + 4, BG);
+    rect(lcd, x, y, TILE_W, TILE_H, BG);
     if selected {
-        rect(lcd, x - 2, y - 2, TILE + 4, TILE + 4, SEL_BG);
-    } else if icon.is_some() {
-        rect(lcd, x, y, TILE, TILE, TITLE_BG);
-    } else {
-        // freier Platz: nur ein Rahmen
-        for (rx, ry, w, h) in [(x, y, TILE, 1), (x, y + TILE - 1, TILE, 1), (x, y, 1, TILE), (x + TILE - 1, y, 1, TILE)] {
-            rect(lcd, rx, ry, w, h, n8icons::N8_RIM);
-        }
+        rect(lcd, x + 1, y + 1, TILE_W - 2, TILE_H - 2, SEL_BG);
     }
-    if selected || icon.is_some() {
-        // abgerundete Ecken
-        let (tx, ty, e) = if selected { (x - 2, y - 2, TILE + 3) } else { (x, y, TILE - 1) };
-        for (cx, cy) in [(tx, ty), (tx + e, ty), (tx, ty + e), (tx + e, ty + e)] {
-            rect(lcd, cx, cy, 1, 1, BG);
-        }
-    }
-    if let Some(icon) = icon {
-        let tint = if selected { Some(SEL_FG) } else { None };
-        n8icons::draw2(lcd, icon, x + 5, y + 5, tint);
-    }
+    let mut value: TextBuf<8> = TextBuf::new();
+    let off = source.value(index, &mut value);
+    let dim = n8icons::N8_MUTED;
+    let (num_c, txt_c) = if selected { (SEL_FG, SEL_FG) } else if off { (dim, dim) } else { (dim, FG) };
+    let digit = [b'1' + index as u8];
+    tiny(lcd, core::str::from_utf8(&digit).unwrap_or(""), x + 5, y + 9, num_c);
+    let Some(icon) = icon else { return };
+    let tint = if selected { Some(SEL_FG) } else if off { Some(dim) } else { None };
+    n8icons::draw2(lcd, icon, x + TILE_W - 2 * n8icons::SIZE - 4, y + 4, tint);
+    let mut name: TextBuf<24> = TextBuf::new();
+    source.tile_label(index, &mut name);
+    let (mut l1, mut l2) = (TextBuf::new(), TextBuf::new());
+    tile_lines(name.as_str(), &mut l1, &mut l2);
+    let cx = x + TILE_W / 2;
+    tiny(lcd, l1.as_str(), cx, y + 37, txt_c);
+    tiny(lcd, l2.as_str(), cx, y + 46, txt_c);
 }
 
 fn draw_grid<D>(
@@ -328,24 +376,11 @@ fn draw_grid<D>(
             }
         }
         draw_tile(lcd, source, selected, true);
+    } else {
+        return;
     }
-    // Name des gewählten Eintrags groß unter dem Raster
-    let name_y = GRID_Y + 2 * TILE_STEP;
-    let name_h = if footer.is_empty() { SCREEN_H - name_y } else { 22 };
-    rect(lcd, 0, name_y, SCREEN_W, name_h, BG);
-    let mut label: TextBuf<20> = TextBuf::new();
-    source.label(selected, &mut label);
-    let w = FONT_9X18.character_size.width as i32 * label.as_str().len() as i32;
-    Text::new(
-        label.as_str(),
-        Point::new((SCREEN_W - w) / 2, name_y + FONT_9X18.baseline as i32 + 3),
-        MonoTextStyle::new(&FONT_9X18, FG),
-    )
-    .draw(lcd)
-    .ok();
-    if !footer.is_empty() {
-        draw_footer(lcd, footer, name_y + name_h);
-    }
+    // Fußzeile: Hilfe zum gewählten Eintrag oder die Tastenbelegung
+    draw_footer(lcd, if footer.is_empty() { "1-8 oeffnen  EXIT zurueck" } else { footer }, SCREEN_H - FOOT_H);
     cache.title = Some(TitleKey::of(title));
     cache.selected = Some(selected);
     cache.total = Some(total);

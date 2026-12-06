@@ -57,7 +57,10 @@ Sonst so:
    ```
 4. Die Sicherheitsfrage mit `ja` beantworten und warten bis `succeed!`. Kabel und Gerät dabei nicht berühren.
 
-<p align="center"><img src="../../screenshots/start.png" width="300" alt="N8-Startbildschirm"></p>
+Danach startet das Gerät direkt in der Bereitschaft (ohne Startbildschirm): **VFO A groß**, **VFO B schlank**,
+je Kanal ein S-Meter (S0–S9+dB, dBm), daneben `FM`/`NFM` und die Leistung.
+
+<p align="center"><img src="../../screenshots/bereit-kanal.png" width="300" alt="N8-Bereitschaft"></p>
 
 ## 5. Apps und Startbild
 
@@ -67,6 +70,8 @@ N8-Flasher fragt direkt nach dem Flashen danach. **Nach jedem Firmware-Update** 
 ```
 python tools/install_all.py COM3 --logo n8-bootlogo.png
 ```
+
+Das N8-Menü ist wie beim N8-GD-88 aufgebaut: nummerierte Kacheln, **Ziffer 1–8** öffnet direkt.
 
 <p align="center"><img src="../../screenshots/menue.png" width="300" alt="N8-Menü mit Apps"></p>
 
@@ -78,7 +83,7 @@ python tools/install_all.py COM3 --logo n8-bootlogo.png
   (0,25–8 W, geschätzte Werte, oder `KANAL L/M/H`)
 - kurzer Test mit 0,5 W auf einem bekannten Relais oder in eine Dummy-Load
 - Zwei Frequenzen hören: *SETTINGS* → *DOPPELEMPFANG* → `TDR` = `ON`
-- Mikrofon zu leise oder zu laut: *SETTINGS* → *AUDIO* → `28 MICGN` (`WERK` oder −7 … +7)
+- Mikrofon zu leise oder zu laut: *SETTINGS* → *AUDIO* → `27 MICGN` (`WERK` oder −7 … +7)
 
 <p align="center"><img src="../../screenshots/einstellungen.png" width="300" alt="Einstellungen in Gruppen"></p>
 
@@ -87,6 +92,7 @@ python tools/install_all.py COM3 --logo n8-bootlogo.png
 | Taste | kurz | lang |
 |---|---|---|
 | MENU | N8-Menü | – |
+| 1–8 (im Menü) | Kachel direkt öffnen | – |
 | V/M | VFO ↔ Kanal | – |
 | A/B | Seite wechseln | – |
 | ▲ / ▼ | Schritt / Kanal | schnell |

@@ -46,7 +46,7 @@ impl<const N: usize> TextBuf<N> {
     }
 
     pub fn as_str(&self) -> &str {
-        // nur über write_str (&str) gefüllt, Texte sind ASCII
+        // nur über write_str (&str) an Zeichengrenzen gefüllt, also gültiges UTF-8
         unsafe { core::str::from_utf8_unchecked(&self.buf[..self.len]) }
     }
 }
@@ -54,13 +54,21 @@ impl<const N: usize> TextBuf<N> {
 
 impl<const N: usize> core::fmt::Write for TextBuf<N> {
     fn write_str(&mut self, s: &str) -> core::fmt::Result {
-        let bytes = s.as_bytes();
-        let space = N - self.len;
-        let n = bytes.len().min(space);
-        self.buf[self.len..self.len + n].copy_from_slice(&bytes[..n]);
-        self.len += n;
+        self.len += append(&mut self.buf[self.len..], s);
         Ok(())
     }
+}
+
+/// Hängt so viel von `s` an, wie passt – nie mitten in einem Mehrbyte-Zeichen
+/// (as_str setzt gültiges UTF-8 voraus). Eine Kopie für alle Puffergrößen.
+#[inline(never)]
+fn append(dst: &mut [u8], s: &str) -> usize {
+    let mut n = s.len().min(dst.len());
+    while !s.is_char_boundary(n) {
+        n -= 1;
+    }
+    dst[..n].copy_from_slice(&s.as_bytes()[..n]);
+    n
 }
 
 pub struct UiState {

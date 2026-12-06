@@ -1,5 +1,41 @@
 # Änderungen
 
+## 0.12.0 – 2026-12-06
+
+Bereitschaftsanzeige und Menü wie beim Schwesterprojekt **N8-GD-88**.
+
+### Firmware: Bereitschaft
+
+- **VFO A groß, VFO B schlank:** Die aktive Seite steht groß oben (Kennung, `VFO`/Kanalnummer, Kanalname,
+  Frequenz in großer Schrift), die andere schmal darunter mit Name und Frequenz. **A/B** tauscht die Seiten.
+- **Bandbreite statt Betriebsart:** Neben der Frequenz steht `FM` (breit) oder `NFM` (schmal), im Flugfunk `AM`;
+  darunter die **Leistung des aktiven Kanals** (`LOW`/`MID`/`HIGH` oder fest, z. B. `0.5W`).
+- **Ein S-Meter je Kanal** mit Skala `1 3 5 7 9 +20` wie am Original-Meter: S-Stufe `S0` … `S9`, `S9+12` und der
+  Pegel in dBm (IARU: S9 = −93 dBm, 6 dB je Stufe). Beim Doppelempfang behält jede Seite ihren letzten Messwert,
+  beim Senden zeigt das Meter mit `M` den Mikrofonpegel.
+- **Signalzeile** in Klartext: `Empfang auf A -81dBm`, `Zuletzt B -28dBm` (verblasst über 60 s),
+  `Senden auf A`, `Noch kein Signal`. **Tastenzeile** `MENU Menue` / `A/B Wechsel`.
+- Hinweiskarten auf Deutsch: **SENDEN GESPERRT**, **KEINE KANAELE**.
+- **Kein Startbildschirm mehr:** Das Gerät ist nach dem Einschalten sofort bereit (die Startmelodie bleibt).
+  Das schafft Platz für die neue Anzeige. `BOOTSCR` und `CHDISP` entfallen, die Einstellungen sind jetzt
+  01–45 nummeriert (z. B. `FLOCK` 38, `MICGN` 27).
+
+### Firmware: Menü wie beim N8-GD-88
+
+- **Kacheln mit Nummer, Symbol und Namen** (UKW-Radio, Kanaele, Satellit, Ton-Suche, Suchlauf, Einstellen,
+  Spektrum); die gewählte Kachel ist ganz N8-Blau. Fußzeile `1-8 oeffnen  EXIT zurueck`.
+- **Ziffer 1–8 öffnet direkt** – im N8-Menü und in den Einstellungsgruppen.
+
+### Stabilität
+
+- Kanalnamen mit Umlauten oder anderen Mehrbyte-Zeichen (z. B. aus dem Kanal-Editor) konnten beim Kürzen
+  mitten in einem Zeichen geschnitten werden und das Gerät neu starten lassen. Texte werden jetzt immer an
+  Zeichengrenzen gekürzt.
+- Firmware 61 072 Byte (Grenze 61 440).
+
+**Wichtig:** Nach dem Update im N8-Flasher **Apps + Startbild aufspielen** – die Einstellungs-App ist neu.
+Flashen ist endgültig; YP07 hat keine Werks-Firmware zum Zurückspielen.
+
 ## 0.11.0 – 2026-12-06
 
 Design und Stabilität wie beim Schwesterprojekt **N8-GD-88**.

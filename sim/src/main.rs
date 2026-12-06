@@ -125,32 +125,12 @@ impl DrawTarget for Frame {
     }
 }
 
-fn line16(s: &str) -> [u8; 16] {
-    let mut b = [0u8; 16];
-    let n = s.len().min(16);
-    b[..n].copy_from_slice(&s.as_bytes()[..n]);
-    b
-}
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let out = Path::new(args.get(1).map(String::as_str).unwrap_or("shots"));
     let scale: usize = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(3);
     std::fs::create_dir_all(out).expect("Zielordner anlegen");
-
-    // Startbildschirm: Standardtext und eigener Text
-    let mut f = Frame::new();
-    let empty = flash_map::Settings { boot_text_line1: [0; 16], boot_text_line2: [0; 16] };
-    ui::boot::draw_message(&mut f, &empty, 812, 4, 0x4829);
-    f.save(&out.join("start.png"), scale);
-
-    let mut f = Frame::new();
-    let own = flash_map::Settings {
-        boot_text_line1: line16("DL1ABC"),
-        boot_text_line2: line16("DANIEL - JO31"),
-    };
-    ui::boot::draw_message(&mut f, &own, 771, 3, 0x4829);
-    f.save(&out.join("start-eigener-text.png"), scale);
 
     // N8-Absturzprotokoll nach einem Neustart durch einen Fehler
     let mut f = Frame::new();
@@ -200,21 +180,20 @@ fn main() {
             ("09 PWR-W", "0.5W"), ("10 SHIFT", "OFF"), ("11 OFFSET", "0.000"),
         ], 8, true),
         ("einstellungen-dw", "DOPPELEMPFANG\x1fSenden: aktive Seite/A/B", &[
-            ("18 TDR", "ON"), ("19 TDR-AB", "AKTIVE SEITE"),
+            ("17 TDR", "ON"), ("18 TDR-AB", "AKTIVE SEITE"),
         ], 1, false),
         ("einstellungen-audio", "AUDIO\x1fMikrofon lauter/leiser", &[
-            ("20 BEEP", "ON"), ("21 VOX", "OFF"), ("22 VOXLV", "3"), ("23 VOXDLY", "1.0S"),
-            ("24 RTONE", "1750HZ"), ("25 STE", "ON"), ("26 RPTRL", "0.0S"), ("27 ROGER", "OFF"),
-            ("28 MICGN", "+2"),
+            ("19 BEEP", "ON"), ("20 VOX", "OFF"), ("21 VOXLV", "3"), ("22 VOXDLY", "1.0S"),
+            ("23 RTONE", "1750HZ"), ("24 STE", "ON"), ("25 RPTRL", "0.0S"), ("26 ROGER", "OFF"),
+            ("27 MICGN", "+2"),
         ], 8, true),
         ("einstellungen-tasten", "TASTEN\x1fSeitentaste 1 kurz", &[
-            ("31 S1-SH", "MONITOR"), ("32 S1-LG", "FM RADIO"), ("33 S2-SH", "POWER"),
-            ("34 S2-LG", "SEARCH"), ("35 BND-SH", "SCAN"), ("36 BND-LG", "LIGHT"),
+            ("30 S1-SH", "MONITOR"), ("31 S1-LG", "FM RADIO"), ("32 S2-SH", "POWER"),
+            ("33 S2-LG", "SEARCH"), ("34 BND-SH", "SCAN"), ("35 BND-LG", "LIGHT"),
         ], 0, false),
         ("einstellungen-system", "SYSTEM\x1fSendebereich (CE HAM)", &[
-            ("39 FLOCK", "CE HAM"), ("40 LAT", "52.52"), ("41 LON", "13.40"), ("42 BATCAL", "0"),
-            ("43 BOOTSCR", "MSG"), ("44 BOOTSND", "ON"), ("45 VER", "N8-K5PLUS"), ("46 CHIPID", "0x4829"),
-            ("47 RESET", ""),
+            ("38 FLOCK", "CE HAM"), ("39 LAT", "52.52"), ("40 LON", "13.40"), ("41 BATCAL", "0"),
+            ("42 BOOTSND", "ON"), ("43 VER", "N8-K5PLUS"), ("44 CHIPID", "0x4829"), ("45 RESET", ""),
         ], 0, false),
     ];
     for (name, title, rows, sel, arrows) in shots {

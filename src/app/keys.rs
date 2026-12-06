@@ -206,6 +206,16 @@ fn dispatch_app_menu(app: &mut App, syst: &mut SYST, ev: KeyEvent) {
                     super::overlay::enter(app, syst, index as u8);
                 }
             }
+            // N8 (wie N8-GD-88): Ziffer 1…8 öffnet die Kachel direkt
+            k if ev.kind == KeyEventKind::Single && super::convert::digit_value(k).is_some_and(|d| d > 0) => {
+                let index = super::convert::digit_value(k).unwrap_or(1) as usize - 1;
+                if index < launcher::total_item_count() {
+                    app.launcher_index = index;
+                    if launcher::is_available_at(app, index) {
+                        super::overlay::enter(app, syst, index as u8);
+                    }
+                }
+            }
             KeyId::Exit if ev.kind == KeyEventKind::Single => {
                 app.mode = Mode::Standby;
                 app.reset_key_idle();

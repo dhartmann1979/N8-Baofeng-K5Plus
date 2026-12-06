@@ -414,7 +414,6 @@ pub enum SettingItem {
     MicGn,
     ScanMd,
     Rit,
-    ChDisp,
     AniTx,
     AniCall,
     Side1Short,
@@ -423,7 +422,6 @@ pub enum SettingItem {
     Side2Long,
     BandShort,
     BandLong,
-    BootMode,
     BootSnd,
     BattCal,
     FLock,
@@ -447,7 +445,7 @@ pub enum SettingsGroup {
 }
 
 /// Einträge je Gruppe (alle Segmente müssen das wissen, um durchgehend zu nummerieren).
-pub const GROUP_LEN: [usize; 8] = [11, 6, 2, 9, 2, 6, 2, 9];
+pub const GROUP_LEN: [usize; 8] = [11, 5, 2, 9, 2, 6, 2, 8];
 
 pub const SETTINGS_GROUPS: [SettingsGroup; 8] = [
     SettingsGroup::Radio,
@@ -508,7 +506,7 @@ impl SettingsGroup {
                 Sftd, Offse,
             ],
             #[cfg(feature = "g_tone")]
-            SettingsGroup::Tone => &[RxCts, TxCts, Scrm, ScanMd, Rit, ChDisp],
+            SettingsGroup::Tone => &[RxCts, TxCts, Scrm, ScanMd, Rit],
             #[cfg(feature = "g_dw")]
             SettingsGroup::Dw => &[Tdr, TdrAb],
             #[cfg(feature = "g_audio")]
@@ -526,7 +524,7 @@ impl SettingsGroup {
             SettingsGroup::Ani => &[AniTx, AniCall],
             #[cfg(feature = "g_system")]
             SettingsGroup::System => &[
-                FLock, Lat, Lon, BattCal, BootMode, BootSnd, Info, ChipId,
+                FLock, Lat, Lon, BattCal, BootSnd, Info, ChipId,
                 Reset,
             ],
             #[allow(unreachable_patterns)]
@@ -575,8 +573,6 @@ impl SettingItem {
             ScanMd => "SCANMD",
             #[cfg(feature = "g_tone")]
             Rit => "RIT",
-            #[cfg(feature = "g_tone")]
-            ChDisp => "CHDISP",
 
             #[cfg(feature = "g_audio")]
             Beep => "BEEP",
@@ -629,8 +625,6 @@ impl SettingItem {
             #[cfg(feature = "g_system")]
             BattCal => "BATCAL",
             #[cfg(feature = "g_system")]
-            BootMode => "BOOTSCR",
-            #[cfg(feature = "g_system")]
             BootSnd => "BOOTSND",
             #[cfg(feature = "g_system")]
             Info => "VER",
@@ -680,8 +674,6 @@ impl SettingItem {
             ScanMd => "Suchlauf-Fortsetzung",
             #[cfg(feature = "g_tone")]
             Rit => "Feinabstimmung (USB)",
-            #[cfg(feature = "g_tone")]
-            ChDisp => "Kanalanzeige Name/Nr/Frq",
             #[cfg(feature = "g_dw")]
             Tdr => "A und B abwechselnd hoeren",
             #[cfg(feature = "g_dw")]
@@ -732,8 +724,6 @@ impl SettingItem {
             Lon => "Laengengrad (Satellit)",
             #[cfg(feature = "g_system")]
             BattCal => "Akkuanzeige abgleichen",
-            #[cfg(feature = "g_system")]
-            BootMode => "Startbild Text/Logo",
             #[cfg(feature = "g_system")]
             BootSnd => "Startmelodie",
             #[cfg(feature = "g_system")]
@@ -981,6 +971,8 @@ fn dispatch_groups(api: &Api, kind: u8, id: u8, index: usize) -> Phase {
         },
         KEY_MENU if kind == KIND_SINGLE => open_group(api, index),
         KEY_EXIT if kind == KIND_SINGLE => Phase::Exit,
+        // N8 (wie N8-GD-88): Ziffer 1…8 öffnet die Gruppe direkt
+        1..=9 if kind == KIND_SINGLE && (id as usize) <= len => open_group(api, id as usize - 1),
         _ => Phase::Groups { index },
     }
 }
@@ -1287,8 +1279,6 @@ fn current_value(api: &Api, st: &ItemsState, item: SettingItem) -> i32 {
         Rit => st.settings.rit_offset as i32,
         #[cfg(feature = "g_radio")]
         Save => st.settings.save_level as i32,
-        #[cfg(feature = "g_tone")]
-        ChDisp => st.settings.channel_display_mode as i32,
 
         #[cfg(feature = "g_audio")]
         Beep => st.settings.beeps_switch as i32,
@@ -1332,8 +1322,6 @@ fn current_value(api: &Api, st: &ItemsState, item: SettingItem) -> i32 {
         #[cfg(feature = "g_ani")]
         AniCall => st.side_cfg.ani_target as i32,
 
-        #[cfg(feature = "g_system")]
-        BootMode => st.settings.boot_display_mode as i32,
         #[cfg(feature = "g_system")]
         BootSnd => st.settings.boot_sound_enabled as i32,
         #[cfg(feature = "g_system")]
@@ -1385,8 +1373,6 @@ fn adjust(api: &Api, st: &mut ItemsState, item: SettingItem, up: bool) {
         Rit => clamp_step(cur, up, -127, 127),
         #[cfg(feature = "g_radio")]
         Save => clamp_step(cur, up, 0, 4),
-        #[cfg(feature = "g_tone")]
-        ChDisp => clamp_step(cur, up, 0, 2),
 
         #[cfg(feature = "g_audio")]
         Beep | Tail | Vox => 1 - cur,
@@ -1417,8 +1403,6 @@ fn adjust(api: &Api, st: &mut ItemsState, item: SettingItem, up: bool) {
         #[cfg(feature = "g_ani")]
         AniCall => clamp_step(cur, up, -1, CONTACT_COUNT - 1),
 
-        #[cfg(feature = "g_system")]
-        BootMode => clamp_step(cur, up, 0, 2),
         #[cfg(feature = "g_system")]
         BootSnd => {
             if st.settings.boot_display_mode == 0 {
@@ -1486,8 +1470,6 @@ fn apply(api: &Api, st: &mut ItemsState, item: SettingItem, v: i32) {
         #[cfg(feature = "g_radio")]
         Save => st.settings.save_level = v as u8,
         #[cfg(feature = "g_tone")]
-        ChDisp => st.settings.channel_display_mode = v as u8,
-        #[cfg(feature = "g_tone")]
         Rit => st.settings.rit_offset = v as i8,
 
         #[cfg(feature = "g_audio")]
@@ -1532,13 +1514,6 @@ fn apply(api: &Api, st: &mut ItemsState, item: SettingItem, v: i32) {
         #[cfg(feature = "g_ani")]
         AniCall => st.side_cfg.ani_target = v as i16,
 
-        #[cfg(feature = "g_system")]
-        BootMode => {
-            st.settings.boot_display_mode = v as u8;
-            if v == 0 {
-                st.settings.boot_sound_enabled = false;
-            }
-        }
         #[cfg(feature = "g_system")]
         BootSnd => st.settings.boot_sound_enabled = v != 0,
         #[cfg(feature = "g_system")]
@@ -1704,15 +1679,6 @@ fn value_text_for(
         #[cfg(feature = "g_system")]
         BootSnd => on_off(out, current_value(api, st, item)),
         #[cfg(feature = "g_system")]
-        BootMode => write_str(
-            out,
-            match current_value(api, st, item) {
-                1 => "MSG",
-                2 => "LOGO",
-                _ => "NONE",
-            },
-        ),
-        #[cfg(feature = "g_system")]
         BattCal => {
             let raw12 = (api.battery_raw12_avg)() as u32;
             let cv = raw12 * BATTERY_CAL_REFERENCE_CV
@@ -1839,15 +1805,6 @@ fn value_text_for(
                 w.len
             }
         }
-        #[cfg(feature = "g_tone")]
-        ChDisp => write_str(
-            out,
-            match current_value(api, st, item) {
-                1 => "NAME",
-                2 => "NAME+F",
-                _ => "FREQ",
-            },
-        ),
 
         #[cfg(feature = "g_audio")]
         Beep | Tail | Vox => on_off(out, current_value(api, st, item)),

@@ -2,14 +2,14 @@
 title: "N8-K5Plus"
 subtitle: "Handbuch – offene Firmware im N8-Design für das Baofeng K5Plus"
 lang: de
-version: "0.11.0"
+version: "0.12.0"
 ---
 
 <p align="center"><img src="../../../assets/brand/n8-k5plus-banner.png" width="520" alt="N8 K5Plus"></p>
 
 # N8-K5Plus – Handbuch
 
-Version 0.11.0 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
+Version 0.12.0 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
 
 Dieses Handbuch beschreibt alles vom Prüfen des Geräts bis zum ersten Durchgang. Wer nur schnell
 loslegen will, findet die Kurzfassung in der [Anleitung](../../anleitung/de/README.md). Als PDF liegt
@@ -42,8 +42,10 @@ seit 0.9.4 durchgehend im **N8schicht-CI** wie im N8-Portal und im Logosatz – 
 für Rahmen und Trennlinien, die Wortmarke **N8** mit gelbem „8“, Himmelblau für Werte. Seit 0.11.0 ist die
 Bedienung an das Schwesterprojekt **N8-GD-88** angeglichen: Statuszeile in N8-Blau mit Zustand (`RUHE`/`RX`/Sendezeit),
 Kopfzeilen mit der N8-Marke (Mondsichel und „N8“), Auswahl in N8-Blau mit schwarzer Schrift und ein
-Absturzprotokoll (10.1). Dazu ein
-eigenes Startbild und ein Menü mit eigenem Iconset. Auch alle Apps (FM, SEARCH, SCANQT, SPECTRUM …)
+Absturzprotokoll (10.1). Seit 0.12.0 folgen auch **Bereitschaftsanzeige und Menü dem N8-GD-88**: VFO A groß,
+VFO B schlank, je Kanal ein S-Meter mit S0–S9+dB und dBm, Bandbreite (FM/NFM) und Leistung neben der Frequenz,
+ein Kachelmenü mit Nummern, Namen und Zifferntasten. Einen Startbildschirm gibt es nicht mehr – das Gerät ist
+nach dem Einschalten sofort betriebsbereit. Auch alle Apps (FM, SEARCH, SCANQT, SPECTRUM …)
 erscheinen in diesen Farben.
 
 Grundlage ist die freie Firmware
@@ -52,8 +54,8 @@ Rust geschrieben ist. Sie läuft auf dem eingebauten Prozessor und lädt zusätz
 Speicher des Funkgeräts – zum Beispiel UKW-Radio, Spektrumanzeige oder Satelliten-Vorhersage.
 
 <p align="center">
-  <img src="../../screenshots/start.png" width="240" alt="Startbildschirm">
-  <img src="../../screenshots/bereit-vfo.png" width="240" alt="Bereitschaft im VFO-Betrieb">
+  <img src="../../screenshots/bereit-kanal.png" width="240" alt="Bereitschaft: VFO A groß, VFO B schlank">
+  <img src="../../screenshots/menue.png" width="240" alt="N8-Menü wie beim N8-GD-88">
 </p>
 
 **Was man braucht**
@@ -73,7 +75,7 @@ Speicher des Funkgeräts – zum Beispiel UKW-Radio, Spektrumanzeige oder Satell
 | Töne | CTCSS und DCS getrennt für Senden und Empfang, Ton-Suche als App |
 | Relais | Ablage (+/−), Umkehr (Reverse), 1750-Hz-Ruf (RTONE) |
 | Sicherheit | Senden ab Werk nur in den Amateurfunkbändern (CE HAM), Sendesperre, Tastensperre, Sendezeitbegrenzung |
-| Anzeige | S-Meter mit dBm, Mikrofonpegel und Sendezeit, Akkuspannung, Kanalnamen |
+| Anzeige | VFO A groß, VFO B schlank, je Kanal S-Meter (S0–S9+dB, dBm), FM/NFM und Leistung, Mikrofonpegel und Sendezeit, Akkuspannung, Kanalnamen |
 | Apps | UKW-Radio, Kanalverwaltung, Satelliten, Ton-Suche, Frequenzsuche, Einstellungen, Spektrum |
 
 ---
@@ -204,9 +206,9 @@ Vorher fragt `flash.py` nach, ob die Platine geprüft ist – mit `ja` bestätig
 Ablauf auf dem Bildschirm: `handshake...`, `region1 …`, Fortschritt in Prozent, `finished...`,
 `succeed!`. **Während des Schreibens weder Kabel noch Gerät berühren.** Es dauert unter einer Minute.
 
-Danach startet das Gerät mit dem N8-Startbildschirm *K5PLUS · N8*.
+Danach startet das Gerät **direkt in der Bereitschaftsanzeige** (seit 0.12.0 ohne Startbildschirm).
 
-<p align="center"><img src="../../screenshots/start.png" width="300" alt="Startbildschirm nach dem Flashen"></p>
+<p align="center"><img src="../../screenshots/bereit-vfo.png" width="300" alt="Bereitschaft nach dem Flashen"></p>
 
 ### 4.4 Apps und Startbild aufspielen
 
@@ -217,13 +219,13 @@ python tools/install_all.py COM3 --logo n8-bootlogo.png
 ```
 
 Das schreibt alle Apps in den Speicher des Funkgeräts und das N8-Startbild. Am Ende wird alles
-zurückgelesen und verglichen.
+zurückgelesen und verglichen. (Das Startbild wird seit 0.12.0 nicht mehr angezeigt, schadet aber nicht.)
 
 <p align="center"><img src="../../screenshots/startbild.png" width="300" alt="N8-Startbild"></p>
 
 ### 4.5 Nach dem Flashen prüfen
 
-- *N8 MENU* → *SETTINGS* → *SYSTEM* → **`FLOCK` (39) muss `CE HAM` zeigen.**
+- *N8 MENU* → *SETTINGS* → *SYSTEM* → **`FLOCK` (38) muss `CE HAM` zeigen.**
 - *SYSTEM* → `VER` zeigt `K5PLUS` / `N8-K5PLUS`. `CHIPID` ist auf YP07 `0x4829`, auf NRF ein anderer Wert
   (bitte notieren und melden).
 - Kurz auf einer freien Frequenz mit **LOW** in eine Dummy-Load oder auf ein bekanntes Relais senden und
@@ -235,12 +237,12 @@ Die NRF-Fassung ist neu. Bitte in dieser Reihenfolge prüfen und **beim ersten F
 
 1. **Werks-Firmware sichern:** Die passende Werks-Datei (siehe 4.7) herunterladen und aufheben,
    bevor geflasht wird. Kanäle vorher mit CHIRP sichern.
-2. **Startet das Gerät?** Startbildschirm *K5PLUS · N8*, danach Bereitschaft mit Frequenz.
+2. **Startet das Gerät?** Die Bereitschaftsanzeige mit Frequenz erscheint sofort.
 3. **`CHIPID` notieren** (*N8 MENU* → *SETTINGS* → *SYSTEM*). Steht dort `0x4829`, ist es doch eine
    YP07-Platine → `N8-K5Plus.BF` aufspielen.
 4. **Empfang 2 m und 70 cm:** ein bekanntes Relais oder eine Bake hören, S-Meter beobachten.
    Danach UKW-Radio (App *FM*) und Flugfunk (AM).
-5. **Erst Sendesperre testen:** `TXINH = ON` setzen, PTT drücken → *TX PROHIBITED*. Wieder `OFF`.
+5. **Erst Sendesperre testen:** `TXINH = ON` setzen, PTT drücken → *SENDEN GESPERRT*. Wieder `OFF`.
 6. **Senden nur mit LOW in eine Dummy-Load** (am besten mit Leistungsmesser), erst 145,500 MHz, dann
    433,500 MHz, je nur wenige Sekunden. Zu erwarten: rund 1 W. Ein zweites Gerät hört mit:
    Ton klar, Hub normal?
@@ -504,40 +506,34 @@ Ohne Fenster: `python tools/n8_cps.py vorlagen`, `… vorlage Liste.img pmr446`,
 
 ## 5. Die Oberfläche
 
-### 5.1 Startbildschirm
+### 5.1 Einschalten
 
-<p align="center">
-  <img src="../../screenshots/start.png" width="240" alt="Startbildschirm mit Standardtext">
-  <img src="../../screenshots/start-eigener-text.png" width="240" alt="Startbildschirm mit eigenem Text">
-</p>
-
-Der Startbildschirm ist wie das **N8-Funkdisplay** aufgebaut (wie im N8 Client): oben eine Kopfzeile mit
-**N8** und der ersten eigenen Textzeile, rechts die grüne Bereit-Lampe. Darunter das Display mit drei Feldern –
-Feldname klein links, Wert groß rechts:
-
-| Feld | Inhalt |
-|---|---|
-| **MODELL** | `K5PLUS` |
-| **AKKU** | Akkuspannung in Volt mit Akku-Symbol; grün, gelb bzw. rot je nach Ladung |
-| **VERSION** | Firmware-Version, z. B. `v0.4.0` |
-
-Unten links steht die zweite eigene Textzeile in Gelb, rechts die Platine (`YP07` oder `NRF`) und die Kennung
-des Funkchips. Standardtexte sind *DIE N8SCHICHT* und *73 - N8-K5PLUS*; eigene Texte (z. B. Rufzeichen und
-Name) werden unten auf die freie Breite gekürzt.
-Mit `BOOTSCR` (Kapitel 9.8) lässt sich stattdessen das N8-Startbild oder gar nichts zeigen.
+Seit 0.12.0 gibt es **keinen Startbildschirm** mehr: Nach dem Einschalten erscheint sofort die
+Bereitschaftsanzeige (die Startmelodie spielt weiter, wenn `BOOTSND` an ist). Das spart Speicher für die neue
+Anzeige und macht das Gerät schneller betriebsbereit. Nur nach einem Neustart durch einen Fehler zeigt das Gerät
+kurz das Absturzprotokoll (Kapitel 10.1).
 
 ### 5.2 Bereitschaftsanzeige
 
-<p align="center"><img src="../../screenshots/bereit-kanal.png" width="320" alt="Bereitschaftsanzeige im Kanalbetrieb"></p>
+<p align="center">
+  <img src="../../screenshots/bereit-kanal.png" width="320" alt="Bereitschaftsanzeige: VFO A groß, VFO B schlank">
+</p>
+
+Seit 0.12.0 ist die Anzeige aufgebaut wie beim **N8-GD-88**: Die **aktive Seite** (zum Senden gewählt) steht
+**groß** oben, die andere **schlank** darunter. **A/B** tauscht die beiden.
 
 | Bereich | Bedeutung |
 |---|---|
-| Statuszeile | seit 0.11.0 in N8-Blau wie beim N8-GD-88. Links der Zustand: `RUHE`, `RX` grün beim Empfang, beim Senden die Sendezeit rot. Danach `DWR` bei Zweikanal-Überwachung, `PS` Stromsparen, `VOX`, Schloss bei Tastensperre; rechts Akkuspannung und -symbol |
-| Seite A (oben), Seite B (unten) | je eine Frequenz oder ein Kanal. Die aktive Seite hat links einen **blauen Streifen** (beim Senden rot) |
-| Zeile 1 | `VFO` oder Kanalnummer `M001`, beim Empfang `RX` grün, beim Senden `TX` rot |
-| Zeile 2 | Frequenz bzw. Kanalname und Frequenz (je nach `CHDISP`) |
-| Zeile 3 | Farbige **Chips** (seit 0.9.3): Betriebsart (`FM`/`AM`), Leistung (`LOW` grün, `MID` gelb, `HIGH` rot, feste Leistung wie `0.5W` blau), Ton (`Tone`, `TSQL`, `DTCS` …), Ablage (`+`/`−`), Bandbreite (`NAR`/`WIDE`), `R` bei Umkehr |
-| Fußzeile | S-Meter mit dBm und S-Stufe beim Empfang, Mikrofonpegel (`MIC`) beim Senden, sonst `LAST A -28dBm` mit Seite und Pegel des letzten Signals (`LAST --`, solange noch keins da war) |
+| Statuszeile | in N8-Blau. Links der Zustand: `RUHE`, `RX` grün beim Empfang, beim Senden die Sendezeit rot. Danach `DWR` bei Zweikanal-Überwachung, `PS` Stromsparen, `VOX`, Schloss bei Tastensperre; rechts Akkuspannung und -symbol |
+| **großer Kanal** (oben) | Kennung `A`/`B` (N8-Blau, grün bei Empfang, rot beim Senden), `VFO` oder Kanalnummer `M001` und der **Kanalname**. Darunter die **Frequenz groß**, links Ton (`Tone`, `TSQL`, `DTCS` …), Ablage (`+`/`−`) und `R` bei Umkehr |
+| Chips rechts | oben die **Bandbreite** `FM` (breit) oder `NFM` (schmal), im Flugfunk `AM`; darunter die **Leistung des Kanals**: `LOW` grün, `MID` gelb, `HIGH` rot oder die feste Leistung wie `0.5W` blau |
+| **S-Meter groß** | Skala `1 3 5 7 9 +20` wie am Original-Meter, 13 Segmente (grün bis S9, gelb/rot darüber). Rechts die S-Stufe (`S0` … `S9`, `S9+12` = 12 dB über S9) und darüber der Pegel in **dBm**. Beim Senden zeigt `M` rot den Mikrofonpegel und rechts `TX` |
+| **schlanker Kanal** (unten) | Kennung, `VFO`/Kanalnummer, Name, Frequenz und ein **eigenes schmales S-Meter** mit S-Stufe und dBm. Ohne Doppelempfang wird dort nicht gemessen (`--`) |
+| Signalzeile | `Empfang auf A -81dBm` grün, solange ein Signal da ist; danach `Zuletzt B -28dBm`, das über 60 s von Weiß zu Grau verblasst; `Senden auf A` rot beim Senden, `Noch kein Signal` am Anfang. Im DTMF-Wählmodus stehen hier die gewählten Ziffern |
+| Tastenzeile | `MENU Menue` und `A/B Wechsel` wie beim N8-GD-88 |
+
+Die S-Stufen folgen der IARU-Skala für VHF/UHF: **S9 = −93 dBm**, **6 dB je S-Stufe**, darunter bis
+**S0 (≤ −141 dBm)**; darüber zählt die Anzeige dB über S9.
 
 ### 5.3 Empfangen und Senden
 
@@ -546,16 +542,16 @@ Mit `BOOTSCR` (Kapitel 9.8) lässt sich stattdessen das N8-Startbild oder gar ni
   <img src="../../screenshots/senden.png" width="240" alt="Senden">
 </p>
 
-Beim **Empfang** erscheint `RX` in Grün, das S-Meter zeigt Pegel in dBm und S-Stufen (`+12` heißt
-12 dB über S9). Beim **Senden** wird der Streifen rot, oben links läuft die Sendezeit, unten zeigt
-`MIC` den Mikrofonpegel – rote Balken bis etwa zur Mitte sind ideal. Das S-Meter steigt sofort und fällt sanft ab (geglättet), damit es nicht springt.
+Beim **Empfang** erscheint `RX` in Grün, die Kennung des Kanals wird grün, und sein S-Meter zeigt S-Stufe
+und dBm (`S9+12` heißt 12 dB über S9). Beim **Senden** werden Kennung und Frequenz rot, oben links läuft die
+Sendezeit, und das S-Meter zeigt mit `M` den Mikrofonpegel – rote Balken bis etwa zur Mitte sind ideal.
+Das S-Meter steigt sofort und fällt sanft ab (geglättet), damit es nicht springt.
 
 <p align="center"><img src="../../screenshots/letztes-signal.png" width="320" alt="Letztes Signal mit verblassender Markierung"></p>
 
-Ist das Signal weg, zeigt die Fußzeile das **letzte Signal**: `LAST`, die Seite (`A` oder `B`) und den
-höchsten Pegel, z. B. `LAST B -28dBm`. Im Pegelbalken bleibt das Segment dieses Pegels farbig
-markiert und **verblasst langsam über 60 Sekunden**, bis es wie die leeren Segmente aussieht – so
-sieht man auf einen Blick, wie lange das Signal her ist. Ein neues Signal setzt Anzeige und Markierung neu.
+Ist das Signal weg, zeigt die Signalzeile das **letzte Signal** mit Seite und höchstem Pegel, z. B.
+`Zuletzt B -28dBm`. Der Text **verblasst langsam über 60 Sekunden** von Weiß zu Grau – so sieht man auf
+einen Blick, wie lange das Signal her ist. Ein neues Signal setzt die Anzeige neu.
 
 ### 5.4 Zweikanal-Überwachung und Flugfunk
 
@@ -564,17 +560,17 @@ sieht man auf einen Blick, wie lange das Signal her ist. Ein neues Signal setzt 
   <img src="../../screenshots/flugfunk-am.png" width="240" alt="Flugfunk in AM">
 </p>
 
-Mit **DWR** (Doppelempfang) hört das Gerät abwechselnd auf beiden Seiten; die Seite mit
-Signal zeigt `RX`, das S-Meter beginnt mit `A` bzw. `B` (Kapitel 7.5). Statt `LOW`/`MID`/`HIGH` steht
+Mit **DWR** (Doppelempfang) hört das Gerät abwechselnd auf beiden Seiten; **jede Seite hat ihr eigenes
+S-Meter**, die Seite mit Signal bekommt eine grüne Kennung (Kapitel 7.5). Statt `LOW`/`MID`/`HIGH` steht
 die feste Sendeleistung, z. B. `0.5W`, wenn sie eingestellt ist (Kapitel 9.1). Im Flugfunkbereich schaltet die Betriebsart
-auf **AM** und breitbandig (`WIDE`).
+auf **AM** (Chip `AM`).
 
 ### 5.5 Sendesperre und Tastensperre
 
 <p align="center"><img src="../../screenshots/sendesperre.png" width="320" alt="Sendesperre"></p>
 
 Ist das Senden gesperrt (`TXINH = ON` oder Frequenz außerhalb von `FLOCK`), erscheint beim Druck auf
-PTT eine rote Karte **TX PROHIBITED**. Das gelbe Schloss oben links zeigt die Tastensperre.
+PTT eine rote Karte **SENDEN GESPERRT**. Das gelbe Schloss oben links zeigt die Tastensperre.
 
 ---
 
@@ -608,8 +604,8 @@ Schritten (`STEP`) weiterdrehen.
 ### 7.2 Kanäle
 
 Mit **V/M** in den Kanalbetrieb (`M001` …). Kanalnummer dreistellig eingeben oder mit **▲/▼** wählen.
-Kanäle anlegen, umbenennen und löschen geht in der App **CHANMGR** (Kapitel 8). `CHDISP` legt fest,
-ob Name, Frequenz oder beides angezeigt wird.
+Kanäle anlegen, umbenennen und löschen geht in der App **CHANMGR** (Kapitel 8). Angezeigt werden immer
+Kanalname und Frequenz.
 
 ### 7.3 Relais
 
@@ -644,12 +640,17 @@ richtigen Funkgerät:
 
 ## 8. Das N8-Menü und die Apps
 
-**MENU** öffnet das N8-Menü. Seit 0.9.5 ist es ein **Kachelmenü** wie bei großen Funkgeräten: acht große
-Kacheln mit den Symbolen des N8-Iconsets in zwei Reihen, darunter groß der Name der gewählten App.
-Mit **▲/▼** von Kachel zu Kachel wählen (zeilenweise, am Ende geht es vorne weiter), mit **MENU** starten,
-mit **EXIT** zurück. Die gewählte Kachel ist seit 0.11.0 N8-Blau mit schwarzem Symbol (wie beim N8-GD-88);
-ein freier Platz ist nur als Rahmen zu sehen. Die Kopfzeile aller Menüs und Listen trägt links die N8-Marke
-(Mondsichel und „N8“), die gewählte Zeile einer Liste ist ebenfalls N8-Blau mit schwarzer Schrift.
+**MENU** öffnet das N8-Menü. Seit 0.12.0 ist es aufgebaut wie beim **N8-GD-88**: acht Kacheln in zwei
+Reihen, jede mit **Nummer** oben links, dem Symbol aus dem N8-Iconset und dem **Namen darunter** (UKW-Radio,
+Kanaele, Satellit, Ton-Suche, Suchlauf, Einstellen, Spektrum). Die gewählte Kachel ist ganz N8-Blau mit
+schwarzer Schrift. Unten steht `1-8 oeffnen  EXIT zurueck`:
+
+- **Ziffer 1–8** öffnet die Kachel direkt,
+- **▲/▼** wählt von Kachel zu Kachel, **MENU** startet,
+- **EXIT** führt zurück zur Bereitschaft.
+
+Die Kopfzeile aller Menüs und Listen trägt links die N8-Marke (Mondsichel und „N8“), die gewählte Zeile einer
+Liste ist N8-Blau mit schwarzer Schrift. Nicht verfügbare Apps erscheinen grau.
 
 <p align="center">
   <img src="../../screenshots/menue.png" width="240" alt="N8-Menü">
@@ -658,15 +659,15 @@ ein freier Platz ist nur als Rahmen zu sehen. Die Kopfzeile aller Menüs und Lis
 
 | Icon | App | Was sie macht |
 |---|---|---|
-| 📻 gelb | **FM** | UKW-Radio 87,5–108 MHz mit Senderliste und **RDS** (Sendername groß in Blau, Radiotext als Laufschrift, `RDS` unten rechts, sobald der Empfänger synchron ist) |
-| ☰ hellblau | **CHANMGR** | Kanäle anlegen, bearbeiten, benennen, löschen |
-| 🛰 lila | **SATELLITE** | Überflüge von Amateurfunk-Satelliten vorhersagen und verfolgen (eigener Standort in `LAT`/`LON`) |
-| ∿ grün | **SCANQT** | CTCSS-/DCS-Ton eines empfangenen Signals finden und übernehmen |
-| 🔍 hellblau | **SEARCH** | Frequenz eines Senders in der Nähe finden |
-| ⚙ orange | **SETTINGS** | alle Einstellungen (Kapitel 9) |
-| ▮ blau | **SPECTRUM** | Spektrumanzeige über einen Frequenzbereich mit Wasserfall. Seit 0.10.2 **flüssig**: Die Kurve läuft während der Messung mit, steigt schnell und fällt sanft, und es werden nur die Spalten neu gezeichnet, die sich ändern |
+| 📻 gelb | **FM** (1, *UKW-Radio*) | UKW-Radio 87,5–108 MHz mit Senderliste und **RDS** (Sendername groß in Blau, Radiotext als Laufschrift, `RDS` unten rechts, sobald der Empfänger synchron ist) |
+| ☰ hellblau | **CHANMGR** (2, *Kanaele*) | Kanäle anlegen, bearbeiten, benennen, löschen |
+| 🛰 lila | **SATELLITE** (3, *Satellit*) | Überflüge von Amateurfunk-Satelliten vorhersagen und verfolgen (eigener Standort in `LAT`/`LON`) |
+| ∿ grün | **SCANQT** (4, *Ton-Suche*) | CTCSS-/DCS-Ton eines empfangenen Signals finden und übernehmen |
+| 🔍 hellblau | **SEARCH** (5, *Suchlauf*) | Frequenz eines Senders in der Nähe finden |
+| ⚙ orange | **SETTINGS** (6, *Einstellen*) | alle Einstellungen (Kapitel 9) |
+| ▮ blau | **SPECTRUM** (7, *Spektrum*) | Spektrumanzeige über einen Frequenzbereich mit Wasserfall. Seit 0.10.2 **flüssig**: Die Kurve läuft während der Messung mit, steigt schnell und fällt sanft, und es werden nur die Spalten neu gezeichnet, die sich ändern |
 
-Ein leerer Rahmen (Name `EMPTY`) ist ein freier Platz. Fehlt eine App, wurde `install_all.py` nicht ausgeführt
+Eine Kachel nur mit Nummer ist ein freier Platz. Fehlt eine App, wurde `install_all.py` nicht ausgeführt
 (Kapitel 4.4). **Steht überall `EMPTY`** (dann als Liste statt Kacheln), sind nach dem Flashen noch keine Apps drauf – dann steht unten
 *Apps im Flasher aufspielen*: Gerät normal einschalten und im N8-Flasher **Apps + Startbild aufspielen** drücken
 (seit 0.9.1 fragt der Flasher direkt nach dem Flashen danach). Ohne Apps fehlen auch *SETTINGS*, FM-Radio und
@@ -679,8 +680,9 @@ SEARCH.
 ## 9. Einstellungen
 
 *N8 MENU* → **SETTINGS**. Die Einstellungen sind in **acht Gruppen mit N8-Symbolen** geteilt – die Gruppen
-erscheinen ebenfalls als Kachelmenü (seit 0.9.5), die Einstellungen darin als Liste; jede
-Einstellung hat eine **feste Nummer** (01–47), und die **Hilfezeile** unten erklärt auf Deutsch, was der
+erscheinen ebenfalls als Kachelmenü mit Nummern und Namen (seit 0.12.0 wie beim N8-GD-88, **Ziffer 1–8**
+öffnet eine Gruppe direkt), die Einstellungen darin als Liste; jede
+Einstellung hat eine **feste Nummer** (01–45), und die **Hilfezeile** unten erklärt auf Deutsch, was der
 gewählte Punkt tut. In einer Liste mit **▲/▼** wählen, mit **MENU** ändern (`^ Wert v` erscheint),
 mit **▲/▼** den Wert wählen, **MENU** speichert, **EXIT** bricht ab bzw. geht zurück.
 Die Auswahl ist seit 0.11.0 eine N8-blaue Zeile mit schwarzer Schrift (wie beim N8-GD-88), Werte stehen in Himmelblau, feine Linien trennen die Zeilen,
@@ -694,13 +696,13 @@ und rechts zeigt ein schmaler Rollbalken, wo man in längeren Listen gerade ist 
 | Nr. | Gruppe | Inhalt |
 |---|---|---|
 | 01–11 | **FUNK** | Rauschsperre, Raster, Sendezeit, Leistung, Ablage |
-| 12–17 | **TON & SUCHLAUF** | CTCSS/DCS, Suchlauf, Feinabstimmung, Kanalanzeige |
-| 18–19 | **DOPPELEMPFANG** | DW ein/aus, Sendeseite |
-| 20–28 | **AUDIO** | Tastentöne, VOX, Rufton, Roger, Mikrofon |
-| 29–30 | **ANZEIGE** | Licht, Tastensperre |
-| 31–36 | **TASTEN** | Seitentasten belegen |
-| 37–38 | **KENNUNG (ANI)** | Kennung beim Senden |
-| 39–47 | **SYSTEM** | Sendebereich, Standort, Akku, Start, Info, Reset |
+| 12–16 | **TON & SUCHLAUF** | CTCSS/DCS, Suchlauf, Feinabstimmung |
+| 17–18 | **DOPPELEMPFANG** | DW ein/aus, Sendeseite |
+| 19–27 | **AUDIO** | Tastentöne, VOX, Rufton, Roger, Mikrofon |
+| 28–29 | **ANZEIGE** | Licht, Tastensperre |
+| 30–35 | **TASTEN** | Seitentasten belegen |
+| 36–37 | **KENNUNG (ANI)** | Kennung beim Senden |
+| 38–45 | **SYSTEM** | Sendebereich, Standort, Akku, Startmelodie, Info, Reset |
 
 ### 9.1 FUNK
 
@@ -732,7 +734,8 @@ und rechts zeigt ein schmaler Rollbalken, wo man in längeren Listen gerade ist 
 | 14 | `SCRM` | Sprachverschleierung – im Amateurfunk **nicht erlaubt**, auf `OFF` lassen |
 | 15 | `SCANMD` | Verhalten beim Suchlauf (`TIME`, `CARR`, `STOP`) |
 | 16 | `RIT` | Empfänger-Feinverstimmung |
-| 17 | `CHDISP` | Anzeige im Kanalbetrieb: `FREQ`, `NAME`, `NAME+F` |
+
+`CHDISP` (Kanalanzeige) entfällt seit 0.12.0: Die Bereitschaftsanzeige zeigt immer Kanalname **und** Frequenz.
 
 ### 9.3 DOPPELEMPFANG
 
@@ -740,8 +743,8 @@ und rechts zeigt ein schmaler Rollbalken, wo man in längeren Listen gerade ist 
 
 | Nr. | Punkt | Bedeutung |
 |---|---|---|
-| 18 | `TDR` | Doppelempfang ein/aus (Kapitel 7.5) |
-| 19 | `TDR-AB` | Sendeseite: `AKTIVE SEITE` (wo zuletzt gesprochen wurde), `A` oder `B` |
+| 17 | `TDR` | Doppelempfang ein/aus (Kapitel 7.5) |
+| 18 | `TDR-AB` | Sendeseite: `AKTIVE SEITE` (wo zuletzt gesprochen wurde), `A` oder `B` |
 
 ### 9.4 AUDIO
 
@@ -755,7 +758,7 @@ und rechts zeigt ein schmaler Rollbalken, wo man in längeren Listen gerade ist 
 | `STE` | Unterdrückung des Rauschens am Ende eines Durchgangs |
 | `RPTRL` | Verzögerung für das Relais-Ende (Rauschschwanz) in 100-ms-Schritten, 0–1 s |
 | `ROGER` | Quittungston am Ende: `OFF`, `ROGER`, `MDC1200` |
-| `MICGN` (28) | **Mikrofonverstärkung** beim Senden (seit 0.9.3): `WERK` nimmt den Kalibrierwert des Geräts, `-7` … `+7` macht das Mikrofon in Stufen leiser bzw. lauter. Zu laut übersteuert und verbreitert das Signal – lieber mit einer Gegenstation prüfen |
+| `MICGN` (27) | **Mikrofonverstärkung** beim Senden (seit 0.9.3): `WERK` nimmt den Kalibrierwert des Geräts, `-7` … `+7` macht das Mikrofon in Stufen leiser bzw. lauter. Zu laut übersteuert und verbreitert das Signal – lieber mit einer Gegenstation prüfen |
 
 ### 9.5 ANZEIGE
 
@@ -789,7 +792,6 @@ das N8-Menü mit Hinweis.
 | `FLOCK` | **Sendebereich.** Für Deutschland **`CE HAM`** (144–146 und 430–440 MHz). `ALL LOCK` sperrt alles. **`CE+PMR/FN`** (seit 0.9.2) erlaubt zusätzlich PMR446 und Freenet, siehe unten. Andere Werte sind für andere Länder |
 | `LAT`, `LON` | eigener Standort für die Satelliten-App |
 | `BATCAL` | Akkuanzeige abgleichen |
-| `BOOTSCR` | Startbildschirm: `MSG` (Text), `LOGO` (N8-Startbild), `NONE` |
 | `BOOTSND` | Startmelodie |
 | `VER` | Modell und Firmware (`K5PLUS` / `N8-K5PLUS`) |
 | `CHIPID` | Kennung des Funkchips (`0x4829` = FD6818B) |
@@ -800,7 +802,7 @@ das N8-Menü mit Hinweis.
 > 149,050 / 149,0875 / 149,100 / 149,1125 MHz) senden – mit den Werten der Allgemeinzuteilung, die die
 > Firmware selbst erzwingt:
 >
-> - **nur genau auf den Kanalfrequenzen** und **simplex** (Sende- = Empfangsfrequenz), sonst *TX PROHIBITED*;
+> - **nur genau auf den Kanalfrequenzen** und **simplex** (Sende- = Empfangsfrequenz), sonst *SENDEN GESPERRT*;
 > - **automatisch schmal** (12,5 kHz, FM);
 > - **höchstens 0,5 W** – unabhängig von `PWR`/`PWR-W`, berechnet aus der Kalibrierung des Geräts (geschätzt,
 >   nicht gemessen; ohne Kalibrierwerte wird dort nicht gesendet);
@@ -831,7 +833,7 @@ das N8-Menü mit Hinweis.
 | Kanal-Editor: repeatermap.de schickt keine Liste | Zugangsschlüssel (Token) fehlt oder ist falsch – er wird beim Betreiber von repeatermap.de beantragt. Sonst OpenStreetMap oder eine CSV-Tabelle nehmen. |
 | N8-Flasher 0.10.0 schließt sich beim Lesen/Sichern/Zurückspielen über USB | Fehler in 0.10.0 – Flasher ab 0.10.3 nehmen. Zeigt ein neuerer Flasher so etwas, das Protokoll (*System › Protokoll*, ⧉ kopieren) an ein Issue anhängen. |
 | Beim Einschalten steht **NEUSTART NACH FEHLER** | Das Gerät ist zuvor durch einen Fehler neu gestartet (Absturzprotokoll, 10.1). Bild abfotografieren und mit Version und Platine als Issue melden. Nach 8 s geht es normal weiter. |
-| **TX PROHIBITED** | Frequenz außerhalb von `FLOCK` oder `TXINH = ON`. |
+| **SENDEN GESPERRT** | Frequenz außerhalb von `FLOCK` oder `TXINH = ON`. |
 | Menü zeigt `EMPTY` (unten *Apps im Flasher aufspielen*) | Apps fehlen → Gerät normal einschalten, im N8-Flasher *Apps + Startbild aufspielen* (oder `install_all.py`). |
 | `LDERR` im Menü | App passt nicht zur Firmware-Version → Apps aus demselben Release aufspielen. |
 
@@ -895,7 +897,7 @@ abbrechen.
 - **Apps:** liegen im SPI-Flash ab `0x14C000` (9 Plätze à 32 KB) und werden zur Laufzeit in einen 8-KB-Bereich
   im RAM geladen. Gebaut mit `tools/mkapp.py`, aufgespielt mit `tools/install_all.py`.
 - **N8-Design:** Farben und Iconset in `src/ui/n8icons.rs` (12×12 Pixel, 24 Byte je Icon),
-  Startbildschirm in `src/ui/boot.rs`, Listen in `src/ui/list.rs`.
+  Absturzprotokoll in `src/ui/boot.rs`, Bereitschaft in `src/ui/standby.rs`, Listen in `src/ui/list.rs`.
 - **Simulator:** `sim/` bindet die Zeichen-Module der Firmware unverändert ein und speichert die Bildschirme als PNG
   (`tools/make_screenshots.sh`). Alle Bilder in diesem Handbuch stammen daraus.
 

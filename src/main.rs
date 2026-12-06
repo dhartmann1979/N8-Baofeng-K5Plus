@@ -128,24 +128,6 @@ fn check_power_off(
     }
 }
 
-#[inline(never)]
-fn draw_boot_logo(
-    display: &mut device::display::Display<'_>,
-    app: &mut app::App<'_>,
-) {
-    let width = flash_map::BOOT_LOGO_WIDTH as u32;
-    let rows = flash_map::BOOT_LOGO_HEIGHT / ui::boot::LOGO_CHUNK_ROWS;
-    for band in 0..rows {
-        let y0 = band * ui::boot::LOGO_CHUNK_ROWS;
-        let mut chunk = [0u8; ui::boot::LOGO_CHUNK_BYTES];
-        app.storage_mut().read_raw(
-            flash_map::addr::BOOT_LOGO_ADDR + y0 as u32 * width * 2,
-            &mut chunk,
-        );
-        ui::boot::draw_logo_chunk(display.as_draw_target(), y0, &chunk);
-    }
-}
-
 #[entry]
 fn main() -> ! {
     let dp = unsafe { pac::Peripherals::steal() };
@@ -374,45 +356,12 @@ fn main() -> ! {
         }
     }
 
-    let boot_mode = app.settings().boot_display_mode;
-    match boot_mode {
-        1 => {
-            ui::boot::draw_message(
-                display.as_draw_target(),
-                app.settings(),
-                app.battery_voltage_cv(),
-                app.battery_bars(),
-                chip_id,
-            );
-        }
-        2 => draw_boot_logo(&mut display, &mut app),
-        // 0 = None: screen is already cleared black from just after
-        // `display.init()`, nothing more to draw.
-        _ => {}
-    }
-
+    // N8 (0.12.0): kein Startbildschirm mehr – spart Flash für die Bereitschaftsanzeige im
+    // N8-GD-88-Stil; das Gerät zeigt gleich die Bereitschaft. Die Starttonfolge bleibt (BOOTSND).
     backlight.on();
-
-    if boot_mode != 0 {
-        if app.settings().boot_sound_enabled {
-            let tune = app.settings().boot_tune;
-            app.radio_mut().play_boot_tune(&mut cp.SYST, &tune, |_| {
-                board::read_power_key(&dp.gpiob)
-            });
-        }
-
-        let mut remaining_ms: u32 = 1000;
-        while remaining_ms > 0 {
-            check_power_off(
-                &dp.gpiob,
-                &dp.gpiof,
-                &mut serial,
-                &mut app,
-                &mut cp.SYST,
-            );
-            delay_ms(30);
-            remaining_ms = remaining_ms.saturating_sub(30);
-        }
+    if app.settings().boot_sound_enabled {
+        let tune = app.settings().boot_tune;
+        app.radio_mut().play_boot_tune(&mut cp.SYST, &tune, |_| board::read_power_key(&dp.gpiob));
     }
 
     let mut ui_state = ui::UiState::new();
