@@ -1,5 +1,16 @@
 # Änderungen
 
+## 0.13.2 – 2026-12-06
+
+APRS-Test: Kommt der Ton doch am Prozessor an?
+
+- **NF-Messung in der APRS-App (Taste `6`):** tastet **PA0** ab, den einzigen Ton-Eingang des Prozessors (Mikrofon
+  für VOX, an dem auch der Lautsprecher-Ton ankommt), und zeigt Hub, ungefähre Frequenz, Abtastrate, Signal/Ruhe und
+  die Kurve. Steigen beim Empfang eines APRS-Pakets Hub und Frequenz (etwa 1200–2200 Hz), ist ein echter
+  AFSK-Decoder in Software möglich. Hintergrund: ANI und DTMF dekodiert der Funkchip selbst, das beweist also noch
+  nichts – die Messung klärt es. Handbuch Kapitel 8.1.
+- Nur die App ändert sich, Firmware und App-Schnittstelle bleiben gleich. Flashen ist endgültig.
+
 ## 0.13.1 – 2026-12-06
 
 Fehlersuche und Feinschliff nach Daniels Rückmeldung: S-Meter, flüssigeres Spektrum, Startbild weg.
