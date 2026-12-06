@@ -2,14 +2,14 @@
 title: "N8-K5Plus"
 subtitle: "Handbuch – offene Firmware im N8-Design für das Baofeng K5Plus"
 lang: de
-version: "0.12.1"
+version: "0.13.0"
 ---
 
 <p align="center"><img src="../../../assets/brand/n8-k5plus-banner.png" width="520" alt="N8 K5Plus"></p>
 
 # N8-K5Plus – Handbuch
 
-Version 0.12.1 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
+Version 0.13.0 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
 
 Dieses Handbuch beschreibt alles vom Prüfen des Geräts bis zum ersten Durchgang. Wer nur schnell
 loslegen will, findet die Kurzfassung in der [Anleitung](../../anleitung/de/README.md). Als PDF liegt
@@ -642,7 +642,7 @@ richtigen Funkgerät:
 
 **MENU** öffnet das N8-Menü. Seit 0.12.0 ist es aufgebaut wie beim **N8-GD-88**: acht Kacheln in zwei
 Reihen, jede mit **Nummer** oben links, dem Symbol aus dem N8-Iconset und dem **Namen darunter** (UKW-Radio,
-Kanaele, Satellit, Ton-Suche, Suchlauf, Einstellen, Spektrum). Die gewählte Kachel ist ganz N8-Blau mit
+Kanaele, Satellit, Ton-Suche, Suchlauf, Einstellen, Spektrum, APRS). Die gewählte Kachel ist ganz N8-Blau mit
 schwarzer Schrift. Unten steht `1-8 oeffnen  EXIT zurueck`:
 
 - **Ziffer 1–8** öffnet die Kachel direkt,
@@ -666,6 +666,7 @@ Liste ist N8-Blau mit schwarzer Schrift. Nicht verfügbare Apps erscheinen grau.
 | 🔍 hellblau | **SEARCH** (5, *Suchlauf*) | Frequenz eines Senders in der Nähe finden |
 | ⚙ orange | **SETTINGS** (6, *Einstellen*) | alle Einstellungen (Kapitel 9) |
 | ▮ blau | **SPECTRUM** (7, *Spektrum*) | Spektrumanzeige über einen Frequenzbereich mit Wasserfall. Seit 0.10.2 **flüssig**: Die Kurve läuft während der Messung mit, steigt schnell und fällt sanft, und es werden nur die Spalten neu gezeichnet, die sich ändern |
+| ▢ (Standard-Symbol) | **APRS** (8, seit 0.13.0, *Test*) | APRS-Pakete auf 144,800 MHz lesen, nur Empfang – siehe 8.1 |
 
 Eine Kachel nur mit Nummer ist ein freier Platz. Fehlt eine App, wurde `install_all.py` nicht ausgeführt
 (Kapitel 4.4). **Steht überall `EMPTY`** (dann als Liste statt Kacheln), sind nach dem Flashen noch keine Apps drauf – dann steht unten
@@ -674,6 +675,56 @@ Eine Kachel nur mit Nummer ist ein freier Platz. Fehlt eine App, wurde `install_
 SEARCH.
 
 <p align="center"><img src="../../screenshots/menue-ohne-apps.png" width="240" alt="N8-Menü ohne Apps"></p>
+
+### 8.1 APRS-Test (seit 0.13.0)
+
+Die App **APRS** (Kachel 8) ist ein **Versuch**: Sie soll zeigen, ob der Funkchip APRS-Pakete überhaupt lesen kann.
+Senden kann sie nicht.
+
+**Warum ein Versuch?** Beim K5Plus liegt das empfangene NF-Signal nicht am Prozessor, die Töne können also nicht
+in Software dekodiert werden wie bei anderen Geräten. Der Funkchip (FD6818) hat aber ein eingebautes **FSK-Modem**
+für 1200 Baud. Es wartet auf ein festes Bitmuster und liefert danach die Bits. Vor jedem APRS-Paket stehen viele
+AX.25-Flags (`0x7E`); nach der NRZI-Kodierung auf dem Funk sind das immer „7 gleiche Bits, 1 anderes“ – also
+`FE FE FE FE` als Muster. Danach nimmt die App 256 Rohbytes (1,7 s) auf und macht den Rest selbst: NRZI
+zurückrechnen, Stopfbits entfernen, Flags suchen, Prüfsumme (CRC-16) prüfen, Rufzeichen und Text anzeigen.
+Offen ist, ob das Modem die APRS-Töne 1200/2200 Hz versteht – es ist für 1200/1800 bzw. 1200/2400 Hz gebaut.
+
+<p align="center">
+  <img src="../../screenshots/aprs-warten.png" width="240" alt="APRS-Test wartet, Rohbytes kommen an">
+  <img src="../../screenshots/aprs-paket.png" width="240" alt="APRS-Test mit dekodiertem Paket">
+</p>
+
+| Zeile | Bedeutung |
+|---|---|
+| Titel | `APRS-Test 144.800 FM` – Frequenz und Bandbreite |
+| blau | Modem-Art, Verstärkung `V0–V3`, Präambeltyp `P0–P3`, Polarität `FE`/`01` |
+| `Sync` | so oft hat das Modem die Flags erkannt – **das erste Zeichen, dass Bits ankommen** |
+| `Daten` | Aufnahmen aus dem Modem |
+| `CRC` | Pakete mit gültiger Prüfsumme (grün, sobald eins da ist) |
+| `Pegel`, `Abbruch` | Empfangspegel (Rohwert); Aufnahmen, die nach 2,5 s abgebrochen wurden |
+| `Roh` | die ersten Rohbytes der letzten Aufnahme (orange) |
+| unten | das gewählte Paket: `1/2 QUELLE>ZIEL`, darunter der Text |
+
+| Taste | Wirkung |
+|---|---|
+| `1` | Modem-Art: `1200/1800`, `1200/2400a`, `1200/2400b`, `1200/1800b`, `FSK 1,2k` |
+| `2` | Verstärkung V0–V3 |
+| `3` | Polarität des Sync-Worts (`FE` oder `01`) |
+| `4` | Präambeltyp P0–P3 |
+| `5` | FM (breit) / NFM (schmal) |
+| `0` | Frequenz: 144,800 MHz (APRS) / 145,825 MHz (ISS) |
+| ▲/▼ | durch die letzten sechs Pakete blättern |
+| **MENU** | Zähler zurücksetzen |
+| **EXIT** | zurück ins Menü |
+
+**So testen:** Gerät in Reichweite eines APRS-Digipeaters oder i-Gates (in Deutschland meist alle paar Minuten ein
+Paket auf 144,800 MHz), App starten und warten. Bei einem Paket hört man das typische Schnarren aus dem Lautsprecher.
+
+1. Steigt **`Sync`**, kommen Bits an. Dann zuerst mit `1` und `2` die Einstellung suchen, bei der **`CRC`** steigt.
+2. Bleibt `Sync` bei 0, obwohl man Pakete hört: `3` (Polarität) und `4` (Präambeltyp) durchprobieren, je ein paar
+   Pakete lang.
+3. Bitte die Kombination notieren, bei der `Sync` oder `CRC` steigt (oder ein Foto der Anzeige schicken) – daraus
+   entsteht der richtige APRS-Decoder.
 
 ---
 

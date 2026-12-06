@@ -72,7 +72,8 @@ N8-Flasher fragt direkt nach dem Flashen danach. **Nach jedem Firmware-Update** 
 python tools/install_all.py COM3 --logo n8-bootlogo.png
 ```
 
-Das N8-Menü ist wie beim N8-GD-88 aufgebaut: nummerierte Kacheln, **Ziffer 1–8** öffnet direkt.
+Das N8-Menü ist wie beim N8-GD-88 aufgebaut: nummerierte Kacheln, **Ziffer 1–8** öffnet direkt. Kachel 8 ist seit
+0.13.0 der **APRS-Test** (nur Empfang auf 144,800 MHz, Handbuch Kapitel 8.1).
 
 <p align="center"><img src="../../screenshots/menue.png" width="300" alt="N8-Menü mit Apps"></p>
 

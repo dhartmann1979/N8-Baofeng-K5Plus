@@ -1,0 +1,525 @@
+//! N8 APRS – Test-App, nur Empfang. Das NF-Signal liegt nicht am ADC, deshalb dekodiert das
+//! FSK-Modem des FD6818 die Töne; die App sucht AX.25 im Rohdatenstrom.
+//!
+//! Ablauf: Das Modem wartet auf ein Sync-Wort. Eine Folge von AX.25-Flags (0x7E) ergibt nach
+//! NRZI auf dem Funk immer das Muster „7 gleiche Bits, 1 anderes“ (Rohbyte 0xFE, je nach
+//! Polarität 0x01). Weil das Muster die Periode 8 hat, passt das Sync-Wort FE FE FE FE an jeder
+//! Stelle der Präambel. Danach liest die App 256 Rohbytes aus dem FIFO, macht NRZI rückgängig,
+//! entfernt Stopfbits, sucht Flags und prüft die Prüfsumme (CRC-16/X.25).
+//!
+//! Was davon die Hardware wirklich kann, ist offen – deshalb zeigt die App Zähler (Sync, Daten,
+//! CRC) und die Rohbytes, und Modus, Verstärkung, Polarität und Präambeltyp lassen sich umschalten.
+//! Senden kann die App nicht (`set_tx_enabled` wird nie aufgerufen).
+#![cfg_attr(target_os = "none", no_std)]
+#![cfg_attr(target_os = "none", no_main)]
+
+use bf5rh_abi::{Api, AppEvent, AppResult};
+
+mod ax25;
+use ax25::{HEAD_LEN, INFO_LEN};
+
+const KIND_SINGLE: u8 = 2;
+const KEY_MENU: u8 = 12;
+const KEY_EXIT: u8 = 13;
+const KEY_UP: u8 = 14;
+const KEY_DOWN: u8 = 15;
+
+const BLACK: u16 = 0x0000;
+const WHITE: u16 = 0xFFFF;
+const GRAY: u16 = 0x8410;
+const SKY: u16 = 0x5E7F; // N8-Himmelblau
+const YELLOW: u16 = 0xFEA1; // N8-Gelb
+const GREEN: u16 = 0x3666; // N8-Grün
+const ORANGE: u16 = 0xFCE1;
+const TITLE_BG: u16 = 0x0881;
+
+const F6: u8 = 1; // 6x10
+const COLS: usize = 26;
+
+// FD6818-Register (wie BK4819)
+const R_INT: u8 = 0x02; // 0 schreiben, dann lesen = anstehende Interrupts
+const R_STATUS: u8 = 0x0C; // bit0 = Interrupt steht an
+const R_IRQ_EN: u8 = 0x3F;
+const R_FSK_MODE: u8 = 0x58;
+const R_FSK_CTRL: u8 = 0x59;
+const R_SYNC_01: u8 = 0x5A;
+const R_SYNC_23: u8 = 0x5B;
+const R_FSK_5C: u8 = 0x5C;
+const R_FSK_LEN: u8 = 0x5D;
+const R_FIFO_THR: u8 = 0x5E;
+const R_FIFO: u8 = 0x5F;
+const R_BAUD: u8 = 0x72;
+
+const IRQ_SYNC: u16 = 1 << 1;
+const IRQ_FULL: u16 = 1 << 12;
+const IRQ_DONE: u16 = 1 << 13;
+
+const CTRL_BASE: u16 = 0x0028; // 4 Byte Sync, Präambellänge wie in der Firmware
+const CTRL_RX_CLEAR: u16 = 0x4000;
+const CTRL_RX_EN: u16 = 0x1000;
+const BAUD_1200: u16 = 0x3065;
+const FIFO_THR: u16 = (64 << 3) | 4; // „fast voll“ ab 4 Wörtern
+
+const RAW_LEN: usize = 256; // Rohbytes je Empfang (= 1,7 s bei 1200 Bd)
+const RAW_WORDS: usize = RAW_LEN / 2;
+const CAPTURE_TIMEOUT_100US: u32 = 25_000;
+
+/// Modem-Voreinstellungen: Name und REG_0x58 ohne Verstärkung (bits 9:8) und Präambeltyp (bits 7:6).
+/// bits 15:13 TX-Art, 12:10 RX-Art, 3:1 RX-Bandbreite, 0 Ein. 1200/1800 ist der MDC-Wert der Firmware.
+const MODES: [(&[u8], u16); 5] = [
+    (b"1200/1800", 0x3403),
+    (b"1200/2400a", 0x7C09),
+    (b"1200/2400b", 0x7009),
+    (b"1200/1800b", 0x3409),
+    (b"FSK 1,2k", 0x0001),
+];
+
+const FREQS: [u32; 2] = [144_800_000, 145_825_000];
+
+const HIST: usize = 6;
+
+#[derive(Clone, Copy)]
+struct Pkt {
+    head: [u8; HEAD_LEN],
+    hl: u8,
+    info: [u8; INFO_LEN],
+    il: u8,
+}
+
+const EMPTY_PKT: Pkt = Pkt { head: [0; HEAD_LEN], hl: 0, info: [0; INFO_LEN], il: 0 };
+
+struct State {
+    mode: u8,
+    gain: u8,
+    pre: u8,
+    invert: bool,
+    freq: u8,
+    wide: bool,
+    syncs: u16,
+    captures: u16,
+    good: u16,
+    timeouts: u16,
+    rssi: u16,
+    raw: [u8; RAW_LEN],
+    raw_len: u16,
+    frame: [u8; 330],
+    hist: [Pkt; HIST],
+    count: u8,
+    sel: u8,
+    full: bool,
+    dirty: bool,
+    tick: u8,
+}
+
+static mut STATE: State = State {
+    mode: 0,
+    gain: 3,
+    pre: 3,
+    invert: false,
+    freq: 0,
+    wide: true,
+    syncs: 0,
+    captures: 0,
+    good: 0,
+    timeouts: 0,
+    rssi: 0,
+    raw: [0; RAW_LEN],
+    raw_len: 0,
+    frame: [0; 330],
+    hist: [EMPTY_PKT; HIST],
+    count: 0,
+    sel: 0,
+    full: true,
+    dirty: true,
+    tick: 0,
+};
+
+static mut API_PTR: *const Api = core::ptr::null();
+
+fn state() -> &'static mut State {
+    unsafe { &mut *core::ptr::addr_of_mut!(STATE) }
+}
+
+#[cfg_attr(target_os = "none", no_mangle)]
+pub extern "C" fn app_entry(api: &Api, ev: AppEvent) -> AppResult {
+    unsafe {
+        API_PTR = api as *const Api;
+    }
+    match ev {
+        AppEvent::Enter => enter(api),
+        AppEvent::Key { id, kind } => key(api, id, kind),
+        AppEvent::Tick { .. } => tick(api),
+        AppEvent::Draw => draw(api),
+        AppEvent::Leave => leave(api),
+    }
+}
+
+fn rd(api: &Api, reg: u8) -> u16 {
+    (api.rf_reg)(reg, -1)
+}
+
+fn wr(api: &Api, reg: u8, val: u16) {
+    (api.rf_reg)(reg, val as i32);
+}
+
+fn enter(api: &Api) -> AppResult {
+    let st = state();
+    st.full = true;
+    st.dirty = true;
+    (api.set_backlight_hold)(true);
+    tune(api, st);
+    AppResult::Continue
+}
+
+fn leave(api: &Api) -> AppResult {
+    modem_off(api);
+    (api.set_backlight_hold)(false);
+    AppResult::Continue
+}
+
+/// Empfänger auf die APRS-Frequenz, dann das Modem (enter_rx setzt den Chip neu auf).
+fn tune(api: &Api, st: &mut State) {
+    (api.set_modulation)(0); // FM
+    (api.set_rx_freq)(FREQS[st.freq as usize]);
+    (api.set_bandwidth)(st.wide);
+    (api.set_subaudio_rx)(0);
+    (api.set_monitor)(false);
+    (api.enter_rx)(); // hält RX: die Firmware öffnet bei Signal den Lautsprecher
+    modem_on(api, st);
+}
+
+fn mode_reg(st: &State) -> u16 {
+    MODES[st.mode as usize].1 | ((st.gain as u16) << 8) | ((st.pre as u16) << 6)
+}
+
+fn modem_on(api: &Api, st: &State) {
+    let p = if st.invert { 0x01u16 } else { 0xFE };
+    let pp = (p << 8) | p;
+    wr(api, R_IRQ_EN, 0);
+    wr(api, R_BAUD, BAUD_1200);
+    wr(api, R_FSK_MODE, mode_reg(st));
+    wr(api, R_SYNC_01, pp);
+    wr(api, R_SYNC_23, pp);
+    wr(api, R_FSK_5C, (p << 8) | 0x30); // CRC des Modems aus
+    wr(api, R_FSK_LEN, ((RAW_LEN as u16 - 1) & 0xFF) << 8);
+    wr(api, R_FIFO_THR, FIFO_THR);
+    rearm(api);
+    wr(api, R_IRQ_EN, IRQ_SYNC | IRQ_FULL | IRQ_DONE);
+    wr(api, R_INT, 0);
+}
+
+fn rearm(api: &Api) {
+    wr(api, R_FSK_CTRL, CTRL_BASE | CTRL_RX_CLEAR);
+    wr(api, R_FSK_CTRL, CTRL_BASE | CTRL_RX_EN);
+}
+
+fn modem_off(api: &Api) {
+    wr(api, R_IRQ_EN, 0);
+    wr(api, R_FSK_CTRL, CTRL_BASE);
+    wr(api, R_FSK_MODE, 0);
+    wr(api, R_INT, 0);
+}
+
+fn pending(api: &Api) -> u16 {
+    if rd(api, R_STATUS) & 1 == 0 {
+        return 0;
+    }
+    wr(api, R_INT, 0);
+    rd(api, R_INT)
+}
+
+fn key(api: &Api, id: u8, kind: u8) -> AppResult {
+    if kind != KIND_SINGLE {
+        return AppResult::Continue;
+    }
+    let st = state();
+    match id {
+        KEY_EXIT => return AppResult::Exit,
+        1 => st.mode = (st.mode + 1) % MODES.len() as u8,
+        2 => st.gain = (st.gain + 1) & 3,
+        3 => st.invert = !st.invert,
+        4 => st.pre = (st.pre + 1) & 3,
+        5 => st.wide = !st.wide,
+        0 => st.freq = (st.freq + 1) % FREQS.len() as u8,
+        KEY_MENU => {
+            st.syncs = 0;
+            st.captures = 0;
+            st.good = 0;
+            st.timeouts = 0;
+            st.raw_len = 0;
+        }
+        KEY_UP => st.sel = st.sel.saturating_sub(1),
+        KEY_DOWN => {
+            if st.sel + 1 < st.count {
+                st.sel += 1
+            }
+        }
+        _ => return AppResult::Continue,
+    }
+    if matches!(id, 0 | 5) {
+        tune(api, st);
+    } else if id <= 4 {
+        modem_on(api, st);
+    }
+    st.dirty = true;
+    AppResult::Continue
+}
+
+fn tick(api: &Api) -> AppResult {
+    let st = state();
+    st.tick = st.tick.wrapping_add(1);
+    if st.tick % 8 == 0 {
+        st.rssi = (api.read_rssi)();
+        st.dirty = true;
+    }
+    for _ in 0..4 {
+        let m = pending(api);
+        if m == 0 {
+            break;
+        }
+        if m & IRQ_SYNC != 0 {
+            st.syncs = st.syncs.wrapping_add(1);
+            capture(api, st, m);
+            st.dirty = true;
+        } else if m & (IRQ_FULL | IRQ_DONE) != 0 {
+            // Daten ohne gemeldeten Sync: trotzdem mitnehmen
+            capture(api, st, m);
+            st.dirty = true;
+        }
+    }
+    AppResult::Continue
+}
+
+/// Liest einen Rahmen aus dem FIFO (blockiert höchstens 2,5 s), dann dekodieren und neu scharf schalten.
+fn capture(api: &Api, st: &mut State, first: u16) {
+    let mut words = 0usize;
+    let mut m = first;
+    let t0 = (api.uptime_100us)();
+    loop {
+        if m & IRQ_FULL != 0 {
+            let n = (rd(api, R_FIFO_THR) & 7) as usize;
+            for _ in 0..n {
+                push_word(st, &mut words, rd(api, R_FIFO));
+            }
+        }
+        if m & IRQ_DONE != 0 {
+            while words < RAW_WORDS {
+                push_word(st, &mut words, rd(api, R_FIFO));
+            }
+            break;
+        }
+        if words >= RAW_WORDS {
+            break;
+        }
+        if (api.uptime_100us)().wrapping_sub(t0) > CAPTURE_TIMEOUT_100US {
+            st.timeouts = st.timeouts.wrapping_add(1);
+            break;
+        }
+        m = pending(api);
+    }
+    rearm(api);
+    wr(api, R_INT, 0);
+    if words > 0 {
+        st.captures = st.captures.wrapping_add(1);
+        st.raw_len = (words * 2) as u16;
+        decode(st);
+    }
+}
+
+fn push_word(st: &mut State, words: &mut usize, w: u16) {
+    if *words < RAW_WORDS {
+        st.raw[*words * 2] = (w >> 8) as u8;
+        st.raw[*words * 2 + 1] = w as u8;
+        *words += 1;
+    }
+}
+
+fn decode(st: &mut State) {
+    let nbits = st.raw_len as usize * 8;
+    for v in 0..4u8 {
+        if let Some(n) = ax25::find_frame(&st.raw, nbits, v, &mut st.frame) {
+            let mut p = EMPTY_PKT;
+            ax25::parse(&st.frame[..n - 2], &mut p.head, &mut p.hl, &mut p.info, &mut p.il);
+            let mut i = HIST - 1;
+            while i > 0 {
+                st.hist[i] = st.hist[i - 1];
+                i -= 1;
+            }
+            st.hist[0] = p;
+            if (st.count as usize) < HIST {
+                st.count += 1;
+            }
+            st.sel = 0;
+            st.good = st.good.wrapping_add(1);
+            return;
+        }
+    }
+}
+
+// ---------- Anzeige ----------
+
+struct Line {
+    b: [u8; COLS],
+    n: usize,
+}
+
+impl Line {
+    fn new() -> Self {
+        Line { b: [b' '; COLS], n: 0 }
+    }
+    fn s(&mut self, s: &[u8]) -> &mut Self {
+        for &c in s {
+            if self.n < COLS {
+                self.b[self.n] = c;
+                self.n += 1;
+            }
+        }
+        self
+    }
+    fn u(&mut self, v: u32) -> &mut Self {
+        let mut tmp = [0u8; 10];
+        let mut i = tmp.len();
+        let mut v = v;
+        loop {
+            i -= 1;
+            tmp[i] = b'0' + (v % 10) as u8;
+            v /= 10;
+            if v == 0 {
+                break;
+            }
+        }
+        self.s(&tmp[i..])
+    }
+    fn hex(&mut self, v: u8) -> &mut Self {
+        const H: &[u8; 16] = b"0123456789ABCDEF";
+        self.s(&[H[(v >> 4) as usize], H[(v & 15) as usize]])
+    }
+    fn show(&self, api: &Api, y: i16, fg: u16, bg: u16) {
+        (api.draw_text)(2, y, self.b.as_ptr(), COLS as u16, fg, bg, F6);
+    }
+}
+
+fn draw(api: &Api) -> AppResult {
+    let st = state();
+    if !st.dirty && !st.full {
+        return AppResult::Continue;
+    }
+    if st.full {
+        (api.fill_rect)(0, 0, 160, 128, BLACK);
+        st.full = false;
+    }
+    st.dirty = false;
+
+    // Titel: APRS und Frequenz
+    (api.fill_rect)(0, 0, 160, 14, TITLE_BG);
+    let mut t = Line::new();
+    let f = FREQS[st.freq as usize] / 1000;
+    t.s(b"APRS-Test ").u(f / 1000).s(b".");
+    let k = f % 1000;
+    t.s(&[b'0' + (k / 100) as u8, b'0' + (k / 10 % 10) as u8, b'0' + (k % 10) as u8]);
+    t.s(if st.wide { b" FM" } else { b" NFM" });
+    (api.draw_text)(4, 2, t.b.as_ptr(), t.n as u16, WHITE, TITLE_BG, F6);
+
+    let mut l = Line::new();
+    l.s(MODES[st.mode as usize].0).s(b" V").u(st.gain as u32).s(b" P").u(st.pre as u32);
+    l.s(if st.invert { b" 01" } else { b" FE" });
+    l.show(api, 17, SKY, BLACK);
+
+    let mut l = Line::new();
+    l.s(b"Sync ").u(st.syncs as u32).s(b" Daten ").u(st.captures as u32);
+    l.s(b" CRC ").u(st.good as u32);
+    l.show(api, 29, if st.good > 0 { GREEN } else { WHITE }, BLACK);
+
+    let mut l = Line::new();
+    l.s(b"Pegel ").u(st.rssi as u32).s(b"  Abbruch ").u(st.timeouts as u32);
+    l.show(api, 41, GRAY, BLACK);
+
+    // Rohbytes der letzten Aufnahme (zeigt, ob überhaupt Bits ankommen)
+    let mut l = Line::new();
+    l.s(b"Roh");
+    for i in 0..7usize.min(st.raw_len as usize) {
+        l.s(b" ").hex(st.raw[i]);
+    }
+    if st.raw_len == 0 {
+        l.s(b": noch nichts");
+    }
+    l.show(api, 53, ORANGE, BLACK);
+
+    (api.fill_rect)(0, 65, 160, 1, TITLE_BG);
+    if st.count == 0 {
+        let mut l = Line::new();
+        l.s(b"Warte auf APRS ...");
+        l.show(api, 68, GRAY, BLACK);
+        for y in [80, 92, 104] {
+            Line::new().show(api, y, WHITE, BLACK);
+        }
+    } else {
+        let p = &st.hist[st.sel as usize];
+        let mut l = Line::new();
+        l.u(st.sel as u32 + 1).s(b"/").u(st.count as u32).s(b" ").s(&p.head[..p.hl as usize]);
+        l.show(api, 68, YELLOW, BLACK);
+        for (row, y) in [80i16, 92, 104].iter().enumerate() {
+            let a = (row * COLS).min(p.il as usize);
+            let b = ((row + 1) * COLS).min(p.il as usize);
+            let mut l = Line::new();
+            l.s(&p.info[a..b]);
+            l.show(api, *y, WHITE, BLACK);
+        }
+    }
+    let mut l = Line::new();
+    l.s(b"1Mod 2Vst 3Pol 4Pre 0Frq");
+    l.show(api, 117, GRAY, BLACK);
+    AppResult::Continue
+}
+
+#[cfg(target_os = "none")]
+#[panic_handler]
+fn panic(_info: &core::panic::PanicInfo) -> ! {
+    unsafe {
+        let ptr = API_PTR;
+        if !ptr.is_null() {
+            ((*ptr).app_fault)(0);
+        }
+    }
+    loop {}
+}
+
+/// Nur für den PC-Simulator (`sim/`): Beispielzustände für die Bildschirmfotos.
+/// 0 = wartet (Rohbytes kommen an, noch keine CRC), 1 = Paket dekodiert.
+#[cfg(not(target_os = "none"))]
+pub fn sim_scene(api: &Api, scene: u8) {
+    let st = state();
+    st.full = true;
+    st.dirty = true;
+    st.rssi = 87;
+    st.raw = [0; RAW_LEN];
+    if scene == 0 {
+        st.syncs = 3;
+        st.captures = 3;
+        st.raw_len = RAW_LEN as u16;
+        st.raw[..7].copy_from_slice(&[0xFE, 0xFE, 0xFD, 0x3A, 0xC4, 0x51, 0x9E]);
+        st.count = 0;
+    } else {
+        st.syncs = 14;
+        st.captures = 14;
+        st.good = 2;
+        st.raw_len = RAW_LEN as u16;
+        st.raw[..7].copy_from_slice(&[0xFE, 0xFE, 0xFE, 0x81, 0x7E, 0x2B, 0x40]);
+        let mut p = EMPTY_PKT;
+        let head = b"DL1ABC-9>APRS";
+        p.head[..head.len()].copy_from_slice(head);
+        p.hl = head.len() as u8;
+        let info = b"!5130.00N/00700.00E>N8 K5Plus mobil 144.800 MHz";
+        p.info[..info.len()].copy_from_slice(info);
+        p.il = info.len() as u8;
+        st.hist[0] = p;
+        let mut q = EMPTY_PKT;
+        let head = b"DB0XYZ-10>APNU19";
+        q.head[..head.len()].copy_from_slice(head);
+        q.hl = head.len() as u8;
+        st.hist[1] = q;
+        st.count = 2;
+        st.sel = 0;
+    }
+    draw(api);
+}

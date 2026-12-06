@@ -68,6 +68,69 @@ mod app;
 
 mod ui;
 
+/// Die APRS-App selbst (apps/aprs), gezeichnet über eine nachgebildete App-Schnittstelle.
+#[path = "../../apps/aprs/src/main.rs"]
+mod aprs_app;
+
+mod app_host {
+    use super::Frame;
+    use bf5rh_abi::Api;
+    use embedded_graphics::mono_font::{ascii::{FONT_5X8, FONT_6X10, FONT_9X18_BOLD}, MonoTextStyleBuilder};
+    use embedded_graphics::pixelcolor::{raw::RawU16, Rgb565};
+    use embedded_graphics::prelude::*;
+    use embedded_graphics::primitives::{PrimitiveStyle, Rectangle};
+    use embedded_graphics::text::Text;
+
+    static mut FRAME: *mut Frame = core::ptr::null_mut();
+
+    fn frame() -> &'static mut Frame {
+        unsafe { &mut *FRAME }
+    }
+
+    /// Wie `ci_color` in src/app/overlay.rs.
+    fn ci(raw: u16) -> Rgb565 {
+        match raw {
+            0x8410 => crate::ui::n8icons::N8_MUTED,
+            0x0881 => crate::ui::n8icons::N8_NAVY,
+            _ => Rgb565::from(RawU16::new(raw)),
+        }
+    }
+
+    extern "C" fn fill_rect(x: i16, y: i16, w: u16, h: u16, c: u16) {
+        Rectangle::new(Point::new(x as i32, y as i32), Size::new(w as u32, h as u32))
+            .into_styled(PrimitiveStyle::with_fill(ci(c)))
+            .draw(frame())
+            .ok();
+    }
+
+    extern "C" fn draw_text(x: i16, y: i16, t: *const u8, len: u16, fg: u16, bg: u16, font: u8) -> u16 {
+        let s = core::str::from_utf8(unsafe { core::slice::from_raw_parts(t, len as usize) }).unwrap_or("");
+        let f = match font {
+            2 => &FONT_9X18_BOLD,
+            1 => &FONT_6X10,
+            _ => &FONT_5X8,
+        };
+        let style = MonoTextStyleBuilder::new().font(f).text_color(ci(fg)).background_color(ci(bg)).build();
+        Text::new(s, Point::new(x as i32, y as i32 + f.baseline as i32), style).draw(frame()).ok();
+        (x as i32 + f.character_size.width as i32 * s.len() as i32) as u16
+    }
+
+    extern "C" fn unused() {
+        panic!("App ruft im Simulator eine Funktion ohne Nachbildung auf");
+    }
+
+    /// Api mit Zeichenfunktionen; alle übrigen Einträge zeigen auf `unused`.
+    pub fn api(f: &mut Frame) -> Api {
+        unsafe { FRAME = f as *mut Frame };
+        const N: usize = core::mem::size_of::<Api>() / core::mem::size_of::<usize>();
+        let slots = [unused as usize; N];
+        let mut api: Api = unsafe { core::mem::transmute_copy(&slots) };
+        api.fill_rect = fill_rect;
+        api.draw_text = draw_text;
+        api
+    }
+}
+
 /// Bildspeicher 160×128 wie das ST7735-Display.
 struct Frame {
     px: Vec<Rgb565>,
@@ -200,6 +263,14 @@ fn main() {
     for (name, title, rows, sel, arrows) in shots {
         let mut f = Frame::new();
         ui::render_list(&mut f, title, &mut Rows(rows), sel, arrows);
+        f.save(&out.join(format!("{name}.png")), scale);
+    }
+
+    // APRS-App (Test): wartet auf Pakete / Paket dekodiert
+    for (name, scene) in [("aprs-warten", 0u8), ("aprs-paket", 1)] {
+        let mut f = Frame::new();
+        let api = app_host::api(&mut f);
+        aprs_app::sim_scene(&api, scene);
         f.save(&out.join(format!("{name}.png")), scale);
     }
 

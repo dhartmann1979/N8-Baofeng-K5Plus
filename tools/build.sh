@@ -32,7 +32,7 @@ cp target/nrf/thumbv7em-none-eabi/release/n8-k5plus-fw "$OUT/symbols/N8-K5Plus-N
 
 echo "== Apps"
 PATH="$(dirname "$OBJCOPY"):$PATH"; export PATH
-for a in fm chanmgr scanqt search spectrum; do python3 tools/mkapp.py "apps/$a"; done
+for a in fm chanmgr scanqt search spectrum aprs; do python3 tools/mkapp.py "apps/$a"; done
 python3 tools/mkapp.py apps/satellite/list apps/satellite/predict apps/satellite/track
 python3 tools/mkapp.py apps/settings/menu apps/settings/radio apps/settings/system apps/settings/tone
 mkdir -p "$OUT/apps"

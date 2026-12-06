@@ -46,6 +46,8 @@ jobs:
             echo "$f: $S von 61440 Byte"
             [ "$S" -le 61440 ]
           done
+      - name: APRS-Dekoder (PC-Test)
+        run: cd tools/aprs_test && cargo test --target "$(rustc -vV | sed -n 's/^host: //p')"
       - name: Flasher-Test mit nachgebautem Bootloader
         run: |
           python3 -m pip install pyserial || python3 -m pip install --break-system-packages pyserial

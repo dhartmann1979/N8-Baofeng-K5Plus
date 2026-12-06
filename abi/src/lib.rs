@@ -187,6 +187,10 @@ pub struct Api {
     /// N8: RDS-Gruppe des FM-Radios (4 Blöcke A–D nach `out`). 0 = nichts Neues, sonst bit0 = neue Gruppe,
     /// bit1 = synchron, bits2..4 = Fehlerstufe Block A, bits4..6 = Block B (0 fehlerfrei … 3 unbrauchbar)
     pub fm_rds: extern "C" fn(out: *mut u16) -> u32,
+
+    /// N8: Rohzugriff auf ein Register des Funkchips (FD6818), z. B. für das FSK-Modem der APRS-App.
+    /// `val` < 0 liest und gibt den Wert zurück, sonst wird `val as u16` geschrieben (Rückgabe 0)
+    pub rf_reg: extern "C" fn(addr: u8, val: i32) -> u16,
 }
 
 /// `settings_get(5)` / `settings_get(6)` when no position has been entered.

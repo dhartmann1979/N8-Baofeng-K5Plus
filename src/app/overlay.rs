@@ -1442,6 +1442,18 @@ extern "C" fn api_set_agc_fix(rank: i8) {
     app.radio_mut().set_agc_fix(syst, rank);
 }
 
+#[inline(never)]
+extern "C" fn api_rf_reg(addr: u8, val: i32) -> u16 {
+    let (app, syst) = (app_ref(), syst_ref());
+    let rf = &mut app.radio_mut().fd6818;
+    if val < 0 {
+        rf.read_reg(syst, addr)
+    } else {
+        rf.write_reg(syst, addr, val as u16);
+        0
+    }
+}
+
 static API: Api = Api {
     uptime_100us: api_uptime_100us,
     delay_ms: api_delay_ms,
@@ -1519,4 +1531,5 @@ static API: Api = Api {
     set_af_out: api_set_af_out,
     set_agc_fix: api_set_agc_fix,
     fm_rds: api_fm_rds,
+    rf_reg: api_rf_reg,
 };

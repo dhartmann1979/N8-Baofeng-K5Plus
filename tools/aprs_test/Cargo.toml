@@ -1,0 +1,10 @@
+[workspace]
+
+[package]
+name = "aprs_test"
+version = "0.1.0"
+edition = "2021"
+
+# PC-Test des AX.25-Dekoders der APRS-App: cargo test --target $(rustc -vV | sed -n 's/^host: //p')
+[lib]
+path = "src/lib.rs"

@@ -20,6 +20,7 @@ DEFAULT_APPS: list[tuple[int, Path]] = [
     (4, APPS_DIR / "search.app"),
     (5, APPS_DIR / "settings.app"),
     (6, APPS_DIR / "spectrum.app"),
+    (7, APPS_DIR / "aprs.app"),
 ]
 SLOT_COUNT = 8  # N8: übrige Plätze leeren (z. B. die frühere HELLO-App)
 
@@ -46,7 +47,7 @@ def main() -> int:
     ap.add_argument(
         "--no-default-apps",
         action="store_true",
-        help="skip the built-in 7-app set, install only --app entries",
+        help="skip the built-in 8-app set, install only --app entries",
     )
     ap.add_argument(
         "--sat", type=Path, metavar="SATS.SAT", help="satellite list to build+push"

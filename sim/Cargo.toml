@@ -12,6 +12,7 @@ publish = false
 [dependencies]
 embedded-graphics = "0.8"
 png = "0.17"
+bf5rh-abi = { path = "../abi" }
 
 [features]
 nrf = []

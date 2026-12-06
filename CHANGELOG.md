@@ -1,5 +1,26 @@
 # Änderungen
 
+## 0.13.0 – 2026-12-06
+
+Neue Test-App **APRS** (nur Empfang) – erster Schritt zum APRS-Decoder.
+
+- **APRS-App (Kachel 8):** hört auf **144,800 MHz** (Taste `0`: ISS 145,825 MHz) und versucht, APRS-Pakete mit dem
+  eingebauten **FSK-Modem des Funkchips** zu lesen. Das NF-Signal liegt beim K5Plus nicht am Prozessor an, deshalb
+  wartet das Modem auf die AX.25-Flags vor jedem Paket (Sync-Wort `FE FE FE FE`), nimmt 256 Rohbytes auf, und die App
+  dekodiert NRZI, Stopfbits und die Prüfsumme (CRC) selbst. Pakete mit gültiger CRC erscheinen als
+  `QUELLE>ZIEL` mit Text, die letzten sechs blättert man mit ▲/▼ durch.
+- **Test-Anzeige:** Zähler für *Sync* (Modem hat Flags erkannt), *Daten* (Aufnahmen), *CRC* (gültige Pakete),
+  *Abbruch*, dazu Empfangspegel und die ersten Rohbytes. Ob der Chip die APRS-Töne (1200/2200 Hz) überhaupt
+  versteht, ist offen – deshalb lassen sich Modem-Art (`1`), Verstärkung (`2`), Polarität (`3`), Präambeltyp (`4`)
+  und FM/NFM (`5`) umschalten; **MENU** setzt die Zähler zurück.
+- **Senden kann die App nicht.** Bei einem Signal öffnet der Lautsprecher wie gewohnt, so hört man die Pakete.
+- **Firmware:** neue App-Schnittstelle `rf_reg` (Register des Funkchips lesen/schreiben, +44 Byte); Firmware
+  61 256 Byte (Grenze 61 440). Der AX.25-Dekoder hat einen PC-Test (`tools/aprs_test`, läuft in der CI), die
+  Bildschirmfotos der App kommen aus dem Simulator.
+
+**Wichtig:** Die App-Schnittstelle hat sich geändert – nach dem Update im N8-Flasher **Apps + Startbild
+aufspielen**, sonst starten die Apps nicht. Flashen ist endgültig.
+
 ## 0.12.1 – 2026-12-06
 
 Besser lesbar, mit klareren Icons – nach Daniels Rückmeldung zu 0.12.0.

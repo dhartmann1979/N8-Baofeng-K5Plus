@@ -40,7 +40,7 @@ final Map<String, Variant> variants = {
   'NRF': Variant('NRF', '5RHNRF (ohne YP07)', 'FD6818', RegExp(r'^N8-K5Plus-NRF-v[\d.]+\.BF$')),
 };
 final RegExp zipAsset = RegExp(r'^N8-K5Plus-v[\d.]+\.zip$');
-const List<String> appSlots = ['fm', 'chanmgr', 'satellite', 'scanqt', 'search', 'settings', 'spectrum'];
+const List<String> appSlots = ['fm', 'chanmgr', 'satellite', 'scanqt', 'search', 'settings', 'spectrum', 'aprs'];
 const int slotCount = 8;
 
 class PruefFehler implements Exception {
