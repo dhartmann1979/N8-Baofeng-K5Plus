@@ -712,10 +712,23 @@ Offen ist, ob das Modem die APRS-Töne 1200/2200 Hz versteht – es ist für 120
 | `3` | Polarität des Sync-Worts (`FE` oder `01`) |
 | `4` | Präambeltyp P0–P3 |
 | `5` | FM (breit) / NFM (schmal) |
+| `6` | **NF-Messung** an PA0 ein/aus (seit 0.13.2, siehe unten) |
 | `0` | Frequenz: 144,800 MHz (APRS) / 145,825 MHz (ISS) |
 | ▲/▼ | durch die letzten sechs Pakete blättern |
 | **MENU** | Zähler zurücksetzen |
 | **EXIT** | zurück ins Menü |
+
+**NF-Messung (seit 0.13.2, Taste `6`):** Ob das Empfangs-Audio doch irgendwo am Prozessor ankommt, prüft diese
+Ansicht. Sie tastet den einzigen Ton-Eingang des Prozessors ab – **PA0**, das Mikrofon für VOX – und zeigt
+kleinsten und größten Wert, den **Hub**, die ungefähre **Frequenz**, die Abtastrate und ob gerade ein Signal da ist,
+darunter die Kurve. Die Firmware schaltet für ihre VOX-Messung den Lautsprecher ab, weil sein Ton dort ankommt; die
+App misst bei offenem Lautsprecher.
+
+<p align="center"><img src="../../screenshots/aprs-nf.png" width="240" alt="NF-Messung an PA0"></p>
+
+So prüfen: bei Ruhe den Hub merken, dann ein APRS-Paket (oder einen Ton von einem zweiten Funkgerät) empfangen.
+Steigt der Hub deutlich (grün ab 60) und steht dabei etwa **1200–2200 Hz** da, kommt der Ton am Prozessor an –
+dann ist ein echter APRS-Decoder in Software möglich. Bleibt alles ruhig, geht es nur über das Modem.
 
 **So testen:** Gerät in Reichweite eines APRS-Digipeaters oder i-Gates (in Deutschland meist alle paar Minuten ein
 Paket auf 144,800 MHz), App starten und warten. Bei einem Paket hört man das typische Schnarren aus dem Lautsprecher.

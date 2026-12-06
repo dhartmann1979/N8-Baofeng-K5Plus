@@ -78,6 +78,15 @@ const FREQS: [u32; 2] = [144_800_000, 145_825_000];
 
 const HIST: usize = 6;
 
+// NF-Messung: PA0 (ADC-Kanal 0, Mikrofon/VOX) direkt am ADC des AT32F421 abtasten, ob dort
+// bei Empfang Töne ankommen. Gleicher Ablauf wie `hal::adc::read_channel` der Firmware.
+const NF_N: usize = 400;
+const ADC_BASE: usize = 0x4001_2400;
+const ADC_STS: *mut u32 = ADC_BASE as *mut u32;
+const ADC_CTRL2: *mut u32 = (ADC_BASE + 0x08) as *mut u32;
+const ADC_OSQ3: *mut u32 = (ADC_BASE + 0x34) as *mut u32;
+const ADC_ODT: *const u32 = (ADC_BASE + 0x4C) as *const u32;
+
 #[derive(Clone, Copy)]
 struct Pkt {
     head: [u8; HEAD_LEN],
@@ -109,6 +118,13 @@ struct State {
     full: bool,
     dirty: bool,
     tick: u8,
+    probe: bool,
+    nf: [u16; NF_N],
+    nf_min: u16,
+    nf_max: u16,
+    nf_hz: u32,
+    nf_rate: u32,
+    nf_sq: bool,
 }
 
 static mut STATE: State = State {
@@ -132,6 +148,13 @@ static mut STATE: State = State {
     full: true,
     dirty: true,
     tick: 0,
+    probe: false,
+    nf: [0; NF_N],
+    nf_min: 0,
+    nf_max: 0,
+    nf_hz: 0,
+    nf_rate: 0,
+    nf_sq: false,
 };
 
 static mut API_PTR: *const Api = core::ptr::null();
@@ -240,6 +263,10 @@ fn key(api: &Api, id: u8, kind: u8) -> AppResult {
         3 => st.invert = !st.invert,
         4 => st.pre = (st.pre + 1) & 3,
         5 => st.wide = !st.wide,
+        6 => {
+            st.probe = !st.probe;
+            st.full = true;
+        }
         0 => st.freq = (st.freq + 1) % FREQS.len() as u8,
         KEY_MENU => {
             st.syncs = 0;
@@ -270,6 +297,10 @@ fn tick(api: &Api) -> AppResult {
     st.tick = st.tick.wrapping_add(1);
     if st.tick % 8 == 0 {
         st.rssi = (api.read_rssi)();
+        st.dirty = true;
+    }
+    if st.probe && st.tick % 4 == 0 {
+        nf_measure(api, st);
         st.dirty = true;
     }
     for _ in 0..4 {
@@ -324,6 +355,86 @@ fn capture(api: &Api, st: &mut State, first: u16) {
         st.raw_len = (words * 2) as u16;
         decode(st);
     }
+}
+
+fn adc_read0() -> u16 {
+    unsafe {
+        let q = core::ptr::read_volatile(ADC_OSQ3);
+        core::ptr::write_volatile(ADC_OSQ3, q & !0x1F); // Kanal 0 = PA0
+        let c = core::ptr::read_volatile(ADC_CTRL2);
+        core::ptr::write_volatile(ADC_CTRL2, c | (1 << 22)); // Wandlung starten
+        let mut n = 0u32;
+        while core::ptr::read_volatile(ADC_STS) & 2 == 0 && n < 10_000 {
+            n += 1;
+        }
+        (core::ptr::read_volatile(ADC_ODT) & 0xFFFF) as u16
+    }
+}
+
+/// NF_N Werte so schnell wie möglich; Rate aus der Uhr, Frequenz aus Nulldurchgängen um den Mittelwert.
+fn nf_measure(api: &Api, st: &mut State) {
+    st.nf_sq = (api.squelch_open)();
+    let t0 = (api.uptime_100us)();
+    for i in 0..NF_N {
+        st.nf[i] = adc_read0();
+    }
+    let dt = (api.uptime_100us)().wrapping_sub(t0).max(1);
+    st.nf_rate = NF_N as u32 * 10_000 / dt;
+    let (mut lo, mut hi, mut sum) = (u16::MAX, 0u16, 0u32);
+    for &v in st.nf.iter() {
+        lo = lo.min(v);
+        hi = hi.max(v);
+        sum += v as u32;
+    }
+    st.nf_min = lo;
+    st.nf_max = hi;
+    let mean = (sum / NF_N as u32) as i32;
+    let hyst = ((hi - lo) as i32 / 8).max(4);
+    let mut above = st.nf[0] as i32 > mean;
+    let mut cross = 0u32;
+    for &v in st.nf.iter() {
+        let v = v as i32;
+        if above && v < mean - hyst {
+            above = false;
+            cross += 1;
+        } else if !above && v > mean + hyst {
+            above = true;
+            cross += 1;
+        }
+    }
+    // zwei Durchgänge je Schwingung
+    st.nf_hz = cross * st.nf_rate / (2 * NF_N as u32);
+}
+
+fn draw_probe(api: &Api, st: &State) {
+    let mut l = Line::new();
+    l.s(b"NF an PA0 (Mikro/VOX)");
+    l.show(api, 17, SKY, BLACK);
+    let mut l = Line::new();
+    l.s(b"Min ").u(st.nf_min as u32).s(b" Max ").u(st.nf_max as u32);
+    l.show(api, 29, WHITE, BLACK);
+    let mut l = Line::new();
+    l.s(b"Hub ").u((st.nf_max - st.nf_min) as u32).s(b"  ca. ").u(st.nf_hz).s(b" Hz");
+    l.show(api, 41, if st.nf_max - st.nf_min > 60 { GREEN } else { WHITE }, BLACK);
+    let mut l = Line::new();
+    l.s(b"Rate ").u(st.nf_rate).s(b"/s  ").s(if st.nf_sq { b"Signal" } else { b"Ruhe  " });
+    l.show(api, 53, GRAY, BLACK);
+    // Kurve: 156 Werte, auf den Messbereich gestreckt
+    (api.fill_rect)(0, 65, 160, 50, BLACK);
+    (api.fill_rect)(0, 65, 160, 1, TITLE_BG);
+    let span = (st.nf_max - st.nf_min).max(16) as i32;
+    let mut py = 0i16;
+    for x in 0..156usize {
+        let v = (st.nf[x] - st.nf_min) as i32;
+        let y = 112 - (v * 44 / span) as i16;
+        if x > 0 {
+            (api.draw_line)(x as i16 + 1, py, x as i16 + 2, y, ORANGE);
+        }
+        py = y;
+    }
+    let mut l = Line::new();
+    l.s(b"6 zurueck  0 Frequenz");
+    l.show(api, 117, GRAY, BLACK);
 }
 
 fn push_word(st: &mut State, words: &mut usize, w: u16) {
@@ -419,6 +530,10 @@ fn draw(api: &Api) -> AppResult {
     t.s(&[b'0' + (k / 100) as u8, b'0' + (k / 10 % 10) as u8, b'0' + (k % 10) as u8]);
     t.s(if st.wide { b" FM" } else { b" NFM" });
     (api.draw_text)(4, 2, t.b.as_ptr(), t.n as u16, WHITE, TITLE_BG, F6);
+    if st.probe {
+        draw_probe(api, st);
+        return AppResult::Continue;
+    }
 
     let mut l = Line::new();
     l.s(MODES[st.mode as usize].0).s(b" V").u(st.gain as u32).s(b" P").u(st.pre as u32);
@@ -467,7 +582,7 @@ fn draw(api: &Api) -> AppResult {
         }
     }
     let mut l = Line::new();
-    l.s(b"1Mod 2Vst 3Pol 4Pre 0Frq");
+    l.s(b"1Mod 2Vst 3Pol 4Pre 6NF");
     l.show(api, 117, GRAY, BLACK);
     AppResult::Continue
 }
@@ -493,7 +608,19 @@ pub fn sim_scene(api: &Api, scene: u8) {
     st.dirty = true;
     st.rssi = 87;
     st.raw = [0; RAW_LEN];
-    if scene == 0 {
+    st.probe = scene == 2;
+    if scene == 2 {
+        // Beispiel: 1200-Hz-Ton mit 12 kHz abgetastet
+        let tab: [i32; 10] = [0, 59, 95, 95, 59, 0, -59, -95, -95, -59];
+        for i in 0..NF_N {
+            st.nf[i] = (2048 + tab[i % 10] * 3 / 2 + (i as i32 * 7 % 11) - 5) as u16;
+        }
+        st.nf_min = 1900;
+        st.nf_max = 2196;
+        st.nf_hz = 1200;
+        st.nf_rate = 12000;
+        st.nf_sq = true;
+    } else if scene == 0 {
         st.syncs = 3;
         st.captures = 3;
         st.raw_len = RAW_LEN as u16;

@@ -141,6 +141,14 @@ mod app_host {
         put(out, &format!("{}.{:05}", hz / 1_000_000, (hz % 1_000_000) / 10))
     }
 
+    extern "C" fn draw_line(x0: i16, y0: i16, x1: i16, y1: i16, c: u16) {
+        use embedded_graphics::primitives::Line;
+        Line::new(Point::new(x0 as i32, y0 as i32), Point::new(x1 as i32, y1 as i32))
+            .into_styled(PrimitiveStyle::with_stroke(ci(c), 1))
+            .draw(frame())
+            .ok();
+    }
+
     extern "C" fn unused() {
         panic!("App ruft im Simulator eine Funktion ohne Nachbildung auf");
     }
@@ -156,6 +164,7 @@ mod app_host {
         api.blit = blit;
         api.fmt_u32 = fmt_u32;
         api.fmt_freq = fmt_freq;
+        api.draw_line = draw_line;
         api
     }
 }
@@ -296,7 +305,7 @@ fn main() {
     }
 
     // APRS-App (Test): wartet auf Pakete / Paket dekodiert
-    for (name, scene) in [("aprs-warten", 0u8), ("aprs-paket", 1)] {
+    for (name, scene) in [("aprs-warten", 0u8), ("aprs-paket", 1), ("aprs-nf", 2)] {
         let mut f = Frame::new();
         let api = app_host::api(&mut f);
         aprs_app::sim_scene(&api, scene);
