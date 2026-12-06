@@ -1,5 +1,29 @@
 # Änderungen
 
+## 0.14.0 – 2026-12-06
+
+Hauptanzeige nach Daniels Vorlage: genau wie beim **N8-GD-88**, nur **analog** statt DMR.
+
+- **Statuszeile:** Zustand (`RUHE`/`RX`/Sendezeit), Bandbreite und **Funkdienst** der Frequenz (`AFU` für
+  2 m/70 cm, `PMR`, `FN`) statt `DMR AFU`, `DUAL` in Braun, Akku rechts. Die Leistung steht jetzt neben der Frequenz.
+- **Großer Kanal:** Kennung, Kanalnummer in Blau und Name, rechts die Plakette **`RX`** (grün) bzw. **`TX`** (rot);
+  Frequenz groß, **grün beim Empfang**, rot beim Senden, dahinter `MHz`, rechts die **Leistung** in Weiß.
+- **Analogzeile** (beim GD-88 ID/TG): Ton als Klartext (`CTCSS 88.5`, `DCS 023N`, `Ton 67.0`), Ablage (`-7.6M`),
+  `R` bei Umkehr, sonst `Simplex`; rechts der Pegel in dBm.
+- **S-Meter-Feld** wie beim GD-88: Skala `1 3 5 7 9 +40`, grün bis S9, Bernstein darüber, rechts groß der S-Wert.
+- **Rauschpegel:** Ohne Signal zeigt das S-Meter das Grundrauschen **in Graustufen** und **als S-Wert** (grau, mit
+  `Rausch` darüber, geglättet). Gilt für den gehörten Kanal und beim Doppelempfang für beide Seiten.
+- **Zweiter Kanal** zweizeilig: umrandete Kennung, Nummer, Name und Frequenz; darunter Ton/Ablage, Betriebsart und
+  Leistung; eigenes S-Meter.
+- **Signalzeile entfällt** (`Empfang auf A`/`Zuletzt B`); dafür ist mehr Platz für die Analogzeile. Der gehaltene
+  Spitzenwert aus 0.13.1 ist dadurch ebenfalls weg.
+- **Farben aus der Vorlage:** Hintergrund blasses Dunkelblau #172943, Himmelblau #5AC9FF, Grün #34C962,
+  Bernstein #FFB100, Grau #9BA8BC. Menü und Apps bleiben schwarz.
+- Firmware 61 036 Byte (YP07) / 60 924 Byte (NRF), Grenze 61 440.
+
+**Wichtig:** Apps müssen nicht neu aufgespielt werden. Am Gerät bitte prüfen, ob das Dunkelblau ruhig wirkt.
+Flashen ist endgültig.
+
 ## 0.13.3 – 2026-12-06
 
 Kanal-Editor: Relais nach QTH-Locator direkt von **repeatermap.de** – ohne Zugangsschlüssel.

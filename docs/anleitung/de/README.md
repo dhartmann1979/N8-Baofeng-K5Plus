@@ -58,7 +58,7 @@ Sonst so:
 4. Die Sicherheitsfrage mit `ja` beantworten und warten bis `succeed!`. Kabel und Gerät dabei nicht berühren.
 
 Danach startet das Gerät direkt in der Bereitschaft (ohne Startbildschirm): **VFO A groß**, **VFO B schlank**,
-je Kanal ein S-Meter (S0–S9+dB, dBm) – es misst, solange ein Signal da ist, danach bleibt der Spitzenwert grau stehen. Oben in der Statuszeile stehen `FM`/`NFM` und die Leistung des aktiven Kanals;
+je Kanal ein S-Meter (S0–S9+dB, dBm) – farbig bei Signal, ohne Signal der Rauschpegel in Graustufen mit S-Wert. Seit 0.14.0 sieht die Anzeige aus wie die Hauptanzeige des N8-GD-88 (analog). Oben in der Statuszeile stehen `FM`/`NFM` und der Funkdienst (`AFU`, `PMR`, `FN`), die Leistung rechts neben der Frequenz;
 die Akkuspannung in Volt zeigt *Einstellungen* → *System & Info* → `43 AKKU`.
 
 <p align="center"><img src="../../screenshots/bereit-kanal.png" width="300" alt="N8-Bereitschaft"></p>

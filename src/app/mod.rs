@@ -95,7 +95,6 @@ pub enum ChannelDisplayMode {
 }
 
 /// LAST-Markierung blendet in 60 s aus.
-const LAST_FADE_10MS: u16 = 6000;
 
 pub struct App<'a> {
     pub radio: Radio<'a>,
@@ -112,12 +111,7 @@ pub struct App<'a> {
 
     master: usize,
     watching: usize,
-    last_signal_side: Option<usize>,
 
-    last_signal_peak: Option<(u8, u8)>,
-    /// N8: Zeit seit dem letzten Signal in 10 ms (für das Ausblenden der LAST-Markierung)
-    last_signal_age: u16,
-    signal_held: bool,
 
     input: DigitInput<VFO_INPUT_DIGITS>,
     key_lock: bool,
@@ -301,10 +295,6 @@ impl<'a> App<'a> {
             launcher_no_apps: false,
             master: 0,
             watching: 0,
-            last_signal_side: None,
-            last_signal_peak: None,
-            last_signal_age: 0,
-            signal_held: false,
             input: DigitInput::new(),
             key_lock: false,
             transmitting: false,
@@ -380,16 +370,6 @@ impl<'a> App<'a> {
 
     /// `ticks` is 10ms units, same cadence as `poll_tot`. An unset clock stays
     /// unset rather than counting up from the epoch.
-    /// N8: Alter des letzten Signals weiterzählen (10-ms-Schritte, bleibt bei 60 s stehen).
-    pub fn poll_signal_age(&mut self, ticks: u16) {
-        self.last_signal_age = self.last_signal_age.saturating_add(ticks).min(LAST_FADE_10MS);
-    }
-
-    /// N8: 0 = Markierung voll, 16 = ganz ausgeblendet (nach 60 s).
-    pub fn last_signal_fade(&self) -> u8 {
-        (self.last_signal_age as u32 * 16 / LAST_FADE_10MS as u32) as u8
-    }
-
     pub fn poll_clock(&mut self, ticks: u16) {
         if self.utc_secs == bf5rh_abi::UTC_NOT_SET {
             return;
@@ -415,23 +395,6 @@ impl<'a> App<'a> {
     }
 
     pub fn poll_dual_standby(&mut self, syst: &mut SYST, signal_present: bool) {
-        if signal_present {
-            self.last_signal_side = Some(self.watching);
-        }
-        if signal_present
-            && !self.radio.is_monitor()
-            && !matches!(self.mode, Mode::External(_))
-        {
-            let peak = match self.last_signal_peak {
-                Some((_, peak)) if self.signal_held => peak.max(self.rssi_raw),
-                _ => self.rssi_raw,
-            };
-            self.last_signal_peak = Some((self.watching as u8, peak));
-            self.last_signal_age = 0;
-            self.signal_held = true;
-        } else {
-            self.signal_held = false;
-        }
         if !self.dual_standby || self.mode != Mode::Standby || self.transmitting
         {
             return;
@@ -774,11 +737,6 @@ impl<'a> App<'a> {
 
     pub fn rssi_dbm(&self) -> i32 {
         rssi_raw_to_dbm(self.rssi_raw as u16)
-    }
-
-    pub fn last_signal_peak(&self) -> Option<(usize, i32)> {
-        self.last_signal_peak
-            .map(|(side, raw)| (side as usize, rssi_raw_to_dbm(raw as u16)))
     }
 
     pub fn mic_level(&self) -> u8 {

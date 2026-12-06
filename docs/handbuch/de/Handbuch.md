@@ -2,14 +2,14 @@
 title: "N8-K5Plus"
 subtitle: "Handbuch – offene Firmware im N8-Design für das Baofeng K5Plus"
 lang: de
-version: "0.13.3"
+version: "0.14.0"
 ---
 
 <p align="center"><img src="../../../assets/brand/n8-k5plus-banner.png" width="520" alt="N8 K5Plus"></p>
 
 # N8-K5Plus – Handbuch
 
-Version 0.13.3 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
+Version 0.14.0 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
 
 Dieses Handbuch beschreibt alles vom Prüfen des Geräts bis zum ersten Durchgang. Wer nur schnell
 loslegen will, findet die Kurzfassung in der [Anleitung](../../anleitung/de/README.md). Als PDF liegt
@@ -516,21 +516,21 @@ kurz das Absturzprotokoll (Kapitel 10.1).
   <img src="../../screenshots/bereit-kanal.png" width="320" alt="Bereitschaftsanzeige: VFO A groß, VFO B schlank">
 </p>
 
-Seit 0.12.0 ist die Anzeige aufgebaut wie beim **N8-GD-88**: Die **aktive Seite** (zum Senden gewählt) steht
+Seit 0.12.0 ist die Anzeige aufgebaut wie beim **N8-GD-88**, seit 0.14.0 genau wie dessen Hauptanzeige – nur
+analog statt DMR, in den Farben des GD-88 auf blassem Dunkelblau. Die **aktive Seite** (zum Senden gewählt) steht
 **groß** oben, die andere **schlank** darunter. **A/B** tauscht die beiden.
 
 | Bereich | Bedeutung |
 |---|---|
-| Statuszeile | in N8-Blau wie beim N8-GD-88. Links der Zustand: `RUHE`, `RX` grün beim Empfang, beim Senden die Sendezeit rot. Danach – wo beim GD-88 `DMR` steht – die **Bandbreite** (`FM`, `NFM`, im Flugfunk `AM`) und die **Leistung** (`LOW`/`MID`/`HIGH` oder fest, z. B. `0.5W`) des aktiven Kanals, dann `DUAL` bei Zweikanal-Überwachung, `VOX`, `PS` Stromsparen und das Schloss bei Tastensperre; rechts das Akkusymbol. Die Spannung in Volt steht seit 0.12.1 in den System-Details (Kapitel 9.8) |
-| **großer Kanal** (oben) | Kennung `A`/`B` (N8-Blau, grün bei Empfang, rot beim Senden), `VFO` oder Kanalnummer `M001` und der **Kanalname**. Darunter die **Frequenz groß und fett**, dahinter `MHz` und rechts die Ablage (z. B. `-7.6M`, `+600k`) |
-| Chipzeile | wie beim N8-GD-88 unter der Frequenz: Ton (`Tone`, `TSQL`, `DTCS` …), `R` bei Umkehr, Bandbreite und die **Leistung** in Farbe (`LOW` grün, `MID` gelb, `HIGH` rot, feste Leistung blau) |
-| **S-Meter groß** | Skala `1 3 5 7 9 +20` wie am Original-Meter, 13 Segmente (grün bis S9, gelb/rot darüber). Rechts die S-Stufe (`S0` … `S9`, `S9+12` = 12 dB über S9) und darüber der Pegel in **dBm**. Es misst **nur, solange die Rauschsperre offen ist** (oder MONITOR); danach bleibt der **Spitzenwert grau** stehen, bis wieder ein Signal kommt (seit 0.13.1). Beim Senden zeigt `M` rot den Mikrofonpegel und rechts `TX` |
-| **schlanker Kanal** (unten) | Kennung, `VFO`/Kanalnummer, Name, Frequenz und ein **eigenes schmales S-Meter** mit S-Stufe und dBm – live in Farbe, wenn dort gerade empfangen wird, sonst grau der letzte Spitzenwert dieser Seite; `--`, solange auf ihr noch kein Signal war |
-| Signalzeile | `Empfang auf A -81dBm` grün, solange ein Signal da ist; danach `Zuletzt B -28dBm`, das über 60 s von Weiß zu Grau verblasst; `Senden auf A` rot beim Senden, `Noch kein Signal` am Anfang. Im DTMF-Wählmodus stehen hier die gewählten Ziffern |
-| Tastenzeile | `MENU Menue` und `A/B Wechsel` wie beim N8-GD-88 |
+| Statuszeile | in Himmelblau. Links der Zustand: `RUHE`, `RX` grün beim Empfang, beim Senden die Sendezeit rot. Danach – wo beim GD-88 `DMR AFU` steht – die **Bandbreite** (`FM`, `NFM`, im Flugfunk `AM`) und der **Funkdienst** der Frequenz (`AFU` Amateurfunk 2 m/70 cm, `PMR`, `FN` Freenet), dann `DUAL` (braun) bei Zweikanal-Überwachung, `VOX`, `PS` Stromsparen und das Schloss bei Tastensperre; rechts das Akkusymbol. Die Spannung in Volt steht in den System-Details (Kapitel 9.8) |
+| **großer Kanal** (oben) | Kennung `A`/`B` (blau, grün bei Empfang, rot beim Senden), Kanalnummer oder `VFO` in Blau und der **Kanalname**; rechts die Plakette `RX` (grün) bzw. `TX` (rot). Darunter die **Frequenz groß und fett** (grün bei Empfang, rot beim Senden), dahinter `MHz` und rechts die **Leistung** (`LOW`/`MID`/`HIGH` oder fest, z. B. `0.5W`) |
+| Analogzeile | wo beim GD-88 ID und Sprechgruppe stehen: **Ton** (`CTCSS 88.5`, `DCS 023N`, `Ton 67.0` = nur beim Senden), **Ablage** (`-7.6M`, `+600k`) und `R` bei Umkehr – ohne Ablage und Ton `Simplex`. Rechts der Pegel in **dBm** |
+| **S-Meter-Feld** | Skala `1 3 5 7 9 +40`, 13 Segmente (grün bis S9, bernstein darüber), rechts groß die S-Stufe (`S9+12` = 12 dB über S9). **Mit Signal** (Rauschsperre offen oder MONITOR) farbig. **Ohne Signal** zeigt es den **Rauschpegel**: Segmente in Graustufen, der S-Wert grau mit `Rausch` darüber (z. B. `S4`) – so sieht man, wie ruhig die Frequenz ist. Beim Senden zeigt `M` rot den Mikrofonpegel und rechts `TX` |
+| **schlanker Kanal** (unten) | zwei Zeilen wie beim GD-88: Kennung (umrandet), Nummer, Name und Frequenz; darunter Ton/Ablage, rechts Betriebsart und Leistung. Darunter das **eigene S-Meter** mit S-Stufe und dBm: farbig bei Signal, beim Doppelempfang sonst der Rauschpegel in Graustufen; ohne Doppelempfang wird der zweite Kanal nicht gehört (`--`) |
+| Tastenzeile | `MENU Menue` und `A/B Wechsel` wie beim N8-GD-88. Im DTMF-Wählmodus stehen die Ziffern in der Analogzeile |
 
 Die S-Stufen folgen der IARU-Skala für VHF/UHF: **S9 = −93 dBm**, **6 dB je S-Stufe**, darunter bis
-**S0 (≤ −141 dBm)**; darüber zählt die Anzeige dB über S9.
+**S0 (≤ −141 dBm)**; darüber zählt die Anzeige dB über S9. Menü und Apps bleiben schwarz.
 
 ### 5.3 Empfangen und Senden
 
@@ -542,16 +542,13 @@ Die S-Stufen folgen der IARU-Skala für VHF/UHF: **S9 = −93 dBm**, **6 dB je S
 Beim **Empfang** erscheint `RX` in Grün, die Kennung des Kanals wird grün, und sein S-Meter zeigt S-Stufe
 und dBm (`S9+12` heißt 12 dB über S9). Beim **Senden** werden Kennung und Frequenz rot, oben links läuft die
 Sendezeit, und das S-Meter zeigt mit `M` den Mikrofonpegel – rote Balken bis etwa zur Mitte sind ideal.
-Das S-Meter steigt sofort und fällt sanft ab (geglättet), damit es nicht springt. **Seit 0.13.1** misst es
-nur bei offener Rauschsperre – vorher zeigte es dauernd das Grundrauschen und beim Doppelempfang veraltete
-Werte. Endet das Signal, bleibt der **Spitzenwert grau** auf dem S-Meter dieser Seite stehen; auch nach Menü
-oder App ist er wieder da.
+Das S-Meter steigt sofort und fällt sanft ab (geglättet), damit es nicht springt.
 
-<p align="center"><img src="../../screenshots/letztes-signal.png" width="320" alt="Letztes Signal mit verblassender Markierung"></p>
+<p align="center"><img src="../../screenshots/rauschpegel.png" width="320" alt="Rauschpegel in Graustufen"></p>
 
-Ist das Signal weg, zeigt die Signalzeile das **letzte Signal** mit Seite und höchstem Pegel, z. B.
-`Zuletzt B -28dBm`. Der Text **verblasst langsam über 60 Sekunden** von Weiß zu Grau – so sieht man auf
-einen Blick, wie lange das Signal her ist. Ein neues Signal setzt die Anzeige neu.
+**Ohne Signal** zeigt das S-Meter seit 0.14.0 den **Rauschpegel**: grau abgestufte Segmente und den S-Wert grau
+mit dem Hinweis `Rausch` (hier `S4` bei −122 dBm). Er wird geglättet, damit er nicht flackert. Steigt das Rauschen
+deutlich, liegt meist eine Störung in der Nähe. Die frühere Signalzeile (`Zuletzt B …`) gibt es nicht mehr.
 
 ### 5.4 Zweikanal-Überwachung und Flugfunk
 

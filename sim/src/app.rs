@@ -161,14 +161,15 @@ impl<'a> App<'a> {
     pub fn is_key_locked(&self) -> bool { self.locked }
     pub fn is_monitor(&self) -> bool { false }
     pub fn is_transmitting(&self) -> bool { self.tx }
-    pub fn last_signal_peak(&self) -> Option<(usize, i32)> { self.last_peak }
+
     pub fn last_signal_side(&self) -> Option<usize> { None }
     pub fn last_signal_fade(&self) -> u8 { self.fade }
     pub fn master_index(&self) -> usize { self.master }
     pub fn mic_level(&self) -> u8 { self.mic }
     pub fn no_channels_notice(&self) -> bool { false }
     pub fn power_save_active(&self) -> bool { self.power_save }
-    pub fn rssi_dbm(&self) -> i32 { self.rx_dbm.unwrap_or(-141) }
+    /// ohne Signal: Grundrauschen wie am Gerät (etwa S3)
+    pub fn rssi_dbm(&self) -> i32 { self.rx_dbm.unwrap_or(-122) }
     pub fn rssi_open(&self) -> bool { self.rx_dbm.is_some() }
     pub fn rx_blink_on(&self) -> bool { true }
     pub fn s_meter_level(&self) -> u8 { s_meter_level_of(self.rssi_dbm()) }
@@ -254,11 +255,14 @@ pub fn scenes() -> Vec<(&'static str, App<'static>)> {
     a.volt_cv = 742;
     v.push(("sendesperre", a));
 
-    // Letztes Signal auf Seite B, Markierung halb ausgeblendet (nach 30 s)
+    // Ruhe auf einem Relaiskanal: Rauschpegel als Graustufen und S-Wert
     let mut a = App::base();
-    a.last_peak = Some((1, -28));
-    a.fade = 8;
-    v.push(("letztes-signal", a));
+    a.sides = [Side::chan(7, "DB0ABC", 145_725_000), Side::vfo(433_500_000)];
+    a.sides[0].offset_hz = 600_000;
+    a.sides[0].dir = 2;
+    a.sides[0].rx_tone = SubAudio::Ctcss(885);
+    a.sides[0].tx_tone = SubAudio::Ctcss(885);
+    v.push(("rauschpegel", a));
 
     v
 }

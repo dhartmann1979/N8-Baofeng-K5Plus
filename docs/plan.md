@@ -33,6 +33,7 @@ Handbuch, Anleitung, Bildschirmfotos und Releases wie bei allen N8schicht-System
 | 4g7 | Kachelmenü (4×2, Icons 24 px) für N8-Menü und Einstellungsgruppen | ✅ 0.9.5 |
 | 4g8 | Kachelmenü-Fehler am Gerät behoben (Fenster der Einstellungs-App, Wechsel Liste↔Kacheln), Farben ans Display angepasst | ✅ 0.10.1 |
 | 4g9 | SPECTRUM flüssig: Live-Kurve, Glättung, Teil-Neuzeichnen, Apps zeichnen öfter | ✅ 0.10.2 – am Gerät zu prüfen |
+| 4g12 | Hauptanzeige wie N8-GD-88 (analog), Rauschpegel in Graustufen und als S-Wert, Farben der Vorlage | ✅ 0.14.0 – am Gerät zu prüfen |
 | 4g11 | S-Meter nur bei offener Sperre (Spitzenwert grau), SPECTRUM schneller (Retune, App-Takt, Wasserfall in Scheiben), Startbild entfernt | ✅ 0.13.1 – am Gerät zu prüfen |
 | 4g10 | LAST mit Seite A/B und Pegel, Markierung im Pegelbalken verblasst über 60 s | ✅ 0.10.4 – am Gerät zu prüfen |
 | 4g4 | APRS-Empfang: kein RX-Audio am ADC; FD6818-FSK-Modem (1200 Bd, Sync-Wort `FE FE FE FE` = Flags nach NRZI), AX.25 in der App | 🔬 0.13.0: Test-App APRS – am Gerät zu prüfen, ob Sync/CRC kommen |
