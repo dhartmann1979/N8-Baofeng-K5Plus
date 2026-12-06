@@ -632,8 +632,8 @@ where
 // S-Meter
 
 /// S-Meter je Kanal: Bei offener Rauschsperre misst es das Signal (farbig). Ist die Sperre zu,
-/// zeigt es den Rauschpegel in Graustufen – auf dem gehörten Kanal, beim Doppelempfang auf beiden
-/// Seiten (der zuletzt gemessene). Ein Kanal, der nicht gehört wird, zeigt `--`.
+/// zeigt der große Kanal (A) den Rauschpegel in Graustufen (beim Doppelempfang der zuletzt
+/// gemessene); der schlanke Kanal zeigt dann `--`.
 fn meter_of(app: &app::App, i: usize, noise: &mut [Option<i16>; 2]) -> Meter {
     if app.is_transmitting() && i == app.master_index() {
         let level = ((app.mic_level() as u16 * SEGS as u16 + 127) / 255).min(SEGS as u16) as u8;
@@ -644,13 +644,15 @@ fn meter_of(app: &app::App, i: usize, noise: &mut [Option<i16>; 2]) -> Meter {
     if watched && (app.rssi_open() || app.is_monitor()) {
         return Meter { tx: false, valid: true, live: true, noise: false, level: s_scale(dbm as i32).2, dbm };
     }
-    if watched {
-        // Rauschpegel geglättet (ein Viertel je Messung), damit die Graustufen nicht flackern
+    // Rauschpegel nur beim großen Kanal (A), wie Daniel es möchte
+    let big = i == app.master_index();
+    if watched && big {
+        // geglättet (ein Viertel je Messung), damit die Graustufen nicht flackern
         let n = noise[i].map_or(dbm, |p| ((3 * p as i32 + dbm as i32) / 4) as i16);
         noise[i] = Some(n);
     }
     match noise[i] {
-        Some(n) if watched || app.dual_standby_enabled() => {
+        Some(n) if big => {
             Meter { tx: false, valid: true, live: false, noise: true, level: s_scale(n as i32).2, dbm: n }
         }
         _ => Meter { tx: false, valid: false, live: false, noise: false, level: 0, dbm: 0 },

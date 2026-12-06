@@ -621,13 +621,12 @@ impl<'a> Fd6818<'a> {
         self.write_reg(syst, REG_GPIO, val);
     }
 
-    /// Bandweiche (GPIO5 = VHF, GPIO6 = UHF) mit einem Lese-/Schreibzugriff statt zweien.
+    /// Bandweiche (GPIO5 = VHF, GPIO6 = UHF). N8 0.14.1: wieder in zwei Schritten wie im
+    /// Original – der Ein-Schritt-Versuch aus 0.13.1 ist am Gerät nicht erprobt.
     fn select_band(&mut self, syst: &mut SYST) {
-        let (on, off) = if self.band_uhf { (GPIO6, GPIO5) } else { (GPIO5, GPIO6) };
-        let mut val = self.read_reg(syst, REG_GPIO);
-        val &= !((GPIO5 | GPIO6) << 8);
-        val = (val | on) & !off;
-        self.write_reg(syst, REG_GPIO, val);
+        let uhf = self.band_uhf;
+        self.set_gpio_bit(syst, GPIO5, !uhf);
+        self.set_gpio_bit(syst, GPIO6, uhf);
     }
 
     pub fn set_tx_band(&mut self, syst: &mut SYST) {

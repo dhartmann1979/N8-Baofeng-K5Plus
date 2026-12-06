@@ -389,6 +389,7 @@ fn main() -> ! {
         if let Some(level) = app.radio_mut().poll_ptt() {
             app.set_ptt(&mut cp.SYST, level);
         }
+        app.ptt_failsafe(&mut cp.SYST);
 
         let _ = hal::uptime::now32();
 

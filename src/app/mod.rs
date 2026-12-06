@@ -131,6 +131,8 @@ pub struct App<'a> {
     vox_active: bool,
     rtone_sounding: bool,
     rtone_self_keyed: bool,
+    /// N8: Schleifen ohne gedrückte PTT während des Sendens (Sicherung gegen hängenden Träger)
+    ptt_free: u8,
 
     /// Ticks remaining to show the "NO CHANNELS" overlay after a VFO/Channel
     /// toggle finds nothing programmed. 0 = not showing.
@@ -311,6 +313,7 @@ impl<'a> App<'a> {
             vox_active: false,
             rtone_sounding: false,
             rtone_self_keyed: false,
+            ptt_free: 0,
             no_channels_ticks: 0,
             blink_phase: 0,
             ani_target_override: None,
@@ -798,6 +801,24 @@ impl<'a> App<'a> {
     // PTT
     pub fn set_ptt(&mut self, syst: &mut SYST, pressed: bool) {
         tx::set_ptt(self, syst, pressed);
+    }
+
+    /// N8 (0.14.1): Sicherung – sendet das Gerät, obwohl die PTT schon 50 Schleifen (≥ 100 ms)
+    /// losgelassen ist und weder VOX, Ruftontaste noch eine App senden, wird das Senden beendet.
+    /// So kann ein verpasster Loslass-Moment den Träger nicht stehen lassen.
+    pub fn ptt_failsafe(&mut self, syst: &mut SYST) {
+        let keyed_elsewhere = self.vox_active
+            || self.rtone_self_keyed
+            || matches!(self.mode, Mode::External(_));
+        if !self.transmitting || keyed_elsewhere || self.radio.ptt_asserted() {
+            self.ptt_free = 0;
+            return;
+        }
+        self.ptt_free = self.ptt_free.saturating_add(1);
+        if self.ptt_free >= 50 {
+            self.ptt_free = 0;
+            tx::set_ptt(self, syst, false);
+        }
     }
 
     pub fn poll_tot(&mut self, syst: &mut SYST, ticks: u16) {

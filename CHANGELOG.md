@@ -1,5 +1,20 @@
 # Änderungen
 
+## 0.14.1 – 2026-12-06
+
+Fehlerbehebung nach Daniels erstem Test von 0.14.0.
+
+- **Hängender Träger beim Senden:** Zwei Absicherungen.
+  - Die **Bandweiche** des Funkchips wird wieder in zwei Schritten geschaltet wie im Original. Die
+    Ein-Schritt-Fassung aus 0.13.1 war am Gerät nicht erprobt und ist der einzige Eingriff in den Sende-/Empfangsweg seit 0.12.
+  - Neue **PTT-Sicherung:** Sendet das Gerät noch, obwohl die PTT seit mindestens 100 ms losgelassen ist
+    (und weder VOX, Ruftontaste noch eine App senden), beendet die Firmware das Senden selbst.
+- **Rauschpegel nur bei Kanal A** (dem großen Kanal oben). Der zweite Kanal zeigt nur echte Signale, sonst `--`.
+- Firmware 61 116 Byte (YP07) / 61 008 Byte (NRF), Grenze 61 440.
+
+**Bitte am Gerät prüfen:** mehrmals kurz und lang senden, auch mit Doppelempfang. Apps müssen nicht neu
+aufgespielt werden. Flashen ist endgültig.
+
 ## 0.14.0 – 2026-12-06
 
 Hauptanzeige nach Daniels Vorlage: genau wie beim **N8-GD-88**, nur **analog** statt DMR.

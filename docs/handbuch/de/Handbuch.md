@@ -2,14 +2,14 @@
 title: "N8-K5Plus"
 subtitle: "Handbuch – offene Firmware im N8-Design für das Baofeng K5Plus"
 lang: de
-version: "0.14.0"
+version: "0.14.1"
 ---
 
 <p align="center"><img src="../../../assets/brand/n8-k5plus-banner.png" width="520" alt="N8 K5Plus"></p>
 
 # N8-K5Plus – Handbuch
 
-Version 0.14.0 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
+Version 0.14.1 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
 
 Dieses Handbuch beschreibt alles vom Prüfen des Geräts bis zum ersten Durchgang. Wer nur schnell
 loslegen will, findet die Kurzfassung in der [Anleitung](../../anleitung/de/README.md). Als PDF liegt
@@ -526,7 +526,7 @@ analog statt DMR, in den Farben des GD-88 auf blassem Dunkelblau. Die **aktive S
 | **großer Kanal** (oben) | Kennung `A`/`B` (blau, grün bei Empfang, rot beim Senden), Kanalnummer oder `VFO` in Blau und der **Kanalname**; rechts die Plakette `RX` (grün) bzw. `TX` (rot). Darunter die **Frequenz groß und fett** (grün bei Empfang, rot beim Senden), dahinter `MHz` und rechts die **Leistung** (`LOW`/`MID`/`HIGH` oder fest, z. B. `0.5W`) |
 | Analogzeile | wo beim GD-88 ID und Sprechgruppe stehen: **Ton** (`CTCSS 88.5`, `DCS 023N`, `Ton 67.0` = nur beim Senden), **Ablage** (`-7.6M`, `+600k`) und `R` bei Umkehr – ohne Ablage und Ton `Simplex`. Rechts der Pegel in **dBm** |
 | **S-Meter-Feld** | Skala `1 3 5 7 9 +40`, 13 Segmente (grün bis S9, bernstein darüber), rechts groß die S-Stufe (`S9+12` = 12 dB über S9). **Mit Signal** (Rauschsperre offen oder MONITOR) farbig. **Ohne Signal** zeigt es den **Rauschpegel**: Segmente in Graustufen, der S-Wert grau mit `Rausch` darüber (z. B. `S4`) – so sieht man, wie ruhig die Frequenz ist. Beim Senden zeigt `M` rot den Mikrofonpegel und rechts `TX` |
-| **schlanker Kanal** (unten) | zwei Zeilen wie beim GD-88: Kennung (umrandet), Nummer, Name und Frequenz; darunter Ton/Ablage, rechts Betriebsart und Leistung. Darunter das **eigene S-Meter** mit S-Stufe und dBm: farbig bei Signal, beim Doppelempfang sonst der Rauschpegel in Graustufen; ohne Doppelempfang wird der zweite Kanal nicht gehört (`--`) |
+| **schlanker Kanal** (unten) | zwei Zeilen wie beim GD-88: Kennung (umrandet), Nummer, Name und Frequenz; darunter Ton/Ablage, rechts Betriebsart und Leistung. Darunter das **eigene S-Meter** mit S-Stufe und dBm: farbig bei Signal, sonst `--` – den Rauschpegel zeigt seit 0.14.1 nur Kanal A |
 | Tastenzeile | `MENU Menue` und `A/B Wechsel` wie beim N8-GD-88. Im DTMF-Wählmodus stehen die Ziffern in der Analogzeile |
 
 Die S-Stufen folgen der IARU-Skala für VHF/UHF: **S9 = −93 dBm**, **6 dB je S-Stufe**, darunter bis
@@ -546,7 +546,7 @@ Das S-Meter steigt sofort und fällt sanft ab (geglättet), damit es nicht sprin
 
 <p align="center"><img src="../../screenshots/rauschpegel.png" width="320" alt="Rauschpegel in Graustufen"></p>
 
-**Ohne Signal** zeigt das S-Meter seit 0.14.0 den **Rauschpegel**: grau abgestufte Segmente und den S-Wert grau
+**Ohne Signal** zeigt das S-Meter von Kanal A (oben) seit 0.14.0 den **Rauschpegel**: grau abgestufte Segmente und den S-Wert grau
 mit dem Hinweis `Rausch` (hier `S4` bei −122 dBm). Er wird geglättet, damit er nicht flackert. Steigt das Rauschen
 deutlich, liegt meist eine Störung in der Nähe. Die frühere Signalzeile (`Zuletzt B …`) gibt es nicht mehr.
 
