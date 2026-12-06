@@ -172,7 +172,7 @@ fn main() {
         ("einstellungen", "EINSTELLUNGEN\x1fZwei Frequenzen hoeren", &[
             ("\x01FUNK", ""), ("\x08TON & SUCHLAUF", ""), ("\x02DOPPELEMPFANG", ""),
             ("\x03AUDIO", ""), ("\x04ANZEIGE", ""), ("\x05TASTEN", ""), ("\x06KENNUNG (ANI)", ""),
-            ("\x07SYSTEM", ""),
+            ("\x07SYSTEM & INFO", ""),
         ], 2, false),
         ("einstellungen-radio", "FUNK\x1fFeste Leistung (Schaetzw.)", &[
             ("01 SQL", "3"), ("02 STEP", "12.5K"), ("03 TOT", "60S"), ("04 SAVE", "ON"),
@@ -191,10 +191,11 @@ fn main() {
             ("30 S1-SH", "MONITOR"), ("31 S1-LG", "FM RADIO"), ("32 S2-SH", "POWER"),
             ("33 S2-LG", "SEARCH"), ("34 BND-SH", "SCAN"), ("35 BND-LG", "LIGHT"),
         ], 0, false),
-        ("einstellungen-system", "SYSTEM\x1fSendebereich (CE HAM)", &[
-            ("38 FLOCK", "CE HAM"), ("39 LAT", "52.52"), ("40 LON", "13.40"), ("41 BATCAL", "0"),
-            ("42 BOOTSND", "ON"), ("43 VER", "N8-K5PLUS"), ("44 CHIPID", "0x4829"), ("45 RESET", ""),
-        ], 0, false),
+        ("einstellungen-system", "SYSTEM & INFO\x1fAkkuspannung jetzt", &[
+            ("38 FLOCK", "CE HAM"), ("39 LAT", "52.52"), ("40 LON", "13.40"), ("41 BATCAL", "8.12V"),
+            ("42 BOOTSND", "ON"), ("43 AKKU", "8.12V"), ("44 VER", "v0.12.1"), ("45 PLATINE", "YP07 FD6818B"),
+            ("46 CHIPID", "0x4829"), ("47 RESET", ""),
+        ], 5, false),
     ];
     for (name, title, rows, sel, arrows) in shots {
         let mut f = Frame::new();

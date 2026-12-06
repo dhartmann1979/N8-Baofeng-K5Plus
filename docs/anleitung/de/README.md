@@ -58,7 +58,8 @@ Sonst so:
 4. Die Sicherheitsfrage mit `ja` beantworten und warten bis `succeed!`. Kabel und Gerät dabei nicht berühren.
 
 Danach startet das Gerät direkt in der Bereitschaft (ohne Startbildschirm): **VFO A groß**, **VFO B schlank**,
-je Kanal ein S-Meter (S0–S9+dB, dBm), daneben `FM`/`NFM` und die Leistung.
+je Kanal ein S-Meter (S0–S9+dB, dBm). Oben in der Statuszeile stehen `FM`/`NFM` und die Leistung des aktiven Kanals;
+die Akkuspannung in Volt zeigt *Einstellungen* → *System & Info* → `43 AKKU`.
 
 <p align="center"><img src="../../screenshots/bereit-kanal.png" width="300" alt="N8-Bereitschaft"></p>
 

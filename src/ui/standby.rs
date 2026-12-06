@@ -8,7 +8,7 @@ use crate::app;
 use crate::device::radio::{Modulation, Power, SubAudio};
 use core::fmt::Write as _;
 use embedded_graphics::mono_font::{
-    ascii::{FONT_5X8, FONT_6X10, FONT_9X18},
+    ascii::{FONT_5X8, FONT_6X10, FONT_9X18_BOLD},
     MonoFont, MonoTextStyle,
 };
 use embedded_graphics::pixelcolor::Rgb565;
@@ -36,26 +36,29 @@ const RIGHT_MARGIN: i32 = 2;
 const STATUS_HEIGHT: i32 = 12;
 const TINY_W: i32 = FONT_5X8.character_size.width as i32;
 const SMALL_W: i32 = FONT_6X10.character_size.width as i32;
-const BIG_W: i32 = FONT_9X18.character_size.width as i32;
+const BIG_W: i32 = FONT_9X18_BOLD.character_size.width as i32;
 
 // großer Kanal (der gewählte)
-const BIG_TOP: i32 = 14;
+const BIG_TOP: i32 = 15;
 const LABEL_X: i32 = 16;
-const BIG_FREQ_TOP: i32 = BIG_TOP + 12;
-const BIG_FREQ_H: i32 = 22;
-const FREQ_RIGHT: i32 = 118;
-const CHIP_X: i32 = 122;
-const SCALE_BASE: i32 = 56;
-const BAR_TOP: i32 = 58;
+const BIG_FREQ_TOP: i32 = BIG_TOP + 13;
+/// Frequenz groß, links bündig wie beim N8-GD-88 (dahinter „MHz“ und die Ablage)
+const FREQ_X: i32 = 14;
+const FREQ_RIGHT: i32 = FREQ_X + 7 * BIG_W + 2 * SMALL_W;
+const CHIP_TOP: i32 = BIG_FREQ_TOP + 19;
+const SCALE_BASE: i32 = CHIP_TOP + 19;
+const BAR_TOP: i32 = SCALE_BASE + 2;
 const BAR_H: i32 = 8;
+/// dBm-Wert rechts in der Skalenzeile
+const DBM_X: i32 = 108;
 const BIG_BOTTOM: i32 = BAR_TOP + BAR_H + 1;
 // schlanker Kanal (der andere)
-const SMALL_TOP: i32 = BIG_BOTTOM + 3;
+const SMALL_TOP: i32 = BIG_BOTTOM + 2;
 const SMALL_BAR_TOP: i32 = SMALL_TOP + 13;
 const SMALL_BAR_H: i32 = 6;
 const SMALL_BOTTOM: i32 = SMALL_BAR_TOP + SMALL_BAR_H + 1;
 // unten: letztes Signal und Tastenzeile
-const LAST_TOP: i32 = SMALL_BOTTOM + 4;
+const LAST_TOP: i32 = SMALL_BOTTOM + 2;
 const SOFT_TOP: i32 = SCREEN_H - 11;
 
 // S-Meter: 13 Segmente S1…S9, +10…+40 dB
@@ -312,6 +315,10 @@ where
         }
         let inputs_changed = (prev.channel_input_len, prev.freq_input_len, prev.is_transmitting)
             != (snap.channel_input_len, snap.freq_input_len, snap.is_transmitting);
+        // Bandbreite und Leistung des aktiven Kanals stehen in der Statuszeile
+        if prev.sides[snap.master_index] != snap.sides[snap.master_index] {
+            draw_flags(lcd, app);
+        }
         for i in 0..2usize {
             if prev.sides[i] != snap.sides[i] || (is_big(app, i) && inputs_changed) {
                 draw_side(lcd, app, i);
@@ -442,20 +449,25 @@ fn power_chip(app: &app::App, i: usize) -> (&'static str, Rgb565) {
     }
 }
 
-fn chip<D>(lcd: &mut D, label: &str, y: i32, bg: Rgb565, fg: Rgb565)
+/// Chip wie beim N8-GD-88 (Ton, Umkehr, Leistung); liefert das nächste x
+fn chip<D>(lcd: &mut D, label: &str, x: i32, bg: Rgb565, fg: Rgb565) -> i32
 where
     D: DrawTarget<Color = Rgb565>,
 {
-    fill(lcd, CHIP_X, y, SCREEN_W - CHIP_X - 1, 10, bg);
-    let w = label.len() as i32 * TINY_W;
-    text(lcd, label, &FONT_5X8, CHIP_X + (SCREEN_W - 1 - CHIP_X - w) / 2, y + 8, fg);
+    if label.is_empty() {
+        return x;
+    }
+    let w = label.len() as i32 * SMALL_W + 4;
+    fill(lcd, x, CHIP_TOP, w, 11, bg);
+    text(lcd, label, &FONT_6X10, x + 2, CHIP_TOP + 9, fg);
+    x + w + 3
 }
 
 fn draw_big<D>(lcd: &mut D, app: &app::App, i: usize)
 where
     D: DrawTarget<Color = Rgb565>,
 {
-    fill(lcd, 13, BIG_TOP, SCREEN_W - 13, BIG_FREQ_TOP + BIG_FREQ_H - BIG_TOP, BG);
+    fill(lcd, 13, BIG_TOP, SCREEN_W - 13, CHIP_TOP + 11 - BIG_TOP, BG);
     let baseline = BIG_TOP + 9;
     if app.channel_input_len() > 0 {
         draw_channel_number_input(lcd, app, baseline);
@@ -463,40 +475,44 @@ where
         text(lcd, channel_label(app, i).as_str(), &FONT_6X10, LABEL_X, baseline, SKY);
         let name = app.side_name_str(i);
         if app.side_is_channel_mode(i) && !name.is_empty() {
-            text(lcd, head(name, 12), &FONT_6X10, LABEL_X + 5 * SMALL_W, baseline, FG);
+            text(lcd, head(name, 18), &FONT_6X10, LABEL_X + 5 * SMALL_W, baseline, FG);
         }
     }
 
-    // links: Ton und Ablage
-    let tone = tone_mode_label(app.side_subaudio_tx(i), app.side_subaudio_rx(i));
-    text(lcd, tone, &FONT_5X8, 2, BIG_FREQ_TOP + 9, SKY);
-    let mut extra: TextBuf<4> = TextBuf::new();
-    if app.side_offset_hz(i) != 0 {
-        extra.write_str(match app.side_freq_dir(i) {
-            1 => "+",
-            2 => "-",
-            _ => "",
-        })
-        .ok();
-    }
-    if app.side_reversed(i) {
-        extra.write_str(" R").ok();
-    }
-    text(lcd, extra.as_str(), &FONT_5X8, 2, BIG_FREQ_TOP + 19, AMBER);
-
-    // Mitte: Frequenz groß
-    let base = BIG_FREQ_TOP + FONT_9X18.baseline as i32 + 3;
+    // Frequenz groß und fett, dahinter MHz und die Ablage (+600k)
+    let base = BIG_FREQ_TOP + FONT_9X18_BOLD.baseline as i32;
     let fg = if app.is_transmitting() { ALERT } else { FG };
     if app.freq_input_len() > 0 {
         draw_freq_input(lcd, app, base);
     } else {
         draw_frequency_at(lcd, shown_freq(app, i), FREQ_RIGHT, base, fg);
+        text(lcd, "MHz", &FONT_5X8, FREQ_RIGHT + 3, base, DIM);
+    }
+    let off = app.side_offset_hz(i);
+    if off != 0 && app.side_freq_dir(i) != 0 {
+        let mut o: TextBuf<8> = TextBuf::new();
+        o.write_str(if app.side_freq_dir(i) == 1 { "+" } else { "-" }).ok();
+        if off < 1_000_000 {
+            crate::ui::dec(&mut o, off / 1000, 0);
+            o.write_str("k").ok();
+        } else {
+            crate::ui::dec(&mut o, off / 1_000_000, 0);
+            o.write_str(".").ok();
+            crate::ui::dec(&mut o, off / 100_000 % 10, 0);
+            o.write_str("M").ok();
+        }
+        text_right(lcd, o.as_str(), &FONT_6X10, SCREEN_W - RIGHT_MARGIN, base, AMBER);
     }
 
-    // rechts: Bandbreite und Leistung des Kanals
-    chip(lcd, mode_label(app, i), BIG_FREQ_TOP, CHIP_BG, FG);
+    // Chips: Ton, Umkehr, Bandbreite, Leistung des Kanals
+    let mut x = FREQ_X;
+    x = chip(lcd, tone_mode_label(app.side_subaudio_tx(i), app.side_subaudio_rx(i)), x, CHIP_BG, SKY);
+    if app.side_reversed(i) {
+        x = chip(lcd, "R", x, AMBER, BG);
+    }
+    x = chip(lcd, mode_label(app, i), x, CHIP_BG, FG);
     let (p, bg) = power_chip(app, i);
-    chip(lcd, p, BIG_FREQ_TOP + 11, bg, BG);
+    chip(lcd, p, x, bg, BG);
 }
 
 fn draw_small<D>(lcd: &mut D, app: &app::App, i: usize)
@@ -505,10 +521,10 @@ where
 {
     fill(lcd, 13, SMALL_TOP, SCREEN_W - 13, 12, BG);
     let baseline = SMALL_TOP + 9;
-    text(lcd, channel_label(app, i).as_str(), &FONT_5X8, 15, baseline - 1, DIM);
+    text(lcd, channel_label(app, i).as_str(), &FONT_6X10, 15, baseline, DIM);
     let name = app.side_name_str(i);
     if app.side_is_channel_mode(i) && !name.is_empty() {
-        text(lcd, head(name, 8), &FONT_6X10, 37, baseline, FG);
+        text(lcd, head(name, 8), &FONT_6X10, 42, baseline, FG);
     }
     let f = shown_freq(app, i);
     let mut line: TextBuf<12> = TextBuf::new();
@@ -609,7 +625,7 @@ where
         fill(lcd, x, top - 2, SCREEN_W - x, h + 2, BG);
         text_right(lcd, v.as_str(), font, SCREEN_W - RIGHT_MARGIN, top + h - 1, color);
         // dBm in der Skalenzeile rechts
-        fill(lcd, CHIP_X - 1, SCALE_BASE - 7, SCREEN_W - CHIP_X + 1, 8, BG);
+        fill(lcd, DBM_X, SCALE_BASE - 7, SCREEN_W - DBM_X, 8, BG);
         text_right(lcd, d.as_str(), &FONT_5X8, SCREEN_W - RIGHT_MARGIN, SCALE_BASE, ACCENT);
     } else {
         if !d.as_str().is_empty() {
@@ -698,13 +714,13 @@ where
     let tail_w = tail.as_str().len() as i32 * SMALL_W;
     let x = right - tail_w - head_w;
 
-    text(lcd, head.as_str(), &FONT_9X18, x, baseline_y, color);
+    text(lcd, head.as_str(), &FONT_9X18_BOLD, x, baseline_y, color);
     text(
         lcd,
         tail.as_str(),
         &FONT_6X10,
         x + head_w,
-        baseline_y - FONT_9X18.baseline as i32 + FONT_6X10.baseline as i32,
+        baseline_y - FONT_9X18_BOLD.baseline as i32 + FONT_6X10.baseline as i32,
         color,
     );
 }
@@ -730,7 +746,7 @@ where
     text(
         lcd,
         buf.as_str(),
-        &FONT_9X18,
+        &FONT_9X18_BOLD,
         FREQ_RIGHT - w,
         baseline_y,
         AMBER,
@@ -825,14 +841,14 @@ where
 
 // status bar
 
-const FLAGS_W: i32 = 100;
+const FLAGS_W: i32 = SCREEN_W - RIGHT_MARGIN - icons::BATTERY_W - 2;
 
 fn draw_flags<D>(lcd: &mut D, app: &app::App)
 where
     D: DrawTarget<Color = Rgb565>,
 {
     fill(lcd, 0, 0, FLAGS_W, STATUS_HEIGHT, STATUS_BG);
-    let baseline = FONT_5X8.baseline as i32 + 2;
+    let baseline = FONT_6X10.baseline as i32 + 2;
 
     // Zustand links als Plakette wie beim N8-GD-88: RUHE, RX (grün), Sendezeit (rot)
     let mut x = 5 * SMALL_W + 6;
@@ -843,19 +859,25 @@ where
         let rx = app.is_monitor() || app.rssi_open();
         let (label, bg, fg) = if rx { ("RX", GREEN, STATUS_FG) } else { ("RUHE", STATUS_FG, STATUS_BG) };
         fill(lcd, 0, 0, x - 2, STATUS_HEIGHT, bg);
-        text(lcd, label, &FONT_6X10, 3, FONT_6X10.baseline as i32 + 2, fg);
-        for (on, label) in [(app.power_save_active(), "PS"), (app.dual_standby_enabled(), "DWR")] {
-            if on {
-                text(lcd, label, &FONT_5X8, x, baseline, STATUS_FG);
-                x += (label.len() as i32 + 1) * TINY_W;
-            }
+        text(lcd, label, &FONT_6X10, 3, baseline, fg);
+    }
+    // wo beim N8-GD-88 „DMR“ steht: Bandbreite und Leistung des aktiven Kanals
+    let m = app.master_index();
+    let (p, _) = power_chip(app, m);
+    for (on, label) in [
+        (true, mode_label(app, m)),
+        (true, p),
+        (app.dual_standby_enabled(), "DUAL"),
+        (app.vox_enabled(), "VOX"),
+        (app.power_save_active(), "PS"),
+    ] {
+        let w = label.len() as i32 * SMALL_W;
+        if on && x + w <= FLAGS_W {
+            text(lcd, label, &FONT_6X10, x, baseline, STATUS_FG);
+            x += w + SMALL_W;
         }
     }
-    if app.vox_enabled() {
-        text(lcd, "VOX", &FONT_5X8, x, baseline, STATUS_FG);
-        x += 4 * TINY_W;
-    }
-    if app.is_key_locked() {
+    if app.is_key_locked() && x + 8 <= FLAGS_W {
         icons::draw_padlock(lcd, x, 2, STATUS_FG);
     }
 }
@@ -894,30 +916,9 @@ fn draw_battery<D>(
     *last = Some(state);
     let (bars, cv) = state;
 
+    let _ = cv;
     let icon_x = SCREEN_W - RIGHT_MARGIN - icons::BATTERY_W;
-    fill(
-        lcd,
-        FLAGS_W,
-        0,
-        SCREEN_W - FLAGS_W,
-        STATUS_HEIGHT,
-        STATUS_BG,
-    );
-
-    let mut volts: TextBuf<8> = TextBuf::new();
-    crate::ui::dec(&mut volts, cv as u32 / 100, 0);
-    volts.write_str(".").ok();
-    crate::ui::dec(&mut volts, cv as u32 % 100, 2);
-    volts.write_str("V").ok();
-    let volts = volts.as_str();
-    text(
-        lcd,
-        volts,
-        &FONT_5X8,
-        icon_x - 4 - volts.len() as i32 * TINY_W,
-        FONT_5X8.baseline as i32 + 2,
-        STATUS_FG,
-    );
+    fill(lcd, FLAGS_W, 0, SCREEN_W - FLAGS_W, STATUS_HEIGHT, STATUS_BG);
     let charge = match bars {
         0 | 1 => ALERT,
         2 => AMBER,

@@ -1,4 +1,4 @@
-use embedded_graphics::mono_font::{ascii::FONT_9X18, MonoTextStyle};
+use embedded_graphics::mono_font::{ascii::FONT_9X18_BOLD, MonoTextStyle};
 use embedded_graphics::pixelcolor::Rgb565;
 use embedded_graphics::prelude::*;
 use embedded_graphics::primitives::{PrimitiveStyle, Rectangle};
@@ -14,7 +14,7 @@ where
         .draw(target)
         .ok();
 
-    let style = MonoTextStyle::new(&FONT_9X18, Rgb565::WHITE);
+    let style = MonoTextStyle::new(&FONT_9X18_BOLD, Rgb565::WHITE);
     Text::new("CPS", Point::new(64, 40), style)
         .draw(target)
         .ok();

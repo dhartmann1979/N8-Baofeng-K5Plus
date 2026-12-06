@@ -5,7 +5,7 @@ use bf5rh_abi::{
     ARENA_SIZE, BUILD_HASH, HANDOFF_SIZE, MAGIC,
 };
 use cortex_m::peripheral::{SCB, SYST};
-use embedded_graphics::mono_font::ascii::{FONT_5X8, FONT_6X10, FONT_9X18};
+use embedded_graphics::mono_font::ascii::{FONT_5X8, FONT_6X10, FONT_9X18_BOLD};
 use embedded_graphics::mono_font::{MonoFont, MonoTextStyleBuilder};
 use embedded_graphics::pixelcolor::{raw::RawU16, Rgb565};
 use embedded_graphics::prelude::*;
@@ -607,7 +607,7 @@ extern "C" fn api_draw_text(
     let fg = ci_color(fg);
     let bg = ci_color(bg);
     match font {
-        2 => draw_text_with_font(lcd, s, x, y, &FONT_9X18, fg, bg),
+        2 => draw_text_with_font(lcd, s, x, y, &FONT_9X18_BOLD, fg, bg),
         1 => draw_text_with_font(lcd, s, x, y, &FONT_6X10, fg, bg),
         _ => draw_text_with_font(lcd, s, x, y, &FONT_5X8, fg, bg),
     }
@@ -858,6 +858,9 @@ extern "C" fn api_settings_get(id: u16) -> u32 {
         5 => s.obs_lat as u32,
         6 => s.obs_lon as u32,
         7 => app.chip_id() as u32,
+        // N8: Firmware-Version für die System-Details der Einstellungs-App (Adresse und Länge)
+        8 => super::FIRMWARE_VERSION.as_ptr() as u32,
+        9 => super::FIRMWARE_VERSION.len() as u32,
         _ => 0,
     }
 }

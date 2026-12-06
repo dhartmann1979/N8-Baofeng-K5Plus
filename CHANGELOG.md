@@ -1,5 +1,23 @@
 # Änderungen
 
+## 0.12.1 – 2026-12-06
+
+Besser lesbar, mit klareren Icons – nach Daniels Rückmeldung zu 0.12.0.
+
+- **Statuszeile wie beim N8-GD-88:** Wo dort `DMR` steht, stehen jetzt **Bandbreite** (`FM`/`NFM`/`AM`) und **Leistung**
+  (`LOW`/`MID`/`HIGH` oder fest, z. B. `0.5W`) des aktiven Kanals, dazu `DUAL`, `VOX`, `PS` und das Schloss.
+- **Lesbarer:** Frequenz in fetter Schrift, links bündig mit `MHz` und Ablage (`-7.6M`, `+600k`); darunter eine
+  **Chipzeile** wie beim GD-88 (Ton, Umkehr, Bandbreite, Leistung in Farbe); größere Schrift beim schlanken Kanal.
+- **Icons klarer:** Die Kachel-Symbole werden geglättet vergrößert (EPX) statt treppig; **Satellit** und
+  **Ton-Suche** (jetzt eine Note) sind neu gezeichnet.
+- **System-Details** in *Einstellungen* → *System & Info*: `43 AKKU` (Spannung in Volt), `44 VER` (echte
+  Firmware-Version), `45 PLATINE` (Platine und Funkchip), `46 CHIPID`. Die Volt-Anzeige ist dafür aus der
+  Statuszeile gewandert. Die Info-Punkte sind reine Anzeige. Nummern jetzt 01–47 (`RESET` 47).
+- Absturzprotokoll schlichter gezeichnet (spart Platz). Firmware 61 212 Byte (Grenze 61 440).
+
+**Wichtig:** Nach dem Update im N8-Flasher **Apps + Startbild aufspielen** (die Einstellungs-App ist neu). Flashen
+ist endgültig.
+
 ## 0.12.0 – 2026-12-06
 
 Bereitschaftsanzeige und Menü wie beim Schwesterprojekt **N8-GD-88**.

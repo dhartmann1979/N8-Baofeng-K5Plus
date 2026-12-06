@@ -2,7 +2,7 @@ use super::{n8icons, TextBuf, SCREEN_H, SCREEN_W};
 use core::fmt::Write as _;
 use embedded_graphics::draw_target::DrawTarget;
 use embedded_graphics::mono_font::{
-    ascii::{FONT_6X10, FONT_9X18},
+    ascii::{FONT_6X10, FONT_9X18_BOLD},
     MonoTextStyle,
 };
 use embedded_graphics::pixelcolor::Rgb565;
@@ -36,7 +36,7 @@ const BOARD: &str = "NRF";
 #[cfg(not(feature = "nrf"))]
 const BOARD: &str = "YP07";
 
-const BIG_W: i32 = FONT_9X18.character_size.width as i32;
+const BIG_W: i32 = FONT_9X18_BOLD.character_size.width as i32;
 const SMALL_W: i32 = FONT_6X10.character_size.width as i32;
 
 fn fill<D>(lcd: &mut D, x: i32, y: i32, w: i32, h: i32, color: Rgb565)
@@ -66,7 +66,7 @@ where
     Text::new(
         s,
         Point::new(x, baseline),
-        MonoTextStyle::new(&FONT_9X18, color),
+        MonoTextStyle::new(&FONT_9X18_BOLD, color),
     )
     .draw(lcd)
     .ok();
@@ -103,20 +103,7 @@ fn draw_panel<D>(lcd: &mut D)
 where
     D: DrawTarget<Color = Rgb565>,
 {
-    n8icons::gradient(lcd, PANEL_X, PANEL_Y, PANEL_W, PANEL_H);
-    fill(lcd, PANEL_X + 1, PANEL_Y + 1, PANEL_W - 2, PANEL_H - 2, PANEL_BG);
-    // abgerundete Ecken
-    for (x, y) in [
-        (PANEL_X, PANEL_Y),
-        (PANEL_X + PANEL_W - 1, PANEL_Y),
-        (PANEL_X, PANEL_Y + PANEL_H - 1),
-        (PANEL_X + PANEL_W - 1, PANEL_Y + PANEL_H - 1),
-    ] {
-        fill(lcd, x, y, 1, 1, BG);
-    }
-    for i in 1..3 {
-        fill(lcd, PANEL_X + 6, PANEL_Y + i * ROW_H + 1, PANEL_W - 12, 1, HAIR);
-    }
+    fill(lcd, PANEL_X, PANEL_Y, PANEL_W, PANEL_H, PANEL_BG);
 }
 
 /// Eine Zeile im Display: Feldname klein links, Wert groß rechtsbündig.

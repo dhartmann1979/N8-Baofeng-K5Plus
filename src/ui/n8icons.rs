@@ -105,35 +105,35 @@ pub static CHANNELS: Icon = Icon {
 pub static SATELLITE: Icon = Icon {
     color: N8_PURPLE,
     rows: art(&[
-        "###         ",
-        "####        ",
-        " ####       ",
-        "  ## ##     ",
+        "      #     ",
+        "     #      ",
         "    ####    ",
-        "   ######   ",
+        "### #### ###",
+        "# # #  # # #",
+        "############",
+        "# # #  # # #",
+        "### #### ###",
         "    ####    ",
-        "     ## ##  ",
-        "       #### ",
-        "  #     ####",
-        "  # #    ###",
-        "  # # #     ",
+        "     ##     ",
+        "    #  #    ",
+        "            ",
     ]),
 };
 
 pub static SCAN_TONE: Icon = Icon {
     color: N8_GREEN,
     rows: art(&[
-        "            ",
-        "  ##        ",
-        " #  #       ",
-        "#    #      ",
-        "#    #     #",
-        "      #    #",
-        "      #   # ",
-        "       #  # ",
-        "        ##  ",
-        "            ",
-        "# # # # # # ",
+        "    ########",
+        "    ########",
+        "    #      #",
+        "    #      #",
+        "    #      #",
+        "    #      #",
+        "    #      #",
+        "  ###    ###",
+        " ####   ####",
+        " ####   ####",
+        "  ##     ## ",
         "            ",
     ]),
 };
@@ -334,19 +334,23 @@ pub fn for_group(tag: u8) -> Option<&'static Icon> {
     })
 }
 
-/// Icon zum Namen einer App (wie er im Menü steht).
-pub fn for_app(name: &str) -> Option<&'static Icon> {
-    Some(match name {
-        "" | "EMPTY" => return None,
-        "FM" => &FM,
-        "CHANMGR" => &CHANNELS,
-        "SATELLITE" => &SATELLITE,
-        "SCANQT" => &SCAN_TONE,
-        "SEARCH" => &SEARCH,
-        "SETTINGS" => &SETTINGS,
-        "SPECTRUM" => &SPECTRUM,
-        _ => &APP,
-    })
+/// Apps im Menü: interner Name, deutscher Kachelname (`|` = Umbruch), Icon
+static APPS: [(&str, &str, &Icon); 7] = [
+    ("FM", "UKW-|Radio", &FM),
+    ("CHANMGR", "Kanaele", &CHANNELS),
+    ("SATELLITE", "Satel-|lit", &SATELLITE),
+    ("SCANQT", "Ton-|Suche", &SCAN_TONE),
+    ("SEARCH", "Such-|lauf", &SEARCH),
+    ("SETTINGS", "Ein-|stellen", &SETTINGS),
+    ("SPECTRUM", "Spek-|trum", &SPECTRUM),
+];
+
+/// Icon und deutscher Kachelname zum Namen einer App (wie er im Menü steht).
+pub fn for_app(name: &str) -> Option<(&'static Icon, &'static str)> {
+    if name.is_empty() || name == "EMPTY" {
+        return None;
+    }
+    Some(APPS.iter().find(|a| a.0 == name).map_or((&APP, ""), |a| (a.2, a.1)))
 }
 
 /// Zeichnet ein Icon; `color` überschreibt die Icon-Farbe (z. B. weiß auf Blau).
@@ -363,18 +367,30 @@ where
     lcd.draw_iter(pixels).ok();
 }
 
-/// Icon in doppelter Größe (24×24) für das Kachelmenü.
+/// Icon in doppelter Größe (24×24) für das Kachelmenü. Vergrößert mit EPX (Scale2x):
+/// Schrägen werden glatt statt treppig, damit die Symbole auf 160×128 klar erkennbar sind.
 pub fn draw2<D>(lcd: &mut D, icon: &Icon, x: i32, y: i32, color: Option<Rgb565>)
 where
     D: DrawTarget<Color = Rgb565>,
 {
     let c = color.unwrap_or(icon.color);
-    let pixels = icon.rows.iter().enumerate().flat_map(move |(dy, row)| {
-        (0..SIZE * 4).filter_map(move |k| {
-            let (dx, q) = (k / 4, k % 4);
-            (row & (1 << (11 - dx)) != 0)
-                .then(|| Pixel(Point::new(x + dx * 2 + (q & 1), y + dy as i32 * 2 + (q >> 1)), c))
-        })
+    let at = |cx: i32, cy: i32| -> bool {
+        (0..SIZE).contains(&cx) && (0..SIZE).contains(&cy) && icon.rows[cy as usize] & (1 << (11 - cx)) != 0
+    };
+    let pixels = (0..SIZE * SIZE * 4).filter_map(move |k| {
+        let (cell, q) = (k / 4, k % 4);
+        let (cx, cy) = (cell % SIZE, cell / SIZE);
+        let p = at(cx, cy);
+        let (a, b, l, d) = (at(cx, cy - 1), at(cx + 1, cy), at(cx - 1, cy), at(cx, cy + 1));
+        // Viertel 0 oben links, 1 oben rechts, 2 unten links, 3 unten rechts
+        let on = match q {
+            0 if l == a && l != d && a != b => a,
+            1 if a == b && a != l && b != d => b,
+            2 if d == l && d != b && l != a => l,
+            3 if b == d && b != a && d != l => d,
+            _ => p,
+        };
+        on.then(|| Pixel(Point::new(x + cx * 2 + (q & 1), y + cy * 2 + (q >> 1)), c))
     });
     lcd.draw_iter(pixels).ok();
 }

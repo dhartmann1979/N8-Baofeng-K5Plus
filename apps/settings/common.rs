@@ -427,7 +427,9 @@ pub enum SettingItem {
     FLock,
     Lat,
     Lon,
+    Akku,
     Info,
+    Board,
     ChipId,
     Reset,
 }
@@ -445,7 +447,7 @@ pub enum SettingsGroup {
 }
 
 /// Einträge je Gruppe (alle Segmente müssen das wissen, um durchgehend zu nummerieren).
-pub const GROUP_LEN: [usize; 8] = [11, 5, 2, 9, 2, 6, 2, 8];
+pub const GROUP_LEN: [usize; 8] = [11, 5, 2, 9, 2, 6, 2, 10];
 
 pub const SETTINGS_GROUPS: [SettingsGroup; 8] = [
     SettingsGroup::Radio,
@@ -469,7 +471,7 @@ impl SettingsGroup {
             SettingsGroup::Display => "\x04ANZEIGE",
             SettingsGroup::Keys => "\x05TASTEN",
             SettingsGroup::Ani => "\x06KENNUNG (ANI)",
-            SettingsGroup::System => "\x07SYSTEM",
+            SettingsGroup::System => "\x07SYSTEM & INFO",
         }
     }
 
@@ -493,7 +495,7 @@ impl SettingsGroup {
             SettingsGroup::Display => "Licht, Tastensperre",
             SettingsGroup::Keys => "Seitentasten belegen",
             SettingsGroup::Ani => "Kennung beim Senden",
-            SettingsGroup::System => "Band, Ort, Reset, Info",
+            SettingsGroup::System => "Band, Ort, Akku, Version",
         }
     }
 
@@ -524,7 +526,7 @@ impl SettingsGroup {
             SettingsGroup::Ani => &[AniTx, AniCall],
             #[cfg(feature = "g_system")]
             SettingsGroup::System => &[
-                FLock, Lat, Lon, BattCal, BootSnd, Info, ChipId,
+                FLock, Lat, Lon, BattCal, BootSnd, Akku, Info, Board, ChipId,
                 Reset,
             ],
             #[allow(unreachable_patterns)]
@@ -627,7 +629,11 @@ impl SettingItem {
             #[cfg(feature = "g_system")]
             BootSnd => "BOOTSND",
             #[cfg(feature = "g_system")]
+            Akku => "AKKU",
+            #[cfg(feature = "g_system")]
             Info => "VER",
+            #[cfg(feature = "g_system")]
+            Board => "PLATINE",
             #[cfg(feature = "g_system")]
             ChipId => "CHIPID",
             #[cfg(feature = "g_system")]
@@ -727,7 +733,11 @@ impl SettingItem {
             #[cfg(feature = "g_system")]
             BootSnd => "Startmelodie",
             #[cfg(feature = "g_system")]
+            Akku => "Akkuspannung jetzt",
+            #[cfg(feature = "g_system")]
             Info => "Firmware-Version",
+            #[cfg(feature = "g_system")]
+            Board => "Platine, Funkchip",
             #[cfg(feature = "g_system")]
             ChipId => "Funkchip-Kennung",
             #[cfg(feature = "g_system")]
@@ -735,6 +745,14 @@ impl SettingItem {
             #[allow(unreachable_patterns)]
             _ => "",
         }
+    }
+
+    /// nur Anzeige (System-Details), nichts zu speichern
+    fn is_info(self) -> bool {
+        matches!(
+            self,
+            SettingItem::Info | SettingItem::Akku | SettingItem::Board | SettingItem::ChipId
+        )
     }
 
     fn is_scalar(self) -> bool {
@@ -745,6 +763,8 @@ impl SettingItem {
                 | SettingItem::Lat
                 | SettingItem::Lon
                 | SettingItem::Info
+                | SettingItem::Akku
+                | SettingItem::Board
                 | SettingItem::ChipId
                 | SettingItem::Reset
         )
@@ -816,7 +836,6 @@ pub struct ItemsState {
     index: usize,
     editing: bool,
     snapshot: i32,
-    info_page: u8,
     settings: Settings,
     side_cfg: SideCfg,
     offset_input: DigitInput<7>,
@@ -834,7 +853,6 @@ impl ItemsState {
             index: 0,
             editing: false,
             snapshot: 0,
-            info_page: 0,
             settings: read_settings(api),
             side_cfg: read_side_cfg(api),
             offset_input: DigitInput::new(),
@@ -1022,9 +1040,7 @@ fn dispatch_items_scalar(
                 } else {
                     (st.index + 1) % len
                 };
-            } else if item == SettingItem::Info {
-                st.info_page ^= 1;
-            } else if item != SettingItem::Reset {
+            } else if item != SettingItem::Reset && !item.is_info() {
                 adjust(api, st, item, up);
             }
         }
@@ -1057,8 +1073,7 @@ fn dispatch_items_scalar(
                 (api.factory_reset)();
             } else {
                 st.editing = false;
-                if item != SettingItem::Info
-                    && item != SettingItem::ChipId
+                if !item.is_info()
                     && !item.is_side_cfg()
                 {
                     commit_settings(api, &st.settings);
@@ -1067,8 +1082,7 @@ fn dispatch_items_scalar(
         }
         KEY_EXIT if kind == KIND_SINGLE => {
             if st.editing {
-                if item != SettingItem::Info
-                    && item != SettingItem::ChipId
+                if !item.is_info()
                     && item != SettingItem::Reset
                 {
                     apply(api, st, item, st.snapshot);
@@ -1332,8 +1346,6 @@ fn current_value(api: &Api, st: &ItemsState, item: SettingItem) -> i32 {
         Lat => st.settings.obs_lat,
         #[cfg(feature = "g_system")]
         Lon => st.settings.obs_lon,
-        #[cfg(feature = "g_system")]
-        Info => st.info_page as i32,
 
         #[allow(unreachable_patterns)]
         _ => 0,
@@ -1610,6 +1622,19 @@ impl<'a> Out<'a> {
     }
 }
 
+/// Akkuspannung mit dem Abgleich (`BATCAL`), z. B. 8.12V
+#[cfg(feature = "g_system")]
+fn battery_text(api: &Api, st: &ItemsState, out: &mut [u8]) -> usize {
+    let raw12 = (api.battery_raw12_avg)() as u32;
+    let cv = raw12 * BATTERY_CAL_REFERENCE_CV / (st.settings.battery_cal_raw as u32).max(1);
+    let mut w = Out::new(out);
+    w.u32(cv / 100, 1);
+    w.byte(b'.');
+    w.u32(cv % 100, 2);
+    w.str("V");
+    w.len
+}
+
 fn value_text_for(
     api: &Api,
     st: &ItemsState,
@@ -1650,13 +1675,23 @@ fn value_text_for(
     match item {
         #[cfg(feature = "g_system")]
         Info => {
-            let s = if st.info_page == 0 {
-                "K5PLUS"
-            } else {
-                "N8-K5PLUS"
-            };
-            write_str(out, s)
+            // echte Firmware-Version aus dem Kern (z. B. v0.12.1), sonst die Kennung
+            let (p, n) = ((api.settings_get)(8) as usize, (api.settings_get)(9) as usize);
+            if p == 0 {
+                return 0; // ältere Firmware ohne Versionsabfrage
+            }
+            let v: &[u8] = unsafe { core::slice::from_raw_parts(p as *const u8, n.min(18)) };
+            let n = v.len().min(out.len());
+            out[..n].copy_from_slice(&v[..n]);
+            n
         }
+        #[cfg(feature = "g_system")]
+        Akku => battery_text(api, st, out),
+        #[cfg(feature = "g_system")]
+        Board => write_str(
+            out,
+            if (api.settings_get)(7) == 0x4829 { "YP07 FD6818B" } else { "NRF FD6818" },
+        ),
         #[cfg(feature = "g_system")]
         ChipId => {
             const HEX: &[u8; 16] = b"0123456789ABCDEF";
@@ -1679,17 +1714,7 @@ fn value_text_for(
         #[cfg(feature = "g_system")]
         BootSnd => on_off(out, current_value(api, st, item)),
         #[cfg(feature = "g_system")]
-        BattCal => {
-            let raw12 = (api.battery_raw12_avg)() as u32;
-            let cv = raw12 * BATTERY_CAL_REFERENCE_CV
-                / (st.settings.battery_cal_raw as u32).max(1);
-            let mut w = Out::new(out);
-            w.u32(cv / 100, 1);
-            w.byte(b'.');
-            w.u32(cv % 100, 2);
-            w.str("V");
-            w.len
-        }
+        BattCal => battery_text(api, st, out),
         #[cfg(feature = "g_system")]
         Lat | Lon => {
             let is_lat = item == Lat;

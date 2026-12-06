@@ -2,14 +2,14 @@
 title: "N8-K5Plus"
 subtitle: "Handbuch – offene Firmware im N8-Design für das Baofeng K5Plus"
 lang: de
-version: "0.12.0"
+version: "0.12.1"
 ---
 
 <p align="center"><img src="../../../assets/brand/n8-k5plus-banner.png" width="520" alt="N8 K5Plus"></p>
 
 # N8-K5Plus – Handbuch
 
-Version 0.12.0 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
+Version 0.12.1 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
 
 Dieses Handbuch beschreibt alles vom Prüfen des Geräts bis zum ersten Durchgang. Wer nur schnell
 loslegen will, findet die Kurzfassung in der [Anleitung](../../anleitung/de/README.md). Als PDF liegt
@@ -75,7 +75,7 @@ Speicher des Funkgeräts – zum Beispiel UKW-Radio, Spektrumanzeige oder Satell
 | Töne | CTCSS und DCS getrennt für Senden und Empfang, Ton-Suche als App |
 | Relais | Ablage (+/−), Umkehr (Reverse), 1750-Hz-Ruf (RTONE) |
 | Sicherheit | Senden ab Werk nur in den Amateurfunkbändern (CE HAM), Sendesperre, Tastensperre, Sendezeitbegrenzung |
-| Anzeige | VFO A groß, VFO B schlank, je Kanal S-Meter (S0–S9+dB, dBm), FM/NFM und Leistung, Mikrofonpegel und Sendezeit, Akkuspannung, Kanalnamen |
+| Anzeige | VFO A groß, VFO B schlank, je Kanal S-Meter (S0–S9+dB, dBm), FM/NFM und Leistung, Mikrofonpegel und Sendezeit, Akku-Symbol (Volt in den System-Details), Kanalnamen |
 | Apps | UKW-Radio, Kanalverwaltung, Satelliten, Ton-Suche, Frequenzsuche, Einstellungen, Spektrum |
 
 ---
@@ -524,9 +524,9 @@ Seit 0.12.0 ist die Anzeige aufgebaut wie beim **N8-GD-88**: Die **aktive Seite*
 
 | Bereich | Bedeutung |
 |---|---|
-| Statuszeile | in N8-Blau. Links der Zustand: `RUHE`, `RX` grün beim Empfang, beim Senden die Sendezeit rot. Danach `DWR` bei Zweikanal-Überwachung, `PS` Stromsparen, `VOX`, Schloss bei Tastensperre; rechts Akkuspannung und -symbol |
-| **großer Kanal** (oben) | Kennung `A`/`B` (N8-Blau, grün bei Empfang, rot beim Senden), `VFO` oder Kanalnummer `M001` und der **Kanalname**. Darunter die **Frequenz groß**, links Ton (`Tone`, `TSQL`, `DTCS` …), Ablage (`+`/`−`) und `R` bei Umkehr |
-| Chips rechts | oben die **Bandbreite** `FM` (breit) oder `NFM` (schmal), im Flugfunk `AM`; darunter die **Leistung des Kanals**: `LOW` grün, `MID` gelb, `HIGH` rot oder die feste Leistung wie `0.5W` blau |
+| Statuszeile | in N8-Blau wie beim N8-GD-88. Links der Zustand: `RUHE`, `RX` grün beim Empfang, beim Senden die Sendezeit rot. Danach – wo beim GD-88 `DMR` steht – die **Bandbreite** (`FM`, `NFM`, im Flugfunk `AM`) und die **Leistung** (`LOW`/`MID`/`HIGH` oder fest, z. B. `0.5W`) des aktiven Kanals, dann `DUAL` bei Zweikanal-Überwachung, `VOX`, `PS` Stromsparen und das Schloss bei Tastensperre; rechts das Akkusymbol. Die Spannung in Volt steht seit 0.12.1 in den System-Details (Kapitel 9.8) |
+| **großer Kanal** (oben) | Kennung `A`/`B` (N8-Blau, grün bei Empfang, rot beim Senden), `VFO` oder Kanalnummer `M001` und der **Kanalname**. Darunter die **Frequenz groß und fett**, dahinter `MHz` und rechts die Ablage (z. B. `-7.6M`, `+600k`) |
+| Chipzeile | wie beim N8-GD-88 unter der Frequenz: Ton (`Tone`, `TSQL`, `DTCS` …), `R` bei Umkehr, Bandbreite und die **Leistung** in Farbe (`LOW` grün, `MID` gelb, `HIGH` rot, feste Leistung blau) |
 | **S-Meter groß** | Skala `1 3 5 7 9 +20` wie am Original-Meter, 13 Segmente (grün bis S9, gelb/rot darüber). Rechts die S-Stufe (`S0` … `S9`, `S9+12` = 12 dB über S9) und darüber der Pegel in **dBm**. Beim Senden zeigt `M` rot den Mikrofonpegel und rechts `TX` |
 | **schlanker Kanal** (unten) | Kennung, `VFO`/Kanalnummer, Name, Frequenz und ein **eigenes schmales S-Meter** mit S-Stufe und dBm. Ohne Doppelempfang wird dort nicht gemessen (`--`) |
 | Signalzeile | `Empfang auf A -81dBm` grün, solange ein Signal da ist; danach `Zuletzt B -28dBm`, das über 60 s von Weiß zu Grau verblasst; `Senden auf A` rot beim Senden, `Noch kein Signal` am Anfang. Im DTMF-Wählmodus stehen hier die gewählten Ziffern |
@@ -682,7 +682,7 @@ SEARCH.
 *N8 MENU* → **SETTINGS**. Die Einstellungen sind in **acht Gruppen mit N8-Symbolen** geteilt – die Gruppen
 erscheinen ebenfalls als Kachelmenü mit Nummern und Namen (seit 0.12.0 wie beim N8-GD-88, **Ziffer 1–8**
 öffnet eine Gruppe direkt), die Einstellungen darin als Liste; jede
-Einstellung hat eine **feste Nummer** (01–45), und die **Hilfezeile** unten erklärt auf Deutsch, was der
+Einstellung hat eine **feste Nummer** (01–47), und die **Hilfezeile** unten erklärt auf Deutsch, was der
 gewählte Punkt tut. In einer Liste mit **▲/▼** wählen, mit **MENU** ändern (`^ Wert v` erscheint),
 mit **▲/▼** den Wert wählen, **MENU** speichert, **EXIT** bricht ab bzw. geht zurück.
 Die Auswahl ist seit 0.11.0 eine N8-blaue Zeile mit schwarzer Schrift (wie beim N8-GD-88), Werte stehen in Himmelblau, feine Linien trennen die Zeilen,
@@ -702,7 +702,7 @@ und rechts zeigt ein schmaler Rollbalken, wo man in längeren Listen gerade ist 
 | 28–29 | **ANZEIGE** | Licht, Tastensperre |
 | 30–35 | **TASTEN** | Seitentasten belegen |
 | 36–37 | **KENNUNG (ANI)** | Kennung beim Senden |
-| 38–45 | **SYSTEM** | Sendebereich, Standort, Akku, Startmelodie, Info, Reset |
+| 38–47 | **SYSTEM & INFO** | Sendebereich, Standort, Akku-Abgleich, Startmelodie, **System-Details** (Akku, Version, Platine, Funkchip), Reset |
 
 ### 9.1 FUNK
 
@@ -783,7 +783,7 @@ das N8-Menü mit Hinweis.
 
 `ANI-TX` sendet beim Drücken der PTT eine Kennung, `CALL` legt sie fest.
 
-### 9.8 SYSTEM
+### 9.8 SYSTEM & INFO (System-Details)
 
 <p align="center"><img src="../../screenshots/einstellungen-system.png" width="240" alt="Einstellungen SYSTEM"></p>
 
@@ -793,8 +793,10 @@ das N8-Menü mit Hinweis.
 | `LAT`, `LON` | eigener Standort für die Satelliten-App |
 | `BATCAL` | Akkuanzeige abgleichen |
 | `BOOTSND` | Startmelodie |
-| `VER` | Modell und Firmware (`K5PLUS` / `N8-K5PLUS`) |
-| `CHIPID` | Kennung des Funkchips (`0x4829` = FD6818B) |
+| `AKKU` (43) | **Akkuspannung jetzt** in Volt (mit dem Abgleich aus `BATCAL`) – seit 0.12.1 hier statt in der Statuszeile |
+| `VER` (44) | **Firmware-Version**, z. B. `v0.12.1` |
+| `PLATINE` (45) | Platine und Funkchip: `YP07 FD6818B` oder `NRF FD6818` |
+| `CHIPID` (46) | Kennung des Funkchips (`0x4829` = FD6818B) |
 | `RESET` | Einstellungen zurücksetzen |
 
 > **`FLOCK = CE+PMR/FN` – Senden auf PMR446 und Freenet.** Zusätzlich zu CE HAM darf das Gerät dann auf den
