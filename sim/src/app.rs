@@ -66,7 +66,7 @@ impl Side {
     }
     const fn chan(n: u16, name: &'static str, freq_hz: u32) -> Self {
         let mut s = Side::vfo(freq_hz);
-        s.channel = Some(n);
+        s.channel = Some(n - 1); // n = angezeigte Kanalnummer (ab 1), gespeichert wird der Platz
         s.name = name;
         s
     }

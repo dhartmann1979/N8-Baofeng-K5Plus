@@ -2,14 +2,14 @@
 title: "N8-K5Plus"
 subtitle: "Handbuch – offene Firmware im N8-Design für das Baofeng K5Plus"
 lang: de
-version: "0.14.1"
+version: "0.14.2"
 ---
 
 <p align="center"><img src="../../../assets/brand/n8-k5plus-banner.png" width="520" alt="N8 K5Plus"></p>
 
 # N8-K5Plus – Handbuch
 
-Version 0.14.1 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
+Version 0.14.2 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
 
 Dieses Handbuch beschreibt alles vom Prüfen des Geräts bis zum ersten Durchgang. Wer nur schnell
 loslegen will, findet die Kurzfassung in der [Anleitung](../../anleitung/de/README.md). Als PDF liegt
@@ -577,7 +577,7 @@ PTT eine rote Karte **SENDEN GESPERRT**. Das gelbe Schloss oben links zeigt die 
 |---|---|---|
 | **PTT** | senden, solange gedrückt | – |
 | **0–9** | Frequenz (VFO) bzw. Kanalnummer eingeben – nach der letzten Ziffer wird übernommen | – |
-| **▲ / ▼** | Frequenz um einen Schritt bzw. nächster Kanal | schnell durchlaufen |
+| **▲ / ▼** | Frequenz um einen Schritt bzw. nächster Kanal | nach 1 s ein Schritt, ab 1,5 s schnell durchlaufen |
 | **MENU** | **N8-Menü** öffnen; bei begonnener Kanaleingabe übernehmen | – |
 | **EXIT** | Eingabe löschen; im Menü zurück | im DTMF-Wählmodus: beenden |
 | **V/M** | zwischen VFO und Kanalbetrieb wechseln | – |
@@ -600,9 +600,15 @@ Schritten (`STEP`) weiterdrehen.
 
 ### 7.2 Kanäle
 
-Mit **V/M** in den Kanalbetrieb (`M001` …). Kanalnummer dreistellig eingeben oder mit **▲/▼** wählen.
-Kanäle anlegen, umbenennen und löschen geht in der App **CHANMGR** (Kapitel 8). Angezeigt werden immer
+Mit **V/M** in den Kanalbetrieb. Kanalnummer dreistellig eingeben (`0 0 1` = Kanal 1) oder kurz mit
+**MENU** übernehmen (`1` **MENU** = Kanal 1), oder mit **▲/▼** wählen – leere Plätze werden übersprungen,
+nach dem letzten belegten Kanal geht es wieder bei dem ersten weiter.
+Kanäle anlegen, umbenennen und löschen geht in der App **CHANMGR** (Kapitel 8.3). Angezeigt werden immer
 Kanalname und Frequenz.
+
+**Seit 0.14.2 zählen die Kanäle überall ab 1** – am Gerät, in der Kanalverwaltung und im Kanal-Editor des
+N8-Flashers ist *Kanal 1* derselbe Speicherplatz (vorher zeigte das Gerät ihn als `0`). Und ▲/▼ springen
+nicht mehr gelegentlich zwei Kanäle weiter (Tastenprellen, siehe 8.3).
 
 ### 7.3 Relais
 
@@ -760,6 +766,30 @@ und Pegel des Spitzenwerts, beim Mithören `RX` in Grün; die zweite Zeile zeigt
   Messung und jedem Bild zusätzlich 2 ms zu warten – der Analyzer misst damit gut die Hälfte mehr pro Sekunde.
 - Der **Wasserfall** wird in Scheiben von 8 Zeilen gezeichnet statt in einem Stück – die Kurve stockt nicht
   mehr, wenn ein Durchlauf fertig ist.
+
+### 8.3 Kanalverwaltung (CHANMGR, seit 0.14.2 mit Nummern)
+
+Die App **CHANMGR** (Kachel 2) zeigt alle belegten Kanäle als Liste: vorn die **Kanalnummer ab 1** (wie im
+Kanal-Editor), dahinter der Name – hat ein Kanal keinen Namen, steht dort die Frequenz. Leere Plätze fehlen
+in der Liste, deshalb können Nummern springen (z. B. `003`, `005`). Ganz unten steht **+ NEW** für einen neuen Kanal.
+
+<p align="center">
+  <img src="../../screenshots/kanalliste.png" width="240" alt="Kanalliste: Anfang mit Kanal 1">
+  <img src="../../screenshots/kanalliste-ende.png" width="240" alt="Kanalliste: Ende mit + NEW">
+</p>
+
+| Taste | Wirkung |
+|---|---|
+| **▲ / ▼** | einen Eintrag weiter – kurz, lang (1 s) und im Dauerlauf (ab 1,5 s). Über **+ NEW** hinaus geht es oben weiter |
+| **MENU** | Kanal öffnen (Frequenz, Ablage, Töne, Leistung, Name …, unten *SAVE*/*DELETE*) bzw. auf **+ NEW** neuen Kanal anlegen |
+| **EXIT** | zurück ins Menü |
+
+**Was 0.14.2 repariert:** Die Tasten wurden nur zweimal hintereinander (etwa alle 2 ms) abgefragt. Prellte eine
+Taste beim Loslassen etwas länger, zählte das als zweiter Druck – ▲/▼ sprangen dann ab und zu **zwei Kanäle**
+weiter, und oben in der Liste landete man statt auf Kanal 1 gleich bei **+ NEW** am Ende. Jetzt muss eine Taste
+**20 ms ruhig** anstehen, bevor sie zählt. Außerdem ging ein Druck von 1 bis 1,5 s ganz verloren; jetzt
+schaltet auch er einen Schritt. Der Simulator spielt die Liste bei jedem Build mit ▲/▼ durch und bricht ab,
+wenn ein Kanal fehlt oder Kanal 1 nicht erreichbar ist.
 
 ## 9. Einstellungen
 

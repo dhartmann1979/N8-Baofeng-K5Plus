@@ -423,7 +423,7 @@ where
 fn channel_label(app: &app::App, i: usize) -> TextBuf<8> {
     let mut label: TextBuf<8> = TextBuf::new();
     if app.side_is_channel_mode(i) {
-        crate::ui::dec(&mut label, app.side_channel_num(i) as u32, 0);
+        crate::ui::dec(&mut label, app.side_channel_num(i) as u32 + 1, 0);
     } else {
         label.write_str("VFO").ok();
     }

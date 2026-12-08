@@ -76,6 +76,10 @@ mod aprs_app;
 #[path = "../../apps/spectrum/src/main.rs"]
 mod spectrum_app;
 
+/// Kanalverwaltung (apps/chanmgr): im Simulator mit Tastendrücken durchgespielt (Kanalliste).
+#[path = "../../apps/chanmgr/src/main.rs"]
+mod chanmgr_app;
+
 mod app_host {
     use super::Frame;
     use bf5rh_abi::Api;
@@ -165,7 +169,61 @@ mod app_host {
         api.fmt_u32 = fmt_u32;
         api.fmt_freq = fmt_freq;
         api.draw_line = draw_line;
+        api.chan_read = chan_read;
+        api.draw_list = draw_list;
         api
+    }
+
+    /// Kanalspeicher für die Kanalverwaltung: (Platz, 32 Byte); fehlende Plätze sind leer.
+    pub static mut CHANNELS: Vec<(u16, [u8; 32])> = Vec::new();
+
+    extern "C" fn chan_read(num: u16, out: *mut u8, len: u16) -> bool {
+        let chans = unsafe { &*core::ptr::addr_of!(CHANNELS) };
+        match chans.iter().find(|c| c.0 == num) {
+            Some((_, b)) if len >= 32 => {
+                unsafe { core::ptr::copy_nonoverlapping(b.as_ptr(), out, 32) };
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// Wie `api_draw_list` der Firmware: Zeilen ab `window_start`, gezeichnet vom Listen-Code.
+    struct Buf<'a> { rows: &'a [bf5rh_abi::ListRow], start: usize, total: usize }
+    impl Buf<'_> {
+        fn row(&self, i: usize) -> Option<&bf5rh_abi::ListRow> {
+            i.checked_sub(self.start).and_then(|k| self.rows.get(k))
+        }
+    }
+    fn cstr(b: &[u8]) -> &str {
+        let end = b.iter().position(|&c| c == 0).unwrap_or(b.len());
+        core::str::from_utf8(&b[..end]).unwrap_or("")
+    }
+    impl crate::ui::list::ListSource for Buf<'_> {
+        fn row_count(&mut self) -> usize { self.total }
+        fn label(&mut self, i: usize, w: &mut dyn core::fmt::Write) {
+            if let Some(r) = self.row(i) { let _ = w.write_str(cstr(&r.label)); }
+        }
+        fn value(&mut self, i: usize, w: &mut dyn core::fmt::Write) -> bool {
+            match self.row(i) {
+                Some(r) if r.has_value => { let _ = w.write_str(cstr(&r.value)); true }
+                _ => false,
+            }
+        }
+    }
+
+    /// Zuletzt gezeichnete Liste (Fenster-Anfang, Auswahl, Anzahl, Beschriftungen) zum Prüfen.
+    pub static mut LAST_LIST: (usize, usize, usize, Vec<String>) = (0, 0, 0, Vec::new());
+
+    extern "C" fn draw_list(title: *const u8, tlen: u16, rows: *const bf5rh_abi::ListRow, n: u16,
+                            start: u16, sel: u16, total: u16, arrows: bool) {
+        let t = unsafe { core::slice::from_raw_parts(title, tlen as usize) };
+        let rows = unsafe { core::slice::from_raw_parts(rows, n as usize) };
+        let labels = rows.iter().map(|r| cstr(&r.label).to_string()).collect();
+        unsafe { LAST_LIST = (start as usize, sel as usize, total as usize, labels) };
+        let mut src = Buf { rows, start: start as usize, total: total as usize };
+        let mut cache = crate::ui::list::Cache::new();
+        crate::ui::list::draw_list(frame(), cstr(t), &mut src, sel as usize, arrows, &mut cache);
     }
 }
 
@@ -320,10 +378,82 @@ fn main() {
         f.save(&out.join(format!("{name}.png")), scale);
     }
 
+    // Kanalliste (Kanalverwaltung): echte App, mit ▲/▼ durchgeschaltet und geprüft
+    kanalliste(out, scale);
+
     // Bereitschaftsanzeige in verschiedenen Lagen
     for (name, scene) in app::scenes() {
         let mut f = Frame::new();
         ui::render_standby(&mut f, &scene);
         f.save(&out.join(format!("{name}.png")), scale);
     }
+}
+
+/// Spielt die Kanalverwaltung mit Tastendrücken durch: jeder belegte Kanal muss mit ▼ der Reihe
+/// nach kommen (keiner übersprungen), ▲ führt zurück bis Kanal 1. Bricht sonst ab.
+fn kanalliste(out: &Path, scale: usize) {
+    use bf5rh_abi::AppEvent;
+    const KIND_SINGLE: u8 = 2;
+    const KIND_LONG: u8 = 3;
+    const KIND_REPEAT: u8 = 4;
+    const UP: u8 = 14;
+    const DOWN: u8 = 15;
+    fn chan(hz: u32, name: &str) -> [u8; 32] {
+        let mut b = [0u8; 32];
+        let d = hz / 10;
+        let bcd = |v: u32| (((v / 10) << 4) | (v % 10)) as u8;
+        let f = [bcd(d % 100), bcd(d / 100 % 100), bcd(d / 10_000 % 100), bcd(d / 1_000_000)];
+        b[0..4].copy_from_slice(&f);
+        b[4..8].copy_from_slice(&f);
+        b[8..12].fill(0);
+        b[12] = 0x1f;
+        b[15] = 0x40;
+        for (i, c) in name.bytes().take(12).enumerate() { b[20 + i] = c; }
+        b
+    }
+    // Plätze mit Lücken, Platz 0 = Kanal 1 (wie im Kanal-Editor)
+    let names: [(u16, u32, &str); 14] = [
+        (0, 145_500_000, "S20 ANRUF"), (1, 145_600_000, "DB0BLN"), (2, 438_825_000, "DB0TVM"),
+        (4, 145_225_000, "S9"), (5, 433_500_000, "U280"), (9, 446_006_250, "PMR 1"),
+        (10, 446_018_750, "PMR 2"), (11, 446_031_250, "PMR 3"), (12, 446_043_750, ""),
+        (13, 145_787_500, "DB0SPR"), (20, 439_200_000, "DB0ZB"), (21, 144_800_000, "APRS"),
+        (500, 145_350_000, ""), (999, 145_475_000, "LETZTER"),
+    ];
+    unsafe {
+        let c = &mut *core::ptr::addr_of_mut!(app_host::CHANNELS);
+        c.clear();
+        for (n, hz, name) in names { c.push((n, chan(hz, name))); }
+    }
+    let mut f = Frame::new();
+    let api = app_host::api(&mut f);
+    let entry = chanmgr_app::app_entry;
+    entry(&api, AppEvent::Enter);
+    let sel = |api: &bf5rh_abi::Api| {
+        entry(api, AppEvent::Draw);
+        let l = unsafe { &*core::ptr::addr_of!(app_host::LAST_LIST) };
+        let label = l.3.get(l.1 - l.0).cloned().unwrap_or_default();
+        (l.1, label)
+    };
+    let total = names.len();
+    let (i0, l0) = sel(&api);
+    assert!(i0 == 0 && l0.starts_with("001 S20"), "Start nicht auf Kanal 1: {l0}");
+    f.save(&out.join("kanalliste.png"), scale);
+    // ▼ kurz, lang (1 s) und im Dauerlauf: immer genau ein Eintrag weiter
+    let kinds = [KIND_SINGLE, KIND_LONG, KIND_REPEAT];
+    for step in 1..total {
+        entry(&api, AppEvent::Key { id: DOWN, kind: kinds[step % 3] });
+        let (i, l) = sel(&api);
+        let want = format!("{:03}", names[step].0 + 1);
+        assert!(i == step && l.starts_with(&want), "▼ Schritt {step}: {i} {l} (erwartet {want})");
+    }
+    f.save(&out.join("kanalliste-ende.png"), scale);
+    entry(&api, AppEvent::Key { id: DOWN, kind: KIND_SINGLE });
+    assert_eq!(sel(&api).1, "+ NEW");
+    for step in (0..total).rev() {
+        entry(&api, AppEvent::Key { id: UP, kind: KIND_REPEAT });
+        let (i, l) = sel(&api);
+        assert!(i == step, "▲ zurück: {i} {l}");
+    }
+    assert!(sel(&api).1.starts_with("001 S20"), "▲ erreicht Kanal 1 nicht");
+    println!("Kanalliste: {total} Kanäle mit ▲/▼ lückenlos durchgeschaltet, Kanal 1 erreichbar");
 }

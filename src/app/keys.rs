@@ -128,6 +128,10 @@ fn dispatch_standby(app: &mut App, syst: &mut SYST, ev: KeyEvent) {
             _ => {}
         },
         KeyEventKind::Long => match ev.key {
+            // N8: langes Drücken (1 s, vor dem Dauerlauf ab 1,5 s) schaltet auch einen Schritt –
+            // sonst ging ein etwas längerer Druck verloren
+            KeyId::Up => app.step(syst, true),
+            KeyId::Down => app.step(syst, false),
             KeyId::Asterisk => app.key_lock = !app.key_lock,
             KeyId::Pound => scan::enter(app, syst),
             KeyId::Side1 | KeyId::Side2 | KeyId::Band => {

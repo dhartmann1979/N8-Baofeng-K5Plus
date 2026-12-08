@@ -79,10 +79,11 @@ pub(super) fn commit_input(app: &mut App, syst: &mut SYST) {
     let value = app.input.entered_value();
     match app.sides[app.master].vfo_chan {
         ChVfoMode::Channel => {
-            if value <= MAX_CHANNEL_NUM as u32
-                && !app.storage.is_channel_empty(value as u16)
+            // N8: Kanäle zählen wie im Kanal-Editor ab 1 (Speicherplatz 0 = Kanal 1)
+            if (1..=MAX_CHANNEL_NUM as u32 + 1).contains(&value)
+                && !app.storage.is_channel_empty(value as u16 - 1)
             {
-                load_channel_num(app, value as u16);
+                load_channel_num(app, value as u16 - 1);
                 sync_watching_to_master(app, syst);
             }
         }

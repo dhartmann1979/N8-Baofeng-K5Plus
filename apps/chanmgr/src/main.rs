@@ -1,5 +1,6 @@
-#![no_std]
-#![no_main]
+#![cfg_attr(target_os = "none", no_std)]
+#![cfg_attr(target_os = "none", no_main)]
+#![cfg_attr(not(target_os = "none"), allow(dead_code))]
 
 use bf5rh_abi::{Api, AppEvent, AppResult, ListRow};
 
@@ -755,7 +756,8 @@ fn dispatch_list(
     ev_key: u8,
     mut list: ChanList,
 ) -> Phase {
-    if ev_kind != KIND_SINGLE && ev_kind != KIND_REPEAT {
+    // N8: langes Drücken (1 s) schaltet wie ein kurzer Druck einen Eintrag weiter
+    if ev_kind != KIND_SINGLE && ev_kind != KIND_REPEAT && ev_kind != KIND_LONG {
         return Phase::List(list);
     }
     match ev_key {
@@ -916,7 +918,7 @@ static mut STATE: State = State {
     phase: Phase::List(ChanList::blank()),
 };
 
-#[no_mangle]
+#[cfg_attr(target_os = "none", no_mangle)]
 pub extern "C" fn app_entry(api: &Api, ev: AppEvent) -> AppResult {
     unsafe {
         API_PTR = api as *const Api;
@@ -1126,16 +1128,17 @@ fn format_field_value(
     }
 }
 
+/// N8: Kanalnummer ab 1 wie im Kanal-Editor und auf der Hauptanzeige (Platz 0 = CH001).
 fn fmt_ch_num(out: &mut [u8], num: u16) {
     out[0] = b'C';
     out[1] = b'H';
-    let mut digits = [b'0'; 3];
-    let mut n = num as u32;
-    for k in (0..3).rev() {
-        digits[k] = (n % 10) as u8 + b'0';
-        n /= 10;
+    let n = num as u32 + 1;
+    let len = if n >= 1000 { 4 } else { 3 };
+    let mut v = n;
+    for k in (0..len).rev() {
+        out[2 + k] = (v % 10) as u8 + b'0';
+        v /= 10;
     }
-    out[2..5].copy_from_slice(&digits);
 }
 
 fn draw(api: &Api) -> AppResult {
@@ -1181,10 +1184,22 @@ fn draw(api: &Api) -> AppResult {
                         Some(num) => {
                             let ch = read_channel(api, num);
                             let name = channel_name_bytes(&ch.name);
+                            // N8: immer die Kanalnummer (ab 1) vorn, dann der Name –
+                            // so findet man Kanal 1 auch bei gleichen Namen
+                            let mut tmp = [0u8; 8];
+                            fmt_ch_num(&mut tmp, num);
+                            let digits = if tmp[5] == 0 { 3 } else { 4 };
+                            let lbl = &mut rows[i].label;
+                            lbl[..digits].copy_from_slice(&tmp[2..2 + digits]);
                             if name.is_empty() {
-                                fmt_ch_num(&mut rows[i].label, num);
+                                // ohne Namen die Frequenz zeigen
+                                lbl[digits] = b' ';
+                                let mut f = [0u8; 16];
+                                let n = fmt_mhz4(api, ch.rx_freq_deci_hz() * 10, &mut f);
+                                write_bytes(&mut lbl[digits + 1..], &f[..n]);
                             } else {
-                                write_bytes(&mut rows[i].label, name);
+                                lbl[digits] = b' ';
+                                write_bytes(&mut lbl[digits + 1..], name);
                             }
                         }
                         None => write_str(&mut rows[i].label, "+ NEW"),
@@ -1252,6 +1267,7 @@ fn draw(api: &Api) -> AppResult {
     AppResult::Continue
 }
 
+#[cfg(target_os = "none")]
 #[panic_handler]
 fn panic(_info: &core::panic::PanicInfo) -> ! {
     unsafe {

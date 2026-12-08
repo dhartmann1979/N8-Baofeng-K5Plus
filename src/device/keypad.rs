@@ -10,6 +10,10 @@ const LONG_PRESS_TICKS: u32 = 10_000; // 1000ms @ 100us/tick
 const REPEAT_FIRE_TICKS: u32 = 15_000; // 1500ms @ 100us/tick
 const REPEAT_RESET_TICKS: u32 = 14_000; // re-fires every 1000 ticks (100ms) after
 const EVENT_QUEUE_CAP: usize = 8;
+/// N8: eine Tastenänderung gilt erst, wenn sie so lange unverändert ansteht (20 ms). Vorher
+/// reichten zwei gleiche Abfragen hintereinander (≈ 2–4 ms) – Prellen beim Loslassen ergab so
+/// einen zweiten Tastendruck, und ▲/▼ übersprangen Kanäle.
+const DEBOUNCE_TICKS: u32 = 200;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum KeyId {
@@ -122,6 +126,7 @@ pub struct Keypad<'a> {
     gpioa: &'a pac::Gpioa,
     gpiob: &'a pac::Gpiob,
     raw_prev: Option<KeyId>,
+    raw_ticks: u32,
     stable: Option<KeyId>,
     hold_ticks: u32,
     last_poll: u16,
@@ -135,6 +140,7 @@ impl<'a> Keypad<'a> {
             gpioa,
             gpiob,
             raw_prev: None,
+            raw_ticks: 0,
             stable: None,
             hold_ticks: 0,
             last_poll: uptime::now(),
@@ -170,8 +176,10 @@ impl<'a> Keypad<'a> {
 
         if raw != self.raw_prev {
             self.raw_prev = raw;
+            self.raw_ticks = 0;
             return;
         }
+        self.raw_ticks = self.raw_ticks.saturating_add(elapsed as u32);
 
         if raw == self.stable {
             if let Some(key) = self.stable {
@@ -195,6 +203,10 @@ impl<'a> Keypad<'a> {
                     });
                 }
             }
+            return;
+        }
+
+        if self.raw_ticks < DEBOUNCE_TICKS {
             return;
         }
 

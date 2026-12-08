@@ -97,7 +97,7 @@ Das N8-Menü ist wie beim N8-GD-88 aufgebaut: nummerierte Kacheln, **Ziffer 1–
 | 1–8 (im Menü) | Kachel direkt öffnen | – |
 | V/M | VFO ↔ Kanal | – |
 | A/B | Seite wechseln | – |
-| ▲ / ▼ | Schritt / Kanal | schnell |
+| ▲ / ▼ | Schritt / Kanal (Kanäle zählen ab 1 wie im Kanal-Editor) | nach 1 s ein Schritt, ab 1,5 s schnell |
 | \* | DTMF-Wahl | Tastensperre |
 | # | – | Suchlauf |
 | EXIT | Eingabe löschen / zurück | – |

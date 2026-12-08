@@ -90,7 +90,7 @@ where
         header.write_str("SCAN ").ok();
         header.write_str(dir).ok();
         header.write_str(" M").ok();
-        crate::ui::dec(&mut header, app.watching_channel_num() as u32, 0);
+        crate::ui::dec(&mut header, app.watching_channel_num() as u32 + 1, 0);
     } else {
         header.write_str("SCAN ").ok();
         header.write_str(dir).ok();

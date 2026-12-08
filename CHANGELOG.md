@@ -1,5 +1,24 @@
 # Änderungen
 
+## 0.14.2 – 2026-12-08
+
+Fehlerbehebung nach Daniels Meldung: Kanalliste lässt sich nicht sauber durchschalten, Kanal 1 nicht erreichbar.
+
+- **Keine übersprungenen Kanäle mehr:** Die Tasten zählten schon nach zwei gleichen Abfragen (≈ 2–4 ms). Prellen
+  beim Loslassen ergab so ab und zu einen zweiten Druck – ▲/▼ sprangen zwei Kanäle weiter, in der Kanalliste
+  landete man oben statt auf Kanal 1 bei *+ NEW*. Jetzt muss eine Taste **20 ms ruhig** anstehen (gilt für alle Tasten).
+- **Langer Druck auf ▲/▼** (1 bis 1,5 s) schaltet jetzt einen Schritt, statt verloren zu gehen – auf der
+  Hauptanzeige und in der Kanalverwaltung.
+- **Kanäle zählen ab 1** wie im Kanal-Editor: Speicherplatz 0 heißt am Gerät jetzt *Kanal 1* (vorher `0`), die
+  Eingabe `0 0 1` bzw. `1` **MENU** ruft ihn auf. Gilt für Hauptanzeige, Suchlauf und Kanalverwaltung.
+- **Kanalverwaltung:** Jede Zeile zeigt vorn die **Kanalnummer** (`001 S20 ANRUF`), ohne Namen die Frequenz.
+- Simulator: die echte Kanalverwaltung wird mit ▲/▼ durchgespielt und geprüft (bricht den Build ab, wenn ein
+  Kanal fehlt), neue Bildschirmfotos `kanalliste.png` und `kanalliste-ende.png`.
+- Firmware 61 248 Byte (YP07) / 61 080 Byte (NRF), Grenze 61 440.
+
+**Bitte am Gerät prüfen:** ▲/▼ auf der Hauptanzeige und in *Kanaele* mehrmals durchschalten. Die App
+**Kanaele (CHANMGR)** muss neu aufgespielt werden (N8-Flasher → *Apps aufspielen*). Flashen ist endgültig.
+
 ## 0.14.1 – 2026-12-06
 
 Fehlerbehebung nach Daniels erstem Test von 0.14.0.
