@@ -64,23 +64,22 @@ const RAW_LEN: usize = 256; // Rohbytes je Empfang (= 1,7 s bei 1200 Bd)
 const RAW_WORDS: usize = RAW_LEN / 2;
 const CAPTURE_TIMEOUT_100US: u32 = 25_000;
 
-/// Modem-Voreinstellungen: Name und REG_0x58 ohne Verstärkung (bits 9:8) und Präambeltyp (bits 7:6).
-/// bits 15:13 TX-Art, 12:10 RX-Art, 3:1 RX-Bandbreite, 0 Ein. 1200/1800 ist der MDC-Wert der Firmware.
-const MODES: [(&[u8], u16); 5] = [
-    (b"1200/1800", 0x3403),
-    (b"1200/2400a", 0x7C09),
-    (b"1200/2400b", 0x7009),
-    (b"1200/1800b", 0x3409),
-    (b"FSK 1,2k", 0x0001),
-];
+/// REG_0x58: bits 15:13 TX-Art (001), 12:10 RX-Art, 9:8 Verstärkung, 7:6 Präambeltyp, 3:1 RX-Bandbreite,
+/// 0 Ein. Was die RX-Arten bedeuten, ist für den FD6818 nicht dokumentiert (MDC der Firmware: RX 5, BW 1) –
+/// deshalb einzeln einstellbar und mit Auto-Suche.
+const BWS: [u8; 4] = [0, 1, 3, 4];
+const COMBOS: usize = 64; // RX-Art 0–7 × Bandbreite 0/1/3/4 × Polarität
+const AUTO_DWELL_100US: u32 = 200_000; // 20 s je Kombination
+const IRQ_SQ: u16 = 1 << 3; // Rauschsperre öffnet – Beweis, dass Interrupts ankommen
+const RSSI_DBM_BASE: i32 = 170;
 
 const FREQS: [u32; 2] = [144_800_000, 145_825_000];
 
-const HIST: usize = 6;
+const HIST: usize = 4;
 
 // NF-Messung: PA0 (ADC-Kanal 0, Mikrofon/VOX) direkt am ADC des AT32F421 abtasten, ob dort
 // bei Empfang Töne ankommen. Gleicher Ablauf wie `hal::adc::read_channel` der Firmware.
-const NF_N: usize = 400;
+const NF_N: usize = 192;
 const ADC_BASE: usize = 0x4001_2400;
 const ADC_STS: *mut u32 = ADC_BASE as *mut u32;
 const ADC_CTRL2: *mut u32 = (ADC_BASE + 0x08) as *mut u32;
@@ -98,7 +97,15 @@ struct Pkt {
 const EMPTY_PKT: Pkt = Pkt { head: [0; HEAD_LEN], hl: 0, info: [0; INFO_LEN], il: 0 };
 
 struct State {
-    mode: u8,
+    rxm: u8,
+    bw: u8,
+    sync4: bool,
+    auto: bool,
+    combo: u8,
+    combo_t0: u32,
+    hits: [u8; COMBOS],
+    sqs: u16,
+    rssi_dirty: bool,
     gain: u8,
     pre: u8,
     invert: bool,
@@ -128,7 +135,15 @@ struct State {
 }
 
 static mut STATE: State = State {
-    mode: 0,
+    rxm: 5,
+    bw: 1,
+    sync4: true,
+    auto: false,
+    combo: 0,
+    combo_t0: 0,
+    hits: [0; COMBOS],
+    sqs: 0,
+    rssi_dirty: false,
     gain: 3,
     pre: 3,
     invert: false,
@@ -212,7 +227,12 @@ fn tune(api: &Api, st: &mut State) {
 }
 
 fn mode_reg(st: &State) -> u16 {
-    MODES[st.mode as usize].1 | ((st.gain as u16) << 8) | ((st.pre as u16) << 6)
+    (1 << 13)
+        | ((st.rxm as u16) << 10)
+        | ((st.gain as u16) << 8)
+        | ((st.pre as u16) << 6)
+        | ((st.bw as u16) << 1)
+        | 1
 }
 
 fn modem_on(api: &Api, st: &State) {
@@ -227,13 +247,17 @@ fn modem_on(api: &Api, st: &State) {
     wr(api, R_FSK_LEN, ((RAW_LEN as u16 - 1) & 0xFF) << 8);
     wr(api, R_FIFO_THR, FIFO_THR);
     rearm(api);
-    wr(api, R_IRQ_EN, IRQ_SYNC | IRQ_FULL | IRQ_DONE);
+    wr(api, R_IRQ_EN, IRQ_SYNC | IRQ_FULL | IRQ_DONE | IRQ_SQ);
     wr(api, R_INT, 0);
 }
 
+fn ctrl_base() -> u16 {
+    if state().sync4 { CTRL_BASE } else { CTRL_BASE & !0x0008 }
+}
+
 fn rearm(api: &Api) {
-    wr(api, R_FSK_CTRL, CTRL_BASE | CTRL_RX_CLEAR);
-    wr(api, R_FSK_CTRL, CTRL_BASE | CTRL_RX_EN);
+    wr(api, R_FSK_CTRL, ctrl_base() | CTRL_RX_CLEAR);
+    wr(api, R_FSK_CTRL, ctrl_base() | CTRL_RX_EN);
 }
 
 fn modem_off(api: &Api) {
@@ -258,7 +282,21 @@ fn key(api: &Api, id: u8, kind: u8) -> AppResult {
     let st = state();
     match id {
         KEY_EXIT => return AppResult::Exit,
-        1 => st.mode = (st.mode + 1) % MODES.len() as u8,
+        1 => st.rxm = (st.rxm + 1) & 7,
+        7 => {
+            let i = BWS.iter().position(|&b| b == st.bw).unwrap_or(0);
+            st.bw = BWS[(i + 1) % BWS.len()];
+        }
+        8 => st.sync4 = !st.sync4,
+        9 => {
+            st.auto = !st.auto;
+            if st.auto {
+                st.combo = 0;
+                st.hits = [0; COMBOS];
+                apply_combo(st);
+                st.combo_t0 = (api.uptime_100us)();
+            }
+        }
         2 => st.gain = (st.gain + 1) & 3,
         3 => st.invert = !st.invert,
         4 => st.pre = (st.pre + 1) & 3,
@@ -266,6 +304,8 @@ fn key(api: &Api, id: u8, kind: u8) -> AppResult {
         6 => {
             st.probe = !st.probe;
             st.full = true;
+            st.dirty = true;
+            return AppResult::Continue;
         }
         0 => st.freq = (st.freq + 1) % FREQS.len() as u8,
         KEY_MENU => {
@@ -274,6 +314,7 @@ fn key(api: &Api, id: u8, kind: u8) -> AppResult {
             st.good = 0;
             st.timeouts = 0;
             st.raw_len = 0;
+            st.sqs = 0;
         }
         KEY_UP => st.sel = st.sel.saturating_sub(1),
         KEY_DOWN => {
@@ -285,21 +326,48 @@ fn key(api: &Api, id: u8, kind: u8) -> AppResult {
     }
     if matches!(id, 0 | 5) {
         tune(api, st);
-    } else if id <= 4 {
+    } else if id <= 4 || id >= 7 {
         modem_on(api, st);
     }
     st.dirty = true;
     AppResult::Continue
 }
 
+fn apply_combo(st: &mut State) {
+    let c = st.combo as usize;
+    st.rxm = (c & 7) as u8;
+    st.bw = BWS[(c >> 3) & 3];
+    st.invert = c >> 5 != 0;
+}
+
+/// Beste Kombination der Auto-Suche (Index, Treffer).
+fn best(st: &State) -> (usize, u8) {
+    let mut b = (0usize, 0u8);
+    for (i, &h) in st.hits.iter().enumerate() {
+        if h > b.1 {
+            b = (i, h);
+        }
+    }
+    b
+}
+
 fn tick(api: &Api) -> AppResult {
     let st = state();
     st.tick = st.tick.wrapping_add(1);
-    if st.tick % 8 == 0 {
-        st.rssi = (api.read_rssi)();
+    // Pegel jede Runde; nur die Zeile wird neu gezeichnet
+    let r = (api.read_rssi)();
+    if r != st.rssi {
+        st.rssi = r;
+        st.rssi_dirty = true;
+    }
+    if st.auto && (api.uptime_100us)().wrapping_sub(st.combo_t0) > AUTO_DWELL_100US {
+        st.combo = (st.combo + 1) % COMBOS as u8;
+        apply_combo(st);
+        modem_on(api, st);
+        st.combo_t0 = (api.uptime_100us)();
         st.dirty = true;
     }
-    if st.probe && st.tick % 4 == 0 {
+    if st.probe && st.tick % 2 == 0 {
         nf_measure(api, st);
         st.dirty = true;
     }
@@ -308,8 +376,16 @@ fn tick(api: &Api) -> AppResult {
         if m == 0 {
             break;
         }
+        if m & IRQ_SQ != 0 {
+            st.sqs = st.sqs.wrapping_add(1);
+            st.dirty = true;
+        }
         if m & IRQ_SYNC != 0 {
             st.syncs = st.syncs.wrapping_add(1);
+            if st.auto {
+                let h = &mut st.hits[st.combo as usize];
+                *h = h.saturating_add(1);
+            }
             capture(api, st, m);
             st.dirty = true;
         } else if m & (IRQ_FULL | IRQ_DONE) != 0 {
@@ -512,14 +588,21 @@ impl Line {
 
 fn draw(api: &Api) -> AppResult {
     let st = state();
-    if !st.dirty && !st.full {
-        return AppResult::Continue;
-    }
     if st.full {
         (api.fill_rect)(0, 0, 160, 128, BLACK);
         st.full = false;
+        st.dirty = true;
+    }
+    if !st.dirty {
+        // Pegel jede Runde, aber nur diese Zeile
+        if st.rssi_dirty && !st.probe {
+            draw_pegel(api, st);
+        }
+        st.rssi_dirty = false;
+        return AppResult::Continue;
     }
     st.dirty = false;
+    st.rssi_dirty = false;
 
     // Titel: APRS und Frequenz
     (api.fill_rect)(0, 0, 160, 14, TITLE_BG);
@@ -536,18 +619,17 @@ fn draw(api: &Api) -> AppResult {
     }
 
     let mut l = Line::new();
-    l.s(MODES[st.mode as usize].0).s(b" V").u(st.gain as u32).s(b" P").u(st.pre as u32);
-    l.s(if st.invert { b" 01" } else { b" FE" });
+    l.s(b"Rx").u(st.rxm as u32).s(b" Bw").u(st.bw as u32).s(b" V").u(st.gain as u32);
+    l.s(b" P").u(st.pre as u32).s(if st.invert { b" 01" } else { b" FE" });
+    l.s(if st.sync4 { b" Sync4" } else { b" Sync2" });
     l.show(api, 17, SKY, BLACK);
 
     let mut l = Line::new();
-    l.s(b"Sync ").u(st.syncs as u32).s(b" Daten ").u(st.captures as u32);
-    l.s(b" CRC ").u(st.good as u32);
+    l.s(b"Sync ").u(st.syncs as u32).s(b" Dat ").u(st.captures as u32);
+    l.s(b" CRC ").u(st.good as u32).s(b" Sq ").u(st.sqs as u32);
     l.show(api, 29, if st.good > 0 { GREEN } else { WHITE }, BLACK);
 
-    let mut l = Line::new();
-    l.s(b"Pegel ").u(st.rssi as u32).s(b"  Abbruch ").u(st.timeouts as u32);
-    l.show(api, 41, GRAY, BLACK);
+    draw_pegel(api, st);
 
     // Rohbytes der letzten Aufnahme (zeigt, ob überhaupt Bits ankommen)
     let mut l = Line::new();
@@ -565,9 +647,23 @@ fn draw(api: &Api) -> AppResult {
         let mut l = Line::new();
         l.s(b"Warte auf APRS ...");
         l.show(api, 68, GRAY, BLACK);
-        for y in [80, 92, 104] {
-            Line::new().show(api, y, WHITE, BLACK);
+        let mut l = Line::new();
+        let mut l2 = Line::new();
+        if st.auto {
+            l.s(b"Auto ").u(st.combo as u32 + 1).s(b"/").u(COMBOS as u32).s(b", 20 s je");
+            let (i, h) = best(st);
+            if h > 0 {
+                l2.s(b"Beste: Rx").u((i & 7) as u32).s(b" Bw").u(BWS[(i >> 3) & 3] as u32);
+                l2.s(if i >> 5 != 0 { b" 01" } else { b" FE" }).s(b" Sync ").u(h as u32);
+            } else {
+                l2.s(b"noch kein Sync");
+            }
+        } else {
+            l.s(b"9 = Auto-Suche starten");
         }
+        l.show(api, 80, if st.auto { YELLOW } else { GRAY }, BLACK);
+        l2.show(api, 92, GREEN, BLACK);
+        Line::new().show(api, 104, WHITE, BLACK);
     } else {
         let p = &st.hist[st.sel as usize];
         let mut l = Line::new();
@@ -582,9 +678,26 @@ fn draw(api: &Api) -> AppResult {
         }
     }
     let mut l = Line::new();
-    l.s(b"1Mod 2Vst 3Pol 4Pre 6NF");
+    l.s(b"1Rx 7Bw 8Syn 9Auto 6NF");
     l.show(api, 117, GRAY, BLACK);
     AppResult::Continue
+}
+
+/// Pegel in dBm mit Balken (-130 … -50 dBm), grün ab offener Rauschsperre-typischen -110 dBm.
+fn draw_pegel(api: &Api, st: &State) {
+    let dbm = st.rssi as i32 - RSSI_DBM_BASE;
+    let mut l = Line::new();
+    if dbm < 0 {
+        l.s(b"-").u((-dbm) as u32);
+    } else {
+        l.u(dbm as u32);
+    }
+    l.s(b"dBm");
+    l.n = 8;
+    (api.draw_text)(2, 41, l.b.as_ptr(), 8, WHITE, BLACK, F6);
+    let w = ((dbm + 130).clamp(0, 80) * 104 / 80) as u16;
+    (api.fill_rect)(52, 42, w, 8, if dbm > -110 { GREEN } else { SKY });
+    (api.fill_rect)(52 + w as i16, 42, 104 - w, 8, TITLE_BG);
 }
 
 #[cfg(target_os = "none")]
@@ -626,6 +739,13 @@ pub fn sim_scene(api: &Api, scene: u8) {
         st.raw_len = RAW_LEN as u16;
         st.raw[..7].copy_from_slice(&[0xFE, 0xFE, 0xFD, 0x3A, 0xC4, 0x51, 0x9E]);
         st.count = 0;
+        st.sqs = 5;
+        st.rssi = 62;
+        st.auto = true;
+        st.combo = 13;
+        apply_combo(st);
+        st.hits[5] = 2;
+        st.hits[13] = 1;
     } else {
         st.syncs = 14;
         st.captures = 14;

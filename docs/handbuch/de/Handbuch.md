@@ -2,14 +2,14 @@
 title: "N8-K5Plus"
 subtitle: "Handbuch – offene Firmware im N8-Design für das Baofeng K5Plus"
 lang: de
-version: "0.14.3"
+version: "0.14.4"
 ---
 
 <p align="center"><img src="../../../assets/brand/n8-k5plus-banner.png" width="520" alt="N8 K5Plus"></p>
 
 # N8-K5Plus – Handbuch
 
-Version 0.14.3 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
+Version 0.14.4 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
 
 Dieses Handbuch beschreibt alles vom Prüfen des Geräts bis zum ersten Durchgang. Wer nur schnell
 loslegen will, findet die Kurzfassung in der [Anleitung](../../anleitung/de/README.md). Als PDF liegt
@@ -707,24 +707,28 @@ Offen ist, ob das Modem die APRS-Töne 1200/2200 Hz versteht – es ist für 120
 | Zeile | Bedeutung |
 |---|---|
 | Titel | `APRS-Test 144.800 FM` – Frequenz und Bandbreite |
-| blau | Modem-Art, Verstärkung `V0–V3`, Präambeltyp `P0–P3`, Polarität `FE`/`01` |
+| blau | Modem: RX-Art `Rx0–Rx7`, Bandbreite `Bw0/1/3/4`, Verstärkung `V0–V3`, Präambeltyp `P0–P3`, Polarität `FE`/`01`, Sync-Länge `Sync4`/`Sync2` |
 | `Sync` | so oft hat das Modem die Flags erkannt – **das erste Zeichen, dass Bits ankommen** |
-| `Daten` | Aufnahmen aus dem Modem |
+| `Dat` | Aufnahmen aus dem Modem |
 | `CRC` | Pakete mit gültiger Prüfsumme (grün, sobald eins da ist) |
-| `Pegel`, `Abbruch` | Empfangspegel (Rohwert); Aufnahmen, die nach 2,5 s abgebrochen wurden |
+| `Sq` | so oft hat die Rauschsperre geöffnet (seit 0.14.4). Zählt `Sq` bei jedem Signal hoch, kommen die Meldungen des Funkchips an; bleibt es bei 0, liegt das Problem vor dem Modem |
+| Pegel | Empfangspegel in dBm mit Balken, seit 0.14.4 in jeder Runde neu (grün ab −110 dBm) |
 | `Roh` | die ersten Rohbytes der letzten Aufnahme (orange) |
-| unten | das gewählte Paket: `1/2 QUELLE>ZIEL`, darunter der Text |
+| unten | das gewählte Paket: `1/2 QUELLE>ZIEL`, darunter der Text; ohne Paket der Stand der Auto-Suche |
 
 | Taste | Wirkung |
 |---|---|
-| `1` | Modem-Art: `1200/1800`, `1200/2400a`, `1200/2400b`, `1200/1800b`, `FSK 1,2k` |
+| `1` | RX-Art 0–7 (Start: 5 wie das MDC der Firmware) |
+| `7` | RX-Bandbreite 0, 1, 3, 4 |
+| `8` | Sync-Länge 4 oder 2 Byte |
+| `9` | **Auto-Suche** ein/aus: probiert alle 64 Kombinationen aus RX-Art, Bandbreite und Polarität je 20 s durch und merkt sich, wo `Sync` kommt (`Beste: …`) |
 | `2` | Verstärkung V0–V3 |
 | `3` | Polarität des Sync-Worts (`FE` oder `01`) |
 | `4` | Präambeltyp P0–P3 |
 | `5` | FM (breit) / NFM (schmal) |
 | `6` | **NF-Messung** an PA0 ein/aus (seit 0.13.2, siehe unten) |
 | `0` | Frequenz: 144,800 MHz (APRS) / 145,825 MHz (ISS) |
-| ▲/▼ | durch die letzten sechs Pakete blättern |
+| ▲/▼ | durch die letzten vier Pakete blättern |
 | **MENU** | Zähler zurücksetzen |
 | **EXIT** | zurück ins Menü |
 
@@ -743,7 +747,9 @@ dann ist ein echter APRS-Decoder in Software möglich. Bleibt alles ruhig, geht 
 **So testen:** Gerät in Reichweite eines APRS-Digipeaters oder i-Gates (in Deutschland meist alle paar Minuten ein
 Paket auf 144,800 MHz), App starten und warten. Bei einem Paket hört man das typische Schnarren aus dem Lautsprecher.
 
-1. Steigt **`Sync`**, kommen Bits an. Dann zuerst mit `1` und `2` die Einstellung suchen, bei der **`CRC`** steigt.
+1. Zuerst auf **`Sq`** achten: Es muss bei jedem Paket hochzählen. Dann die **Auto-Suche** (`9`) starten und das
+   Gerät eine gute halbe Stunde liegen lassen (eine Runde dauert 21 Minuten). Steht danach `Beste: …` da, diese Werte
+   mit `1`, `7` und `3` fest einstellen und mit `2` die Verstärkung suchen, bei der **`CRC`** steigt.
 2. Bleibt `Sync` bei 0, obwohl man Pakete hört: `3` (Polarität) und `4` (Präambeltyp) durchprobieren, je ein paar
    Pakete lang.
 3. Bitte die Kombination notieren, bei der `Sync` oder `CRC` steigt (oder ein Foto der Anzeige schicken) – daraus

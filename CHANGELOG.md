@@ -1,5 +1,18 @@
 # Änderungen
 
+## 0.14.4 – 2026-12-09
+
+APRS-Test überarbeitet nach Daniels erstem Versuch („es kommt noch nichts, Pegel zu langsam“).
+
+- **Pegel jede Runde neu:** in dBm mit Balken, nur diese Zeile wird neu gezeichnet – keine Verzögerung mehr.
+- **Modem frei einstellbar** statt fünf fester Voreinstellungen: RX-Art 0–7 (`1`), Bandbreite (`7`), Sync-Länge
+  4/2 Byte (`8`), dazu wie bisher Verstärkung (`2`), Polarität (`3`) und Präambeltyp (`4`).
+- **Auto-Suche (`9`):** probiert alle 64 Kombinationen aus RX-Art, Bandbreite und Polarität je 20 s durch und zeigt
+  die Kombination mit den meisten Sync-Treffern. Einfach liegen lassen, während APRS-Pakete kommen.
+- **Diagnose `Sq`:** zählt, wie oft die Rauschsperre öffnet – über denselben Meldeweg des Funkchips wie das Modem.
+  Bleibt `Sq` bei 0, kommen die Meldungen gar nicht an.
+- **NF-Messung schneller** (doppelt so oft, kürzere Messung).
+- Nur die App ändert sich. Im N8-Flasher **Apps aufspielen** reicht. Flashen ist endgültig.
 ## 0.14.3 – 2026-12-09
 
 Fehlerbehebung nach Daniels Test von 0.14.1: Der Träger blieb beim Senden weiter stehen, die rote Sendezeit lief weiter.
