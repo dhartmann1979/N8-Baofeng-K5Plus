@@ -109,6 +109,9 @@ Das N8-Menü ist wie beim N8-GD-88 aufgebaut: nummerierte Kacheln, **Ziffer 1–
 
 ## Wenn etwas schiefgeht
 
+- **Sender geht nach dem Loslassen der PTT nicht aus** (rote Sendezeit läuft weiter): Seit 0.14.3 wertet die
+  Firmware die PTT beim Senden in 100-ms-Fenstern aus und beendet das Senden auch bei Störungen auf der Leitung.
+  Als zweite Grenze `TOT` (Einstellung 03) z. B. auf 60 s stellen. Bleibt es trotzdem hängen: ausschalten und melden.
 - Zeigt das Gerät beim Einschalten **NEUSTART NACH FEHLER**, ist es zuvor durch einen Fehler neu gestartet.
   Bild abfotografieren (Fehlerart, Adresse, Version) und als Issue melden – nach 8 s geht es normal weiter
   ([Handbuch 10.1](../../handbuch/de/Handbuch.md#101-absturzprotokoll)).

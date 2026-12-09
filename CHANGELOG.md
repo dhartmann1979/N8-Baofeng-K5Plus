@@ -1,5 +1,23 @@
 # Änderungen
 
+## 0.14.3 – 2026-12-09
+
+Fehlerbehebung nach Daniels Test von 0.14.1: Der Träger blieb beim Senden weiter stehen, die rote Sendezeit lief weiter.
+
+- **Neue PTT-Auswertung beim Senden:** Die Firmware sah die PTT nach dem Loslassen weiter als gedrückt. Der Sende-
+  und PTT-Code ist derselbe wie in 0.12, deshalb ist die wahrscheinlichste Ursache, dass die PTT-Leitung (geteilt mit
+  dem Empfangsdraht der Programmierbuchse) beim Senden durch HF kurz nach Masse gezogen wird. Dann kommen nie vier
+  ruhige Abfragen in Folge zustande, und auch die Sicherung aus 0.14.1 brauchte 50 ungestörte Abfragen. Jetzt zählt
+  die Firmware in Fenstern von 50 Abfragen (≈ 100 ms): Ist die PTT in weniger als der Hälfte gedrückt, endet das Senden.
+  Eine wirklich gedrückte PTT liest sich durchgehend als gedrückt.
+- **VOX und Ruftontaste** halten das Senden nur noch, solange sie wirklich aktiv sind (VOX eingeschaltet bzw. Ton läuft).
+  Ein hängengebliebener Merker kann das Senden nicht mehr festhalten.
+- Handbuch Kapitel 6: Abschnitt zur Sicherung und Tipp `TOT` als zweite Grenze.
+- Firmware 61 288 Byte (YP07) / 61 120 Byte (NRF), Grenze 61 440.
+
+**Bitte am Gerät prüfen:** mehrmals kurz und lang senden, mit kleiner und großer Leistung. Am Gerät noch ungetestet.
+Apps müssen nicht neu aufgespielt werden. Flashen ist endgültig.
+
 ## 0.14.2 – 2026-12-08
 
 Fehlerbehebung nach Daniels Meldung: Kanalliste lässt sich nicht sauber durchschalten, Kanal 1 nicht erreichbar.

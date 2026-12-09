@@ -2,14 +2,14 @@
 title: "N8-K5Plus"
 subtitle: "Handbuch – offene Firmware im N8-Design für das Baofeng K5Plus"
 lang: de
-version: "0.14.2"
+version: "0.14.3"
 ---
 
 <p align="center"><img src="../../../assets/brand/n8-k5plus-banner.png" width="520" alt="N8 K5Plus"></p>
 
 # N8-K5Plus – Handbuch
 
-Version 0.14.2 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
+Version 0.14.3 · für das Baofeng K5Plus bzw. UV-5RM mit Platine **YP07** – und **experimentell** für Platine **NRF** (5RH10W-V05)
 
 Dieses Handbuch beschreibt alles vom Prüfen des Geräts bis zum ersten Durchgang. Wer nur schnell
 loslegen will, findet die Kurzfassung in der [Anleitung](../../anleitung/de/README.md). Als PDF liegt
@@ -587,6 +587,13 @@ PTT eine rote Karte **SENDEN GESPERRT**. Das gelbe Schloss oben links zeigt die 
 | **Seitentaste 1 / 2, BAND/SCAN** | frei belegbar (Kapitel 9.6), Standard: Seitentaste 1 = FM-Radio, Seitentaste 2 = Taschenlampe, SCAN = Suchlauf | frei belegbar |
 
 Bei gesperrten Tasten gehen nur noch die Seitentasten und das lange Drücken von **\***.
+
+**Sicherung gegen hängenden Träger (seit 0.14.3):** Beim Senden liest die Firmware die PTT-Leitung in jeder
+Schleife und wertet sie in Fenstern von etwa 100 ms aus. Eine gedrückte PTT ist dabei durchgehend gedrückt. Ist
+sie in weniger als der Hälfte der Abfragen gedrückt, endet das Senden – auch wenn Störungen beim Senden die
+Leitung kurz nach Masse ziehen und das normale Loslassen deshalb nicht erkannt wird. VOX und Ruftontaste halten
+das Senden nur, solange sie wirklich aktiv sind. Zusätzlich empfiehlt sich `TOT` (Einstellung 03), z. B. 60 s,
+als zweite Grenze. Bleibt die rote Sendezeit trotzdem stehen, bitte melden.
 
 ---
 

@@ -352,7 +352,7 @@ fn main() {
         ], 0, false),
         ("einstellungen-system", "SYSTEM & INFO\x1fAkkuspannung jetzt", &[
             ("38 FLOCK", "CE HAM"), ("39 LAT", "52.52"), ("40 LON", "13.40"), ("41 BATCAL", "8.12V"),
-            ("42 BOOTSND", "ON"), ("43 AKKU", "8.12V"), ("44 VER", "v0.14.1"), ("45 PLATINE", "YP07 FD6818B"),
+            ("42 BOOTSND", "ON"), ("43 AKKU", "8.12V"), ("44 VER", "v0.14.3"), ("45 PLATINE", "YP07 FD6818B"),
             ("46 CHIPID", "0x4829"), ("47 RESET", ""),
         ], 5, false),
     ];

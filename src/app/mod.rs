@@ -131,8 +131,9 @@ pub struct App<'a> {
     vox_active: bool,
     rtone_sounding: bool,
     rtone_self_keyed: bool,
-    /// N8: Schleifen ohne gedrückte PTT während des Sendens (Sicherung gegen hängenden Träger)
-    ptt_free: u8,
+    /// N8: Abfragen im aktuellen Fenster und davon „PTT gedrückt“ (Sicherung gegen hängenden Träger)
+    ptt_win: u8,
+    ptt_low: u8,
 
     /// Ticks remaining to show the "NO CHANNELS" overlay after a VFO/Channel
     /// toggle finds nothing programmed. 0 = not showing.
@@ -313,7 +314,8 @@ impl<'a> App<'a> {
             vox_active: false,
             rtone_sounding: false,
             rtone_self_keyed: false,
-            ptt_free: 0,
+            ptt_win: 0,
+            ptt_low: 0,
             no_channels_ticks: 0,
             blink_phase: 0,
             ani_target_override: None,
@@ -803,21 +805,31 @@ impl<'a> App<'a> {
         tx::set_ptt(self, syst, pressed);
     }
 
-    /// N8 (0.14.1): Sicherung – sendet das Gerät, obwohl die PTT schon 50 Schleifen (≥ 100 ms)
-    /// losgelassen ist und weder VOX, Ruftontaste noch eine App senden, wird das Senden beendet.
-    /// So kann ein verpasster Loslass-Moment den Träger nicht stehen lassen.
+    /// N8 (0.14.3): Sicherung gegen hängenden Träger. Beim Senden wird die PTT-Leitung je Schleife
+    /// gelesen und in Fenstern von 50 Abfragen (≈ 100 ms) gezählt. Eine gedrückte PTT liest sich in
+    /// jedem Fenster durchgehend als gedrückt. Ist sie in weniger als der Hälfte der Abfragen gedrückt
+    /// – losgelassen, nur von Störungen beim Senden kurz nach Masse gezogen –, endet das Senden.
+    /// VOX und Ruftontaste zählen nur, solange sie wirklich aktiv sind.
     pub fn ptt_failsafe(&mut self, syst: &mut SYST) {
-        let keyed_elsewhere = self.vox_active
-            || self.rtone_self_keyed
+        let keyed_elsewhere = (self.vox_active && self.settings.vox_switch)
+            || self.rtone_sounding
             || matches!(self.mode, Mode::External(_));
-        if !self.transmitting || keyed_elsewhere || self.radio.ptt_asserted() {
-            self.ptt_free = 0;
+        if !self.transmitting || keyed_elsewhere {
+            self.ptt_win = 0;
+            self.ptt_low = 0;
             return;
         }
-        self.ptt_free = self.ptt_free.saturating_add(1);
-        if self.ptt_free >= 50 {
-            self.ptt_free = 0;
-            tx::set_ptt(self, syst, false);
+        self.ptt_win += 1;
+        self.ptt_low += self.radio.ptt_asserted() as u8;
+        if self.ptt_win >= 50 {
+            let released = self.ptt_low < 25;
+            self.ptt_win = 0;
+            self.ptt_low = 0;
+            if released {
+                self.vox_active = false;
+                self.rtone_self_keyed = false;
+                tx::set_ptt(self, syst, false);
+            }
         }
     }
 
